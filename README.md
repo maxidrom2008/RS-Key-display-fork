@@ -129,6 +129,24 @@ flowchart TD
 
 Full reasoning: [docs/threat-model.md](docs/threat-model.md).
 
+## Waveshare RP2350-Touch-AMOLED-1.8 port (work in progress)
+
+This fork is being adapted for the **Waveshare RP2350-Touch-AMOLED-1.8**.
+The port is experimental and **is not a supported or flashable release target yet**.
+The existing `display` image is for the separate **RP2350-Touch-LCD-2.8
+(ST7789)** board; it must not be used on the AMOLED board.
+
+Current work on [`feature/rp2350-amoled-18`](https://github.com/maxidrom2008/RS-Key-display-fork/tree/feature/rp2350-amoled-18):
+
+- Initial SH8601 AMOLED QSPI transport work, including host-testable helpers for command-byte expansion and pixel-nibble packing.
+- Initial RP2350 QSPI/PIO/DMA transport scaffolding; full display bring-up and integration with the RS-Key trusted-display UI are not complete.
+- FT3168 touch report parsing and coordinate transforms between the panel's 368×448 physical area and the 240×320 logical UI.
+- A porting note with the currently assumed pin map, controller details and hardware bring-up checklist: [RP2350 AMOLED 1.8 porting notes](docs/porting/rp2350-touch-amoled-1.8.md).
+
+**Not done yet:** a complete firmware build/UF2 for this board, verified panel initialization and updates on physical hardware, touch validation on the target board, and end-to-end trusted-display testing. The pin map and component details are based on the documented Waveshare design and its SDK example; they must be checked against the exact physical board revision before use.
+
+**Hardware safety gate:** do not flash this board with the existing `display` image or any experimental image, and do not merge the draft port PR, until the board model/revision and component markings have been confirmed from clear photos of both sides and the hardware validation steps have been completed. The existing ST7789 display target must remain supported independently of this AMOLED work.
+
 ## Hardware
 
 Any RP2350 board with USB. Developed and tested on the **Waveshare RP2350-One**
