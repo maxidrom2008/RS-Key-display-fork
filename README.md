@@ -1,5 +1,7 @@
 # RS-Key
 
+> **About this fork:** This is an independent fork of [RS-Key by TheMaxMur](https://github.com/TheMaxMur/RS-Key), created to adapt the RS-Key firmware for the **Waveshare RP2350-Touch-AMOLED-1.8** board. The goal is to preserve RS-Key's core functionality while developing support for this board's AMOLED display and touchscreen, without dropping support for the original ST7789-based display. **The AMOLED port is a work in progress and is not ready for flashing or production use.**
+
 [![ci](https://github.com/TheMaxMur/RS-Key/actions/workflows/ci.yml/badge.svg)](https://github.com/TheMaxMur/RS-Key/actions/workflows/ci.yml)
 [![deep-checks](https://github.com/TheMaxMur/RS-Key/actions/workflows/deep-checks.yml/badge.svg)](https://github.com/TheMaxMur/RS-Key/actions/workflows/deep-checks.yml)
 [![docs](https://github.com/TheMaxMur/RS-Key/actions/workflows/pages.yml/badge.svg)](https://themaxmur.github.io/RS-Key/)
