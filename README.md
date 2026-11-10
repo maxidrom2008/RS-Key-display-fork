@@ -1,5 +1,7 @@
 # RS-Key
 
+> **About this repository:** This is a fork of the original [RS-Key project by TheMaxMur](https://github.com/TheMaxMur/RS-Key), not the upstream project itself. Our goal is to adapt the existing RS-Key firmware to a different target device: the **Waveshare RP2350-Touch-AMOLED-1.8**. We are keeping the upstream project's core functionality while developing and validating the new display and touch hardware support. This port is a work in progress; see the status and hardware safety notes below before attempting to use it.
+
 [![ci](https://github.com/TheMaxMur/RS-Key/actions/workflows/ci.yml/badge.svg)](https://github.com/TheMaxMur/RS-Key/actions/workflows/ci.yml)
 [![deep-checks](https://github.com/TheMaxMur/RS-Key/actions/workflows/deep-checks.yml/badge.svg)](https://github.com/TheMaxMur/RS-Key/actions/workflows/deep-checks.yml)
 [![docs](https://github.com/TheMaxMur/RS-Key/actions/workflows/pages.yml/badge.svg)](https://themaxmur.github.io/RS-Key/)
