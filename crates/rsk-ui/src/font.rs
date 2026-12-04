@@ -17,9 +17,12 @@ const MAX_TEXT_ROW: usize = 320;
 
 #[cfg(feature = "amoled-ui")]
 const FONT_SCALE_NUM: u32 = 6;
+#[cfg(feature = "amoled-ui")]
+const FONT_SCALE_DEN: u32 = 5;
 #[cfg(not(feature = "amoled-ui"))]
 const FONT_SCALE_NUM: u32 = 1;
-const FONT_SCALE_DEN: u32 = 5;
+#[cfg(not(feature = "amoled-ui"))]
+const FONT_SCALE_DEN: u32 = 1;
 
 fn scale_metric(value: i32) -> i32 {
     value * FONT_SCALE_NUM as i32 / FONT_SCALE_DEN as i32
