@@ -793,11 +793,10 @@ async fn main(spawner: Spawner) {
         )
     });
 
-    // Advertise CCID secure PIN entry (bPINSupport = VERIFY) only on the display
-    // build, where the trusted touchscreen can collect the PIN; a button build has
-    // no pad and leaves it off. The byte is the single switch every host CCID stack
-    // reads to drive on-device PIN entry.
-    let ccid_pin_support: u8 = if cfg!(feature = "display") {
+    // Advertise CCID secure PIN entry (bPINSupport = VERIFY) only on a trusted
+    // touchscreen build; a button-only build has no pad and leaves it off. Both
+    // ST7789 and AMOLED profiles use the same on-device PIN UI.
+    let ccid_pin_support: u8 = if cfg!(any(feature = "display", feature = "amoled-display")) {
         0x01
     } else {
         0x00
