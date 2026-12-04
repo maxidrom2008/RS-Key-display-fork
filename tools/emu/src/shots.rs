@@ -111,6 +111,7 @@ fn shoot(dir: &Path) -> std::io::Result<Vec<String>> {
                 fido_pin_set: false,
                 backup_sealed: false,
                 scramble_pin: false,
+                scroll_offset: 0,
             }),
         );
     });

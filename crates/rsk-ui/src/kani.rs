@@ -269,6 +269,10 @@ fn settings_pages_answer_on_their_own_rows_only() {
         "the final row is reachable at the bottom scroll offset"
     );
     kani::cover!(
+        security.is_some() && root.is_none() && display.is_none(),
+        "a Security-only row is reachable after scrolling"
+    );
+    kani::cover!(
         root.is_none() && display.is_none() && security.is_none(),
         "a tap in the margin around the rows"
     );
