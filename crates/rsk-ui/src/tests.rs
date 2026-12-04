@@ -262,14 +262,16 @@ fn security_rows_map_in_order() {
     }
     // One upward swipe reveals the final Factory reset row in the first slot.
     let first = settings_row_rect(0);
-    let center = Point::new(first.x + first.w / 2, first.y + first.h / 2);
+    let first_center = Point::new(first.x + first.w / 2, first.y + first.h / 2);
     assert_eq!(
-        hit_security_scrolled(center, 1),
-        Some(SecurityEntry::FactoryReset)
-    );
-    assert_eq!(
-        hit_security_scrolled(center, 0),
+        hit_security_scrolled(first_center, 0),
         Some(SecurityEntry::DevicePin)
+    );
+    let last = settings_row_rect(SECURITY_VISIBLE_ROWS - 1);
+    let last_center = Point::new(last.x + last.w / 2, last.y + last.h / 2);
+    assert_eq!(
+        hit_security_scrolled(last_center, 1),
+        Some(SecurityEntry::FactoryReset)
     );
     // A tap in the footer and outside the visible rows is not an action.
     let beyond = Point::new(PANEL_W / 2, PANEL_H - 8);
