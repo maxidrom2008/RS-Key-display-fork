@@ -72,12 +72,8 @@ impl Panel {
         // the 7:5 transform expands each source row/column to one or two pixels.
         let mut source = [0u8; LOGICAL_WIDTH as usize * 2];
         let mut output = [0u8; OUTPUT_ROW_BYTES];
-        self.hardware.begin_stream_window(
-            physical.x,
-            physical.y,
-            physical.w,
-            physical.h,
-        );
+        self.hardware
+            .begin_stream_window(physical.x, physical.y, physical.w, physical.h);
 
         for y in rect.y..rect.y + rect.h {
             scene.raster_band(rect, y, 1, &mut source);
@@ -122,10 +118,7 @@ impl DrawTarget for Panel {
         pixels: I,
     ) -> Result<(), Self::Error> {
         for Pixel(point, color) in pixels {
-            self.fill_solid(
-                &Rectangle::new(point, Size::new(1, 1)),
-                color,
-            )?;
+            self.fill_solid(&Rectangle::new(point, Size::new(1, 1)), color)?;
         }
         Ok(())
     }
@@ -141,24 +134,14 @@ impl DrawTarget for Panel {
                 let Some(color) = source.next() else {
                     return Ok(());
                 };
-                let point = EgPoint::new(
-                    area.top_left.x + x as i32,
-                    area.top_left.y + y as i32,
-                );
-                self.fill_solid(
-                    &Rectangle::new(point, Size::new(1, 1)),
-                    color,
-                )?;
+                let point = EgPoint::new(area.top_left.x + x as i32, area.top_left.y + y as i32);
+                self.fill_solid(&Rectangle::new(point, Size::new(1, 1)), color)?;
             }
         }
         Ok(())
     }
 
-    fn fill_solid(
-        &mut self,
-        area: &Rectangle,
-        color: Rgb565,
-    ) -> Result<(), Self::Error> {
+    fn fill_solid(&mut self, area: &Rectangle, color: Rgb565) -> Result<(), Self::Error> {
         let left = area.top_left.x.max(0).min(i32::from(LOGICAL_WIDTH));
         let top = area.top_left.y.max(0).min(i32::from(LOGICAL_HEIGHT));
         let right = area
@@ -211,12 +194,7 @@ impl rsk_ui::scene::FrameTarget for Panel {
     fn present_scene(&mut self, scene: &rsk_ui::scene::Scene) -> bool {
         let mut next_tags = [0; rsk_ui::scene::DAMAGE_TILES];
         let mut rects = [rsk_ui::Rect::new(0, 0, 0, 0); rsk_ui::scene::DAMAGE_TILES];
-        let len = scene.damage_rects(
-            &self.tile_tags,
-            self.tags_valid,
-            &mut next_tags,
-            &mut rects,
-        );
+        let len = scene.damage_rects(&self.tile_tags, self.tags_valid, &mut next_tags, &mut rects);
         for rect in &rects[..len] {
             self.present_rect(scene, *rect);
         }
@@ -225,11 +203,7 @@ impl rsk_ui::scene::FrameTarget for Panel {
         true
     }
 
-    fn present_damage(
-        &mut self,
-        scene: &rsk_ui::scene::Scene,
-        rects: &[rsk_ui::Rect],
-    ) -> bool {
+    fn present_damage(&mut self, scene: &rsk_ui::scene::Scene, rects: &[rsk_ui::Rect]) -> bool {
         self.tags_valid = false;
         for rect in rects {
             self.present_rect(scene, *rect);
@@ -261,10 +235,7 @@ struct Touch {
 }
 
 impl Touch {
-    fn new(
-        mut i2c: I2c<'static, I2C1, I2cBlocking>,
-        mut reset: Output<'static>,
-    ) -> Self {
+    fn new(mut i2c: I2c<'static, I2C1, I2cBlocking>, mut reset: Output<'static>) -> Self {
         reset.set_high();
         block_for(Duration::from_millis(20));
         reset.set_low();
@@ -280,8 +251,7 @@ impl Touch {
         )
         .expect("CST820 product-ID read failed");
         assert_eq!(
-            product_id[0],
-            CST820_PRODUCT_ID,
+            product_id[0], CST820_PRODUCT_ID,
             "unexpected touch controller: expected CST820 (0xB7)"
         );
 
@@ -296,10 +266,7 @@ impl Touch {
         i2c.blocking_write(CST820_ADDRESS, &[0xFA, 0x60])
             .expect("CST820 point-mode write failed");
 
-        Self {
-            i2c,
-            _reset: reset,
-        }
+        Self { i2c, _reset: reset }
     }
 }
 
@@ -308,21 +275,13 @@ impl TouchPad for Touch {
         let mut report = [0u8; 6];
         if self
             .i2c
-            .blocking_write_read(
-                CST820_ADDRESS,
-                &[CST820_REPORT_REGISTER],
-                &mut report,
-            )
+            .blocking_write_read(CST820_ADDRESS, &[CST820_REPORT_REGISTER], &mut report)
             .is_err()
         {
             return None;
         }
 
-        let point = rsk_ui::touch::parse_cst820(
-            &report,
-            CST820_TOUCH_WIDTH,
-            CST820_TOUCH_HEIGHT,
-        )?;
+        let point = rsk_ui::touch::parse_cst820(&report, CST820_TOUCH_WIDTH, CST820_TOUCH_HEIGHT)?;
         rsk_ui::touch::map_cst820_to_ui(point)
     }
 }
@@ -405,8 +364,7 @@ impl rsk_display::Hooks for DisplayHooks {
     }
 }
 
-pub type Ui =
-    rsk_display::Ui<'static, Panel, Touch, DisplayHooks, FlashStorage, FidoRng>;
+pub type Ui = rsk_display::Ui<'static, Panel, Touch, DisplayHooks, FlashStorage, FidoRng>;
 pub type TouchPresence =
     rsk_display::TouchPresence<'static, Panel, Touch, DisplayHooks, FlashStorage, FidoRng>;
 

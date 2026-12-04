@@ -27,7 +27,10 @@ use embassy_rp::gpio::{AnyPin, Input, Pull};
 #[cfg(not(any(feature = "display", feature = "amoled-display")))]
 use embassy_rp::peripherals::BOOTSEL;
 
-#[cfg(all(not(feature = "no-touch"), not(any(feature = "display", feature = "amoled-display"))))]
+#[cfg(all(
+    not(feature = "no-touch"),
+    not(any(feature = "display", feature = "amoled-display"))
+))]
 use embassy_rp::bootsel::is_bootsel_pressed;
 #[cfg(all(not(feature = "no-touch"), not(any(feature = "display", feature = "amoled-display"))))]
 use embassy_time::{Duration, Instant, block_for};

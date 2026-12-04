@@ -61,15 +61,8 @@ pub fn parse_cst3530(report: &[u8]) -> Option<Point> {
 /// 12-bit; the upper nibble of each high byte is controller metadata. The
 /// touch controller reports a 360x440 coordinate space on the observed unit,
 /// which is checked before coordinates reach the UI hit-testing path.
-pub fn parse_cst820(
-    report: &[u8],
-    touch_width: u16,
-    touch_height: u16,
-) -> Option<Point> {
-    if report.len() < 6
-        || report[1] & 0x0F == 0
-        || touch_width == 0
-        || touch_height == 0
+pub fn parse_cst820(report: &[u8], touch_width: u16, touch_height: u16) -> Option<Point> {
+    if report.len() < 6 || report[1] & 0x0F == 0 || touch_width == 0 || touch_height == 0
     {
         return None;
     }
@@ -100,7 +93,6 @@ pub fn parse_ft3168(report: &[u8], panel_width: u16, panel_height: u16) -> Optio
     Some(Point::new(x, y))
 }
 
-
 /// Map CST820's 360x440 full-glass coordinates to the shared 240x320 UI.
 ///
 /// The AMOLED renderer occupies physical x=16..352 (exclusive) and y=0..448
@@ -122,10 +114,8 @@ pub fn map_cst820_to_ui(point: Point) -> Option<Point> {
 
     // Round to the nearest physical panel pixel. The observed touch endpoints
     // correspond to the first and last pixel of the 368x448 glass.
-    let physical_x =
-        (u32::from(point.x) * PANEL_MAX_X + TOUCH_MAX_X / 2) / TOUCH_MAX_X;
-    let physical_y =
-        (u32::from(point.y) * PANEL_MAX_Y + TOUCH_MAX_Y / 2) / TOUCH_MAX_Y;
+    let physical_x = (u32::from(point.x) * PANEL_MAX_X + TOUCH_MAX_X / 2) / TOUCH_MAX_X;
+    let physical_y = (u32::from(point.y) * PANEL_MAX_Y + TOUCH_MAX_Y / 2) / TOUCH_MAX_Y;
 
     if !(CONTENT_LEFT..=CONTENT_RIGHT).contains(&physical_x) {
         return None;
@@ -138,7 +128,6 @@ pub fn map_cst820_to_ui(point: Point) -> Option<Point> {
     }
     Some(Point::new(logical_x, logical_y))
 }
-
 
 /// Map a logical 240x320 UI rectangle to the physical AMOLED rectangle used
 /// by the planned 336x448 centred rendering area. This is a renderer helper;

@@ -25,7 +25,11 @@ use embassy_rp::pio::InterruptHandler as PioIrq;
 // from the phy record (PicoForge); a `none` build pulls in none of them. DMA_CH0
 // and the PIO0/DMA IRQs stay bound unconditionally (the type is used by
 // `bind_interrupts!` below — harmless when no backend uses it).
-#[cfg(any(feature = "display", feature = "amoled-display", not(led_kind = "none")))]
+#[cfg(any(
+    feature = "display",
+    feature = "amoled-display",
+    not(led_kind = "none")
+))]
 use embassy_rp::pio::Pio;
 #[cfg(not(led_kind = "none"))]
 use embassy_rp::pio_programs::ws2812::{PioWs2812, PioWs2812Program};
@@ -44,17 +48,17 @@ use rsk_fs::Fs;
 use rsk_usb::ccid::{ATR_RSKEY, ATR_YUBIKEY, Ccid};
 use rsk_usb::ctaphid::{CtapHid, FIDO_REPORT_DESCRIPTOR};
 
-mod core1;
-#[cfg(feature = "display")]
-mod display;
 #[cfg(feature = "amoled-display")]
 mod amoled_display;
 #[cfg(feature = "amoled-transport")]
 #[allow(dead_code)]
-mod amoled_qspi;
+mod amoled_panel;
 #[cfg(feature = "amoled-transport")]
 #[allow(dead_code)]
-mod amoled_panel;
+mod amoled_qspi;
+mod core1;
+#[cfg(feature = "display")]
+mod display;
 mod flash_storage;
 mod handler;
 mod led;
@@ -1176,7 +1180,9 @@ async fn main(spawner: Spawner) {
         use embassy_rp::gpio::{Level, Output};
         use embassy_rp::i2c::{Config as I2cConfig, I2c};
 
-        let Pio { mut common, sm0, .. } = Pio::new(p.PIO0, Irqs);
+        let Pio {
+            mut common, sm0, ..
+        } = Pio::new(p.PIO0, Irqs);
         let qspi = amoled_qspi::PioQspiTx::new(
             &mut common,
             sm0,
@@ -1214,10 +1220,9 @@ async fn main(spawner: Spawner) {
             serial_hash,
             mkek_source,
         };
-        let ui: &'static RefCell<amoled_display::Ui> =
-            AMOLED_UI.init(RefCell::new(amoled_display::build(
-                panel, touch, info, fs_ref, keys, rng_ref,
-            )));
+        let ui: &'static RefCell<amoled_display::Ui> = AMOLED_UI.init(RefCell::new(
+            amoled_display::build(panel, touch, info, fs_ref, keys, rng_ref),
+        ));
         spawner.spawn(amoled_display::status_task(ui).unwrap());
         ui
     };
@@ -1239,8 +1244,7 @@ async fn main(spawner: Spawner) {
     #[cfg(feature = "display")]
     let presence_ref = PRESENCE.init(RefCell::new(display::TouchPresence::new(display_ui)));
     #[cfg(feature = "amoled-display")]
-    let presence_ref =
-        PRESENCE.init(RefCell::new(amoled_display::TouchPresence::new(amoled_ui)));
+    let presence_ref = PRESENCE.init(RefCell::new(amoled_display::TouchPresence::new(amoled_ui)));
     let platform_ref = RESCUE_PLATFORM.init(RefCell::new(rescue_platform::RescuePlatform));
     let hooks_ref = DEVICE_HOOKS.init(RefCell::new(handler::DeviceHooks));
     let (kvm, kvc) = (kvmain_range(), kvcnt_range());

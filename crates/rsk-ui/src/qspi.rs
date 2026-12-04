@@ -85,10 +85,7 @@ mod tests {
     #[test]
     fn command_encoder_handles_zero_and_all_ones() {
         assert_eq!(encode_sh8601_command_byte(0x00), [0; 4]);
-        assert_eq!(
-            encode_sh8601_command_byte(0xFF),
-            [0x1100_0000; 4]
-        );
+        assert_eq!(encode_sh8601_command_byte(0xFF), [0x1100_0000; 4]);
     }
 
     #[test]

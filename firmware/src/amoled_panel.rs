@@ -54,7 +54,10 @@ impl Sh8601Panel {
     /// are serially encoded on DIO0; data bytes use the same command lane.
     fn write_register(&mut self, register: u8, parameters: &[u8]) {
         self.cs.set_low();
-        for byte in [0x02, 0x00, register, 0x00].into_iter().chain(parameters.iter().copied()) {
+        for byte in [0x02, 0x00, register, 0x00]
+            .into_iter()
+            .chain(parameters.iter().copied())
+        {
             self.qspi.write_command_byte(byte);
         }
         self.qspi.flush();
@@ -88,21 +91,11 @@ impl Sh8601Panel {
         let y_end = y + height - 1;
         self.write_register(
             0x2A,
-            &[
-                (x >> 8) as u8,
-                x as u8,
-                (x_end >> 8) as u8,
-                x_end as u8,
-            ],
+            &[(x >> 8) as u8, x as u8, (x_end >> 8) as u8, x_end as u8],
         );
         self.write_register(
             0x2B,
-            &[
-                (y >> 8) as u8,
-                y as u8,
-                (y_end >> 8) as u8,
-                y_end as u8,
-            ],
+            &[(y >> 8) as u8, y as u8, (y_end >> 8) as u8, y_end as u8],
         );
         self.write_register(0x2C, &[]);
     }

@@ -12,8 +12,8 @@ use embassy_rp::dma::{Channel, ChannelInstance};
 use embassy_rp::interrupt::typelevel::Binding;
 use embassy_rp::peripherals::{DMA_CH0, PIO0};
 use embassy_rp::pio::{
-    Common, Config as PioConfig, Direction, FifoJoin, LoadedProgram, PioPin,
-    ShiftDirection, StateMachine,
+    Common, Config as PioConfig, Direction, FifoJoin, LoadedProgram, PioPin, ShiftDirection,
+    StateMachine,
 };
 use embassy_rp::{Peri, dma};
 
@@ -79,10 +79,7 @@ impl PioQspiTx {
             embassy_rp::gpio::Level::Low,
             &[&clk, &dio0, &dio1, &dio2, &dio3],
         );
-        sm.set_pin_dirs(
-            Direction::Out,
-            &[&clk, &dio0, &dio1, &dio2, &dio3],
-        );
+        sm.set_pin_dirs(Direction::Out, &[&clk, &dio0, &dio1, &dio2, &dio3]);
         sm.set_enable(true);
 
         Self {
@@ -115,7 +112,10 @@ impl PioQspiTx {
             }
             self.sm.tx().stalled();
             let mut dma = self.dma.reborrow();
-            self.sm.tx().dma_push(&mut dma, &words[..chunk.len()], false).await;
+            self.sm
+                .tx()
+                .dma_push(&mut dma, &words[..chunk.len()], false)
+                .await;
         }
     }
 

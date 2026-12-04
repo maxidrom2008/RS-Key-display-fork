@@ -65,7 +65,6 @@ fn cst3530_short_report_is_none() {
     assert_eq!(parse_cst3530(&[]), None);
 }
 
-
 #[test]
 fn cst820_reconstructs_coordinates() {
     // x=0x123, y=0x1B7 (439); upper nibbles carry controller metadata.
@@ -80,10 +79,7 @@ fn cst820_reconstructs_coordinates() {
 fn cst820_accepts_last_observed_touch_coordinate() {
     // x=359, y=439 in the nominal 360x440 touch space.
     let report = [0x00, 0x01, 0x01, 0x67, 0x01, 0xB7];
-    assert_eq!(
-        parse_cst820(&report, 360, 440),
-        Some(Point::new(359, 439))
-    );
+    assert_eq!(parse_cst820(&report, 360, 440), Some(Point::new(359, 439)));
 }
 
 #[test]
@@ -123,7 +119,6 @@ fn cst820_coordinates_map_to_ui_content_area() {
     assert_eq!(map_cst820_to_ui(Point::new(180, 440)), None);
 }
 
-
 #[test]
 fn ft3168_reconstructs_coordinates() {
     // x=0x123, y=0x1B8. The high nibbles contain controller metadata and
@@ -156,10 +151,12 @@ fn ft3168_short_report_or_zero_panel_is_none() {
     assert_eq!(parse_ft3168(&[1, 0, 10, 0, 10], 368, 0), None);
 }
 
-
 #[test]
 fn amoled_transform_maps_the_content_origin_and_last_pixel() {
-    assert_eq!(map_rp2350_amoled_to_ui(Point::new(16, 0)), Some(Point::new(0, 0)));
+    assert_eq!(
+        map_rp2350_amoled_to_ui(Point::new(16, 0)),
+        Some(Point::new(0, 0))
+    );
     assert_eq!(
         map_rp2350_amoled_to_ui(Point::new(351, 447)),
         Some(Point::new(239, 319))
@@ -172,7 +169,6 @@ fn amoled_transform_rejects_side_margins_and_outside_panel() {
     assert_eq!(map_rp2350_amoled_to_ui(Point::new(352, 100)), None);
     assert_eq!(map_rp2350_amoled_to_ui(Point::new(100, 448)), None);
 }
-
 
 #[test]
 fn amoled_rect_transform_covers_full_panel_content() {
@@ -202,7 +198,6 @@ fn amoled_rect_transform_rejects_empty_or_out_of_bounds_rectangles() {
     assert_eq!(map_ui_rect_to_rp2350_amoled(Rect::new(239, 0, 2, 1)), None);
     assert_eq!(map_ui_rect_to_rp2350_amoled(Rect::new(0, 319, 1, 2)), None);
 }
-
 
 #[test]
 fn amoled_pixel_rects_cover_every_inverse_mapped_touch_sample() {
