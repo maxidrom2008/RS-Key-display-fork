@@ -205,10 +205,9 @@ const _: () = assert!(
     "PRESENCE_ACTIVE_HIGH only applies with a GPIO PRESENCE_PIN"
 );
 
-// A `display` build takes user presence from the touchscreen, not a GPIO button, so a
-// `PRESENCE_PIN` would be silently ignored — fail the build loudly instead (mirrors
-// the LED_KIND guard above). The non-display path consumes both consts directly.
-#[cfg(feature = "display")]
+// Touchscreen builds take user presence from the panel, not a GPIO button, so a
+// `PRESENCE_PIN` would be silently ignored — fail the build loudly instead.
+#[cfg(any(feature = "display", feature = "amoled-display"))]
 const _: () = assert!(
     !BUILD_PRESENCE_IS_GPIO,
     "PRESENCE_PIN has no effect on a `display` build (presence is the touchscreen); \
@@ -394,10 +393,9 @@ const _: () = assert!(
     !(BUILD_USR_LED_ENABLED && BUILD_LED_POWER_ENABLED && BUILD_USR_LED_PIN == BUILD_LED_POWER_PIN),
     "USR_LED_PIN must not equal LED_POWER_PIN"
 );
-// A display build has no onboard nuisance LED to silence — the panel replaces the
-// LED and already drives the LCD/touch GPIOs (10..=18) plus the GP25 wake button —
-// so USR_LED_PIN there is only a chance to double-claim a panel pad; refuse it.
-#[cfg(feature = "display")]
+// Touchscreen builds have no onboard nuisance LED to silence; the panel owns
+// its GPIO bank, so refuse a user LED that could double-claim a panel pad.
+#[cfg(any(feature = "display", feature = "amoled-display"))]
 const _: () = assert!(
     !BUILD_USR_LED_ENABLED,
     "USR_LED_PIN is not supported on a display build (the panel replaces the onboard LED)"

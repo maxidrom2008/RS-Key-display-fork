@@ -632,7 +632,7 @@ impl<'a> Worker<'a> {
 
     /// No on-device pad on a button build — `bPINSupport` is 0, so the host never
     /// sends `PC_to_RDR_Secure`; a stray one is reported as a failed command.
-    #[cfg(not(feature = "display"))]
+    #[cfg(not(any(feature = "display", feature = "amoled-display")))]
     fn handle_secure_req(&mut self, ex: &mut Exchange) {
         ex.resp_len = 0;
         ex.sec_status = rsk_usb::ccid::SECURE_STATUS_FAILED;
