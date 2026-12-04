@@ -254,18 +254,23 @@ fn security_rows_map_in_order() {
         SecurityEntry::Backup,
         SecurityEntry::FactoryReset,
     ];
-    for (i, &e) in want.iter().enumerate() {
-        let r = settings_row_rect(i as u16);
+    for i in 0..SECURITY_VISIBLE_ROWS {
+        let r = settings_row_rect(i);
         let c = Point::new(r.x + r.w / 2, r.y + r.h / 2);
-        assert_eq!(hit_security(c), Some(e));
-        assert_eq!(security_row_entry(i as u16), e);
+        assert_eq!(hit_security_scrolled(c, 0), Some(want[i as usize]));
+        assert_eq!(security_row_entry(i), want[i as usize]);
     }
-    // A tap past the Security rows (a later Root slot) selects no Security entry.
-    let beyond = settings_row_rect(SECURITY_ROWS);
+    // One upward swipe reveals the final Factory reset row in the first slot.
+    let first = settings_row_rect(0);
+    let center = Point::new(first.x + first.w / 2, first.y + first.h / 2);
+    assert_eq!(hit_security_scrolled(center, 1), Some(SecurityEntry::FactoryReset));
     assert_eq!(
-        hit_security(Point::new(beyond.x + beyond.w / 2, beyond.y + beyond.h / 2)),
-        None
+        hit_security_scrolled(center, 0),
+        Some(SecurityEntry::DevicePin)
     );
+    // A tap in the footer and outside the visible rows is not an action.
+    let beyond = Point::new(PANEL_W / 2, PANEL_H - 8);
+    assert_eq!(hit_security_scrolled(beyond, 0), None);
 }
 
 fn ctr(r: Rect) -> Point {
@@ -479,6 +484,15 @@ fn pager_hits_and_page_count() {
     assert_eq!(page_count(PK_ROWS_MAX as u16), 1);
     assert_eq!(page_count(PK_ROWS_MAX as u16 + 1), 2);
     assert_eq!(page_count(62), 13);
+}
+
+#[test]
+fn vertical_swipes_map_to_pages_but_taps_do_not() {
+    let start = Point::new(120, 180);
+    assert_eq!(swipe_to_page(start, Point::new(122, 150)), Some(PagerKey::Next));
+    assert_eq!(swipe_to_page(start, Point::new(118, 212)), Some(PagerKey::Prev));
+    assert_eq!(swipe_to_page(start, Point::new(145, 178)), None);
+    assert_eq!(swipe_to_page(start, Point::new(120, 165)), None);
 }
 
 #[test]
