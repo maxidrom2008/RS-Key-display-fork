@@ -186,9 +186,10 @@ a logic-analyzer check and physical smoke test on the target board.
    sample. The firmware backend still needs to wire those helpers to PIO/DMA.
    Commands/window setup and pixel payloads have different transfer phases;
    keep the panel selected only for complete transactions.
-4. Implement FT3168 I2C reads and parse them in a pure, host-tested function in
-   `rsk-ui`. Map physical touch coordinates to the exact inverse of the panel
-   rendering transform. Clamp/reject invalid contacts before hit-testing.
+4. Implement CST820 I2C reads (six bytes from register `0x01`) and parse them
+   in a pure, host-tested function in `rsk-ui`. Calibrate the sensor-to-panel
+   transform against measured screen corners before enabling security-sensitive
+   hit-testing. Clamp/reject invalid contacts before hit-testing.
 5. Preserve the existing 240 x 320 logical UI initially and scale/translate
    rendering and touch coordinates consistently, or undertake a separately
    tested responsive-layout change for 368 x 448.
@@ -201,8 +202,8 @@ a logic-analyzer check and physical smoke test on the target board.
 
 ## Validation gates
 
-- Host tests for CST820 report parsing, coordinate transforms, clipping, and
-  QSPI byte/nibble packing.
+- Host tests for CST820 report parsing, provisional coordinate mapping,
+  clipping, and QSPI byte/nibble packing.
 - Firmware compile for both the existing LCD flavor and the new AMOLED flavor.
 - Hardware smoke test: panel power/reset/init, color bars, full-frame DMA
   transfer, partial-window transfer, CST820 touch coordinate readout, and

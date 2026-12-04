@@ -2,11 +2,10 @@
 // Copyright (C) 2026 RS-Key contributors
 
 //! Parsing capacitive-touch reports into panel coordinates. The RP2350 AMOLED
-//! board's Waveshare firmware identifies its controller as CST820; FT3168
-//! parsing remains available for boards that use that controller. Pure and
-//! host-tested: the firmware's display backend owns I2C reads and hands raw
-//! report bytes here, so bit reconstruction and bounds checks stay independent
-//! of the hardware driver.
+//! unit uses the CST820 controller; FT3168 parsing remains available for other
+//! boards. The firmware's display backend owns I2C reads and hands raw report
+//! bytes here, so bit reconstruction and bounds checks stay independent of the
+//! hardware driver.
 
 use crate::{PANEL_H, PANEL_W, Point, Rect};
 
@@ -102,9 +101,9 @@ pub fn parse_ft3168(report: &[u8], panel_width: u16, panel_height: u16) -> Optio
 }
 
 
-/// Map the CST820's nominal 360x440 touch coordinate space to the
-/// existing 240x320 logical UI. Rendering maps that logical surface uniformly
-/// to the panel's 336x448 content area, centred with 16-pixel side margins.
+/// Provisional mapping from the observed 360x440 CST820 coordinate range to
+/// the existing 240x320 logical UI. The sensor-to-panel edge alignment still
+/// needs calibration on the physical display.
 pub fn map_cst820_to_ui(point: Point) -> Option<Point> {
     const TOUCH_WIDTH: u32 = 360;
     const TOUCH_HEIGHT: u32 = 440;
@@ -118,11 +117,9 @@ pub fn map_cst820_to_ui(point: Point) -> Option<Point> {
     Some(Point::new(logical_x, logical_y))
 }
 
-/// Map a logical 240x320 UI rectangle to the smallest physical AMOLED rectangle
-/// that contains exactly the pixels whose touch samples map back into it.
-/// This is the forward partner of `map_rp2350_amoled_to_ui`: the renderer must
-/// use it when scaling a damaged logical region, so painted buttons and
-/// touch hit-tests stay on the same physical pixels.
+/// Map a logical 240x320 UI rectangle to the physical AMOLED rectangle used
+/// by the planned 336x448 centred rendering area. This is a renderer helper;
+/// touch calibration remains a separate hardware validation step.
 pub fn map_ui_rect_to_rp2350_amoled(rect: Rect) -> Option<Rect> {
     const X_OFFSET: u32 = 16;
     const SCALE_NUMERATOR: u32 = 7;

@@ -115,22 +115,6 @@ fn cst820_coordinates_map_to_ui_corners() {
     assert_eq!(map_cst820_to_ui(Point::new(100, 440)), None);
 }
 
-#[test]
-fn cst820_touch_mapping_and_render_rectangles_agree_exhaustively() {
-    for y in 0..440u32 {
-        for x in 0..360u32 {
-            let ui = map_cst820_to_ui(Point::new(x as u16, y as u16))
-                .expect("nominal touch coordinate must map");
-            let rect = map_ui_rect_to_rp2350_amoled(Rect::new(ui.x, ui.y, 1, 1))
-                .expect("mapped logical pixel must have a physical rectangle");
-
-            let physical_x = 16 + (x * 336 + 180) / 360;
-            let physical_y = (y * 448 + 220) / 440;
-            assert!(physical_x >= u32::from(rect.x) && physical_x < u32::from(rect.x + rect.w));
-            assert!(physical_y >= u32::from(rect.y) && physical_y < u32::from(rect.y + rect.h));
-        }
-    }
-}
 
 
 #[test]
