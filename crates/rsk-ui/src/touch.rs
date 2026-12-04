@@ -104,8 +104,6 @@ pub fn map_cst820_to_ui(point: Point) -> Option<Point> {
     const TOUCH_MAX_Y: u32 = 439;
     const PANEL_MAX_X: u32 = 367;
     const PANEL_MAX_Y: u32 = 447;
-    const CONTENT_LEFT: u32 = 16;
-    const CONTENT_RIGHT: u32 = 351;
 
     if u32::from(point.x) > TOUCH_MAX_X || u32::from(point.y) > TOUCH_MAX_Y {
         return None;
