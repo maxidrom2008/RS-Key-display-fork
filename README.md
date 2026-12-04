@@ -142,10 +142,10 @@ Current work on [`feature/rp2350-amoled-18`](https://github.com/maxidrom2008/RS-
 
 - Initial SH8601 AMOLED QSPI transport work, including host-testable command-byte and pixel DMA-packing helpers.
 - Initial RP2350 QSPI/PIO/DMA transport scaffolding; full display bring-up and integration with the RS-Key trusted-display UI are not complete.
-- FT3168 report parsing and a planned 368×448 → 240×320 transform for the published Waveshare reference design. The first physical unit instead reports `CST820` (`WHO_AM_I = 0xB7`) in its current firmware; the actual touch IC and calibration remain unresolved.
+- A host-tested CST820 report parser based on Waveshare's official driver. The first physical unit's stock firmware successfully checks product ID `0xB7` at I²C address `0x15`; its observed touch coordinates are approximately 360×440. UI calibration still needs a panel-edge test.
 - A porting note with the published pin map, controller assumptions, observed device diagnostics and bring-up gates: [RP2350 AMOLED 1.8 porting notes](docs/porting/rp2350-touch-amoled-1.8.md).
 
-**Not done yet:** a complete firmware build/UF2 for this board, verified panel initialization and updates on physical hardware, verified touch-controller identification and calibration, and end-to-end trusted-display testing. The published Waveshare specification lists FT3168, but the currently installed firmware on the first unit logs CST820; the exact board/PCB revision is not confirmed.
+**Not done yet:** a complete firmware build/UF2 for this board, verified panel initialization and updates on physical hardware, final touch-to-panel edge calibration, and end-to-end trusted-display testing. The stock firmware and Waveshare's official sample identify the touch controller as CST820 (`0x15`, product ID `0xB7`). The exact board/PCB revision is not confirmed.
 
 **Hardware safety gate:** do not flash this board with the existing `display` image or any experimental image, and do not merge the draft port PR, until the exact board variant, touch controller, coordinate mapping and display initialization have been independently verified. The case is not being opened; diagnostics must remain non-destructive. The existing ST7789 display target must remain supported independently of this AMOLED work.
 

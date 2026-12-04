@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 RS-Key contributors
 
-//! Parsing a capacitive-touch report into a panel coordinate. The reference
-//! display board uses CST328 (V1) or CST3530 (V2); the RP2350 AMOLED port adds
-//! FT3168. Pure and host-tested: the firmware's display backend owns I2C reads
-//! and hands raw report bytes here, so bit reconstruction and bounds checks
-//! stay independent of the hardware driver.
+//! Parsing capacitive-touch reports into panel coordinates. The RP2350 AMOLED
+//! board's Waveshare firmware identifies its controller as CST820; FT3168
+//! parsing remains available for boards that use that controller. Pure and
+//! host-tested: the firmware's display backend owns I2C reads and hands raw
+//! report bytes here, so bit reconstruction and bounds checks stay independent
+//! of the hardware driver.
 
 use crate::{PANEL_H, PANEL_W, Point, Rect};
 
@@ -54,6 +55,33 @@ pub fn parse_cst3530(report: &[u8]) -> Option<Point> {
     Some(Point::new(x, y))
 }
 
+/// Parse the six-byte CST820 report read starting at register 0x01.
+///
+/// Waveshare's RP2350-Touch-AMOLED-1.8 driver reads bytes
+/// `[gesture, point-count, X-high, X-low, Y-high, Y-low]`. Each axis is
+/// 12-bit; the upper nibble of each high byte is controller metadata. The
+/// touch controller reports a 360x440 coordinate space on the observed unit,
+/// which is checked before coordinates reach the UI hit-testing path.
+pub fn parse_cst820(
+    report: &[u8],
+    touch_width: u16,
+    touch_height: u16,
+) -> Option<Point> {
+    if report.len() < 6
+        || report[1] & 0x0F == 0
+        || touch_width == 0
+        || touch_height == 0
+    {
+        return None;
+    }
+    let x = (u16::from(report[2] & 0x0F) << 8) | u16::from(report[3]);
+    let y = (u16::from(report[4] & 0x0F) << 8) | u16::from(report[5]);
+    if x >= touch_width || y >= touch_height {
+        return None;
+    }
+    Some(Point::new(x, y))
+}
+
 /// Parse the five-byte FT3168 report read starting at register 0x02:
 /// finger count, X high, X low, Y high, Y low. Coordinates are 12-bit, with
 /// the upper nibble of each high byte reserved for controller metadata.
@@ -74,37 +102,21 @@ pub fn parse_ft3168(report: &[u8], panel_width: u16, panel_height: u16) -> Optio
 }
 
 
-/// Map a physical FT3168 coordinate from the 368x448 RP2350 AMOLED panel to
-/// the existing 240x320 logical UI. The logical surface is uniformly scaled
-/// by 7/5 (1.4x), so its physical width is 336px and it is centered with
-/// 16px side margins. The renderer must use the matching forward transform.
-pub fn map_rp2350_amoled_to_ui(point: Point) -> Option<Point> {
-    const X_OFFSET: u16 = 16;
-    const CONTENT_WIDTH: u16 = 336;
-    const PHYSICAL_HEIGHT: u16 = 448;
-    const SCALE_NUMERATOR: u32 = 5;
-    const SCALE_DENOMINATOR: u32 = 7;
+/// Map the CST820's nominal 360x440 touch coordinate space to the
+/// existing 240x320 logical UI. Rendering maps that logical surface uniformly
+/// to the panel's 336x448 content area, centred with 16-pixel side margins.
+pub fn map_cst820_to_ui(point: Point) -> Option<Point> {
+    const TOUCH_WIDTH: u32 = 360;
+    const TOUCH_HEIGHT: u32 = 440;
 
-    let physical_x = point.x.checked_sub(X_OFFSET)?;
-    if physical_x >= CONTENT_WIDTH || point.y >= PHYSICAL_HEIGHT {
+    if u32::from(point.x) >= TOUCH_WIDTH || u32::from(point.y) >= TOUCH_HEIGHT {
         return None;
     }
 
-    let logical_x = u16::try_from(
-        u32::from(physical_x) * SCALE_NUMERATOR / SCALE_DENOMINATOR,
-    )
-    .ok()?;
-    let logical_y = u16::try_from(
-        u32::from(point.y) * SCALE_NUMERATOR / SCALE_DENOMINATOR,
-    )
-    .ok()?;
-    if logical_x >= PANEL_W || logical_y >= PANEL_H {
-        return None;
-    }
-
+    let logical_x = u16::try_from(u32::from(point.x) * u32::from(PANEL_W) / TOUCH_WIDTH).ok()?;
+    let logical_y = u16::try_from(u32::from(point.y) * u32::from(PANEL_H) / TOUCH_HEIGHT).ok()?;
     Some(Point::new(logical_x, logical_y))
 }
-
 
 /// Map a logical 240x320 UI rectangle to the smallest physical AMOLED rectangle
 /// that contains exactly the pixels whose touch samples map back into it.

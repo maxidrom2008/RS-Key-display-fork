@@ -14,14 +14,14 @@ the ST7789/CST328 hardware on the RP2350-Touch-LCD-2.8.
 - External QSPI flash: W25Q128JVSIQ, 16 MiB
 - Display: 1.8-inch AMOLED, 368 x 448, SH8601
 - Display host interface: 4-lane QSPI
-- Touch controller: FT3168, I2C1, 7-bit address 0x38
+- Touch controller: CST820, I2C1, 7-bit address 0x15 (confirmed by the stock firmware's 0xB7 product-ID check)
 
 Sources:
 - [Waveshare product page](https://www.waveshare.com/RP2350-Touch-AMOLED-1.8.htm)
 - [Waveshare wiki](https://www.waveshare.com/wiki/RP2350-Touch-AMOLED-1.8)
-- Waveshare's official Pico SDK demo archive, linked from the wiki.
-  Its source headers retain the permissive Waveshare license; preserve that
-  notice if any driver code is adapted.
+- [Waveshare's official CST820 driver](https://github.com/waveshareteam/RP2350-Touch-AMOLED-1.8/blob/0e90ffa26023251d7cc6404391b11ff3174e2bc8/examples/C/01-LCD/lib/Touch/CST820.c)
+  and [header](https://github.com/waveshareteam/RP2350-Touch-AMOLED-1.8/blob/0e90ffa26023251d7cc6404391b11ff3174e2bc8/examples/C/01-LCD/lib/Touch/CST820.h).
+  Preserve Waveshare's MIT notice if any driver code is adapted.
 
 ## First-unit observations (2026-12-04)
 
@@ -31,30 +31,31 @@ case. BOOTSEL's `INFO_UF2.TXT` reports `Model: Raspberry Pi RP2350` and
 (`VID_2E8A&PID_0009`); neither identifier names the carrier board or its PCB
 revision.
 
-The currently installed firmware prints:
+The currently installed stock firmware prints:
 
 ```text
 CST820Register_WhoAmI = 183
 CST820 initialized successfully
 ```
 
-The decimal ID 183 is `0xB7`, which is commonly associated with CST820.
-The same session reports corner samples around X=2..359 and Y=1..439. These
-are observed touch values, not yet a calibrated resolution or proof of the
-physical controller.
+This is a direct match for Waveshare's own source: its CST820 driver reads
+product-ID register `0xA7`, requires `0xB7`, and prints those exact messages
+after the check succeeds. Decimal 183 is `0xB7`. The physical unit's touch
+controller is therefore identified as CST820; the earlier FT3168 assumption
+came from the product page and is not the correct driver choice for this unit.
+The public product page and the official example source disagree, so the
+on-device ID plus matching vendor driver is the source of truth here.
 
-This conflicts with the published Waveshare specification for
-RP2350-Touch-AMOLED-1.8, which names FT3168 (not CST820). Treat the current
-FT3168-only parser and the planned 368x448/16-pixel-margin coordinate mapping
-as unverified for this unit. The log may reflect a different hardware variant,
-a clone, or a firmware-side driver/configuration mismatch; it does not by
-itself settle which.
+The stock driver defines I2C address `0x15`, I2C1 on GPIO6/7, touch reset on
+GPIO5, and touch interrupt on GPIO4. The observed touch corner samples are
+approximately X=2..359 and Y=1..439. Treat 360x440 as the nominal coordinate
+space for the first software mapping; fine calibration against visible panel
+edges remains a hardware test.
 
-**Bring-up gate:** before enabling touch in a release flavor, independently
-identify the touch IC and I2C address/report layout on this unit, then
-calibrate the touch-to-panel transform. Do not select an FT3168 or CST820
-hardware backend, and do not build a flash-ready image, from the serial label
-alone. No UF2 has been written to this board.
+The BOOTSEL identity confirms the RP2350 family, not the carrier PCB revision.
+The exact PCB revision / silkscreen variant is still not readable from the
+available USB descriptors and remains unconfirmed. No UF2 has been written to
+this board.
 
 ## Pin assignment
 
@@ -73,10 +74,10 @@ directly to RP2350 GPIOs.
 | QSPI_SIO3 | 14 | QSPI data lane 3 |
 | LCD_RESET | 15 | Active-low panel reset |
 | DSI_PWR_EN | 17 | Drive high to enable panel power |
-| TP_INT | 4 | FT3168 interrupt; polling is sufficient for first bring-up |
-| TP_RESET | 5 | FT3168 reset, active-low pulse |
-| I2C1_SDA | 6 | FT3168 data |
-| I2C1_SCL | 7 | FT3168 clock |
+| TP_INT | 4 | CST820 interrupt; polling is sufficient for first bring-up |
+| TP_RESET | 5 | CST820 reset, active-low pulse |
+| I2C1_SDA | 6 | I2C1 SDA shared by CST820 and other onboard devices |
+| I2C1_SCL | 7 | I2C1 SCL shared by CST820 and other onboard devices |
 
 The sample also labels GPIO8 as `DOF_INT1` and GPIO18 as `SYS_OUT`; they are
 not display/touch signals and are not claimed by this port. GPIO16 is not listed
@@ -109,22 +110,39 @@ consistent transform to both rendering and touch hit-testing. A reasonable first
 layout is uniform 1.4x scaling (336 x 448) with 16-pixel horizontal margins.
 Do not scale the output while leaving touch coordinates untransformed.
 
-## FT3168 touch report
+## CST820 touch report
 
-Waveshare's FT3168 header defines the 7-bit address as `0x38` and these
-registers:
-- `0x02`: finger count;
-- `0x03..0x04`: first-contact X high/low;
-- `0x05..0x06`: first-contact Y high/low;
-- `0xA0`: device ID, expected to be `0x03`.
+Waveshare's official driver for this board defines the 7-bit address as
+`0x15` and the product-ID register as `0xA7`, where the expected value is
+`0xB7`. The controller reset is GPIO5 (high 20 ms, low 20 ms, high 50 ms).
+The I2C bus is I2C1 on GPIO6 (SDA) and GPIO7 (SCL); GPIO4 is the touch
+interrupt.
 
-Coordinate reconstruction is `((high & 0x0f) << 8) | low` for each axis.
-The vendor driver reads the finger count at 0x02, then reads the X pair at
-0x03 and the Y pair at 0x05 (two bytes per coordinate). The pure parser in
-`rsk-ui` accepts those five values assembled into one logical report, treats
-a zero finger count as no contact, and rejects coordinates outside the
-368 x 448 physical panel. GPIO4 may later be used for interrupt-driven sampling;
-a short polling loop is adequate for initial bring-up.
+For point mode, the vendor driver reads six bytes starting at register
+`0x01`:
+
+| Byte | Meaning |
+|---|---|
+| `[0]` | Gesture |
+| `[1]` | Point count in the low nibble |
+| `[2]` | X high nibble in the low nibble |
+| `[3]` | X low byte |
+| `[4]` | Y high nibble in the low nibble |
+| `[5]` | Y low byte |
+
+Coordinates are reconstructed as
+`x = ((buf[2] & 0x0f) << 8) | buf[3]` and
+`y = ((buf[4] & 0x0f) << 8) | buf[5]`. The controller is initialized by
+writing `0x01` to register `0x15`, waiting 100 ms, writing `0xff` to
+`0xfe` to disable auto-sleep, setting register `0x00` to `0x00`, and
+writing `0x60` to `0xfa` for point mode.
+
+The physical unit reports approximately X=2..359 and Y=1..439 at its screen
+corners. The first UI mapping treats this as a nominal 360x440 touch space and
+maps it to the 240x320 logical UI. Rendering maps the logical UI uniformly
+to a 336x448 panel content region with 16-pixel horizontal margins. The
+mathematical inverse is host-tested; the exact edge alignment still needs
+physical calibration on the panel.
 
 ## Vendor initialization sequence
 
@@ -147,12 +165,9 @@ stream uses the QSPI pixel-write opcode `0x32` with register address `0x2C`.
 The sample software-expands command bytes for DIO0 and sends pixel bytes raw
 through the four-lane PIO/DMA path.
 
-The FT3168 sample resets the touch chip high for 20 ms, low for 20 ms, then
-high for 50 ms; writes `0x01` to power-mode register `0xA5`; and reads the
-device ID from `0xA0`, expecting `0x03`. Point mode is the normal mode for
-touch coordinates. For sampling, read finger count (`0x02`), then the X pair
-(`0x03..0x04`) and Y pair (`0x05..0x06`). The existing pure parser accepts
-those five values assembled into one logical report.
+The CST820 touch reset and point-mode sequence is documented in the section
+above and matches the official Waveshare driver and the first unit's serial
+output.
 
 These values are a porting reference from the vendor demo, not a substitute for
 a logic-analyzer check and physical smoke test on the target board.
@@ -186,11 +201,11 @@ a logic-analyzer check and physical smoke test on the target board.
 
 ## Validation gates
 
-- Host tests for FT3168 report parsing, coordinate transforms, clipping, and
+- Host tests for CST820 report parsing, coordinate transforms, clipping, and
   QSPI byte/nibble packing.
 - Firmware compile for both the existing LCD flavor and the new AMOLED flavor.
 - Hardware smoke test: panel power/reset/init, color bars, full-frame DMA
-  transfer, partial-window transfer, FT3168 touch coordinate readout, and
+  transfer, partial-window transfer, CST820 touch coordinate readout, and
   repeated power/reset cycles.
 - End-to-end trusted-display test: on-device PIN entry and approve/deny with a
   known relying-party string. A successful compile alone is not hardware

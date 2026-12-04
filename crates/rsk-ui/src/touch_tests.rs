@@ -67,6 +67,73 @@ fn cst3530_short_report_is_none() {
 
 
 #[test]
+fn cst820_reconstructs_coordinates() {
+    // x=0x123, y=0x1B7 (439); upper nibbles carry controller metadata.
+    let report = [0x00, 0x01, 0xA1, 0x23, 0xB1, 0xB7];
+    assert_eq!(
+        parse_cst820(&report, 360, 440),
+        Some(Point::new(0x123, 0x1B7))
+    );
+}
+
+#[test]
+fn cst820_accepts_last_observed_touch_coordinate() {
+    // x=359, y=439 in the nominal 360x440 touch space.
+    let report = [0x00, 0x01, 0x01, 0x67, 0x01, 0xB7];
+    assert_eq!(
+        parse_cst820(&report, 360, 440),
+        Some(Point::new(359, 439))
+    );
+}
+
+#[test]
+fn cst820_no_points_is_none() {
+    assert_eq!(parse_cst820(&[0, 0, 0, 10, 0, 10], 360, 440), None);
+}
+
+#[test]
+fn cst820_rejects_out_of_range_coordinates() {
+    assert_eq!(parse_cst820(&[0, 1, 1, 0x68, 0, 10], 360, 440), None);
+    assert_eq!(parse_cst820(&[0, 1, 0, 10, 1, 0xB8], 360, 440), None);
+}
+
+#[test]
+fn cst820_rejects_short_reports_and_zero_dimensions() {
+    assert_eq!(parse_cst820(&[0, 1, 0, 10, 0], 360, 440), None);
+    assert_eq!(parse_cst820(&[0, 1, 0, 10, 0, 10], 0, 440), None);
+    assert_eq!(parse_cst820(&[0, 1, 0, 10, 0, 10], 360, 0), None);
+}
+
+#[test]
+fn cst820_coordinates_map_to_ui_corners() {
+    assert_eq!(map_cst820_to_ui(Point::new(0, 0)), Some(Point::new(0, 0)));
+    assert_eq!(
+        map_cst820_to_ui(Point::new(359, 439)),
+        Some(Point::new(239, 319))
+    );
+    assert_eq!(map_cst820_to_ui(Point::new(360, 100)), None);
+    assert_eq!(map_cst820_to_ui(Point::new(100, 440)), None);
+}
+
+#[test]
+fn cst820_touch_mapping_and_render_rectangles_agree_exhaustively() {
+    for y in 0..440u32 {
+        for x in 0..360u32 {
+            let ui = map_cst820_to_ui(Point::new(x as u16, y as u16))
+                .expect("nominal touch coordinate must map");
+            let rect = map_ui_rect_to_rp2350_amoled(Rect::new(ui.x, ui.y, 1, 1))
+                .expect("mapped logical pixel must have a physical rectangle");
+
+            let physical_x = 16 + (x * 336 + 180) / 360;
+            let physical_y = (y * 448 + 220) / 440;
+            assert!(physical_x >= u32::from(rect.x) && physical_x < u32::from(rect.x + rect.w));
+            assert!(physical_y >= u32::from(rect.y) && physical_y < u32::from(rect.y + rect.h));
+        }
+    }
+}
+
+
+#[test]
 fn ft3168_reconstructs_coordinates() {
     // x=0x123, y=0x1B8. The high nibbles contain controller metadata and
     // must be masked before the 12-bit coordinate is assembled.
