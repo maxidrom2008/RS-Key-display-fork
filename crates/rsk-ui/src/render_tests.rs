@@ -1476,8 +1476,12 @@ fn security_page_paints_visible_rows_and_scrolls_to_factory_reset() {
             "security scrolled page drew outside the panel"
         );
         assert!(
-            scrolled.any_non_bg_in(settings_row_rect(0)),
-            "Factory reset is not painted in the first scrolled row"
+            has_color(
+                &scrolled,
+                settings_row_rect(crate::SECURITY_VISIBLE_ROWS - 1),
+                theme::DANGER_BG
+            ),
+            "Factory reset is not painted at the bottom of the scrolled list"
         );
     }
 }
