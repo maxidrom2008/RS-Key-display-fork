@@ -26,19 +26,19 @@ Sources:
 ## First-unit observations (2026-12-04)
 
 The first physical unit was examined without writing firmware or opening the
-case. BOOTSEL's \`INFO_UF2.TXT\` reports \`Model: Raspberry Pi RP2350\` and
-\`Board-ID: RP2350\`. Windows enumerates a generic Pico USB CDC device
-(\`VID_2E8A&PID_0009\`); neither identifier names the carrier board or its PCB
+case. BOOTSEL's `INFO_UF2.TXT` reports `Model: Raspberry Pi RP2350` and
+`Board-ID: RP2350`. Windows enumerates a generic Pico USB CDC device
+(`VID_2E8A&PID_0009`); neither identifier names the carrier board or its PCB
 revision.
 
 The currently installed firmware prints:
 
-\`\`\`text
+```text
 CST820Register_WhoAmI = 183
 CST820 initialized successfully
-\`\`\`
+```
 
-The decimal ID 183 is \`0xB7\`, which is commonly associated with CST820.
+The decimal ID 183 is `0xB7`, which is commonly associated with CST820.
 The same session reports corner samples around X=2..359 and Y=1..439. These
 are observed touch values, not yet a calibrated resolution or proof of the
 physical controller.
