@@ -303,7 +303,7 @@ pub struct TouchHw {
     pub rst: Output<'static>,
 }
 
-struct Touch {
+pub(crate) struct Touch {
     i2c: I2c<'static, I2C1, I2cBlocking>,
     _reset: Output<'static>,
 }
