@@ -62,8 +62,7 @@ pub fn parse_cst3530(report: &[u8]) -> Option<Point> {
 /// touch controller reports a 360x440 coordinate space on the observed unit,
 /// which is checked before coordinates reach the UI hit-testing path.
 pub fn parse_cst820(report: &[u8], touch_width: u16, touch_height: u16) -> Option<Point> {
-    if report.len() < 6 || report[1] & 0x0F == 0 || touch_width == 0 || touch_height == 0
-    {
+    if report.len() < 6 || report[1] & 0x0F == 0 || touch_width == 0 || touch_height == 0 {
         return None;
     }
     let x = (u16::from(report[2] & 0x0F) << 8) | u16::from(report[3]);
