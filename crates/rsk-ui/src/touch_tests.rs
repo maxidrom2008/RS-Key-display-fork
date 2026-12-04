@@ -144,3 +144,23 @@ fn amoled_rect_transform_rejects_empty_or_out_of_bounds_rectangles() {
     assert_eq!(map_ui_rect_to_rp2350_amoled(Rect::new(239, 0, 2, 1)), None);
     assert_eq!(map_ui_rect_to_rp2350_amoled(Rect::new(0, 319, 1, 2)), None);
 }
+
+
+#[test]
+fn amoled_pixel_rects_cover_every_inverse_mapped_touch_sample() {
+    // Every physical sample inside the displayed content must land inside
+    // the damage rectangle for the logical pixel selected by the inverse map.
+    for y in 0..448 {
+        for x in 0..368 {
+            match map_rp2350_amoled_to_ui(Point::new(x, y)) {
+                Some(point) => {
+                    let rect = map_ui_rect_to_rp2350_amoled(Rect::new(point.x, point.y, 1, 1))
+                        .expect("mapped logical pixel must have a physical rectangle");
+                    assert!(x >= rect.x && x < rect.x + rect.w);
+                    assert!(y >= rect.y && y < rect.y + rect.h);
+                }
+                None => assert!(x < 16 || x >= 352, "unexpected unmapped content pixel"),
+            }
+        }
+    }
+}

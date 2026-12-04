@@ -23,6 +23,39 @@ Sources:
   Its source headers retain the permissive Waveshare license; preserve that
   notice if any driver code is adapted.
 
+## First-unit observations (2026-12-04)
+
+The first physical unit was examined without writing firmware or opening the
+case. BOOTSEL's \`INFO_UF2.TXT\` reports \`Model: Raspberry Pi RP2350\` and
+\`Board-ID: RP2350\`. Windows enumerates a generic Pico USB CDC device
+(\`VID_2E8A&PID_0009\`); neither identifier names the carrier board or its PCB
+revision.
+
+The currently installed firmware prints:
+
+\`\`\`text
+CST820Register_WhoAmI = 183
+CST820 initialized successfully
+\`\`\`
+
+The decimal ID 183 is \`0xB7\`, which is commonly associated with CST820.
+The same session reports corner samples around X=2..359 and Y=1..439. These
+are observed touch values, not yet a calibrated resolution or proof of the
+physical controller.
+
+This conflicts with the published Waveshare specification for
+RP2350-Touch-AMOLED-1.8, which names FT3168 (not CST820). Treat the current
+FT3168-only parser and the planned 368x448/16-pixel-margin coordinate mapping
+as unverified for this unit. The log may reflect a different hardware variant,
+a clone, or a firmware-side driver/configuration mismatch; it does not by
+itself settle which.
+
+**Bring-up gate:** before enabling touch in a release flavor, independently
+identify the touch IC and I2C address/report layout on this unit, then
+calibrate the touch-to-panel transform. Do not select an FT3168 or CST820
+hardware backend, and do not build a flash-ready image, from the serial label
+alone. No UF2 has been written to this board.
+
 ## Pin assignment
 
 The values below are from the Waveshare RP2350 Pico SDK sample's

@@ -19,6 +19,8 @@ use embassy_rp::{Peri, dma};
 
 /// Clocked output for PIO0 SM0, the four-lane data program from Waveshare's
 /// `qspi.pio`. GPIO pins must be contiguous: DIO0..DIO3.
+const PIXEL_DMA_WORDS: usize = 64;
+
 pub(crate) struct PioQspiTx {
     sm: StateMachine<'static, PIO0, 0>,
     dma: Channel<'static>,
@@ -100,12 +102,21 @@ impl PioQspiTx {
         }
     }
 
-    /// Push raw RGB565 bytes to the four-lane output using DMA. Pixel byte order
-    /// is supplied by the caller; SH8601 is initialized for RGB565.
+    /// Push RGB565 bytes to the four-lane output using bounded DMA chunks.
+    ///
+    /// The PIO shifts left with an eight-bit autopull threshold. A byte-sized
+    /// DMA write would leave each source byte in the FIFO's low bits, so every
+    /// byte is widened into the FIFO's most-significant byte before transfer.
     pub(crate) async fn write_pixels(&mut self, bytes: &[u8]) {
-        self.sm.tx().stalled();
-        let mut dma = self.dma.reborrow();
-        self.sm.tx().dma_push(&mut dma, bytes, false).await;
+        for chunk in bytes.chunks(PIXEL_DMA_WORDS) {
+            let mut words = [0u32; PIXEL_DMA_WORDS];
+            for (word, byte) in words.iter_mut().zip(chunk.iter().copied()) {
+                *word = rsk_ui::qspi::qspi_pixel_dma_word(byte);
+            }
+            self.sm.tx().stalled();
+            let mut dma = self.dma.reborrow();
+            self.sm.tx().dma_push(&mut dma, &words[..chunk.len()], false).await;
+        }
     }
 
     /// Wait until the PIO FIFO is empty and the final clock edge has completed.

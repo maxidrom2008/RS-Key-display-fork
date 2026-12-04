@@ -5,9 +5,9 @@
 //!
 //! The board's vendor PIO program always shifts four output pins. SH8601
 //! command/address bytes are therefore expanded into eight four-bit transfers
-//! with only DIO0 asserted; pixel payload bytes are sent unmodified so each
-//! high/low nibble drives DIO3..DIO0. Keeping the command encoder pure makes
-//! bit order testable without a panel or RP2350.
+//! with only DIO0 asserted. Pixel bytes are widened to FIFO words with each
+//! byte in bits 31..24, matching the PIO's left-shift/autopull configuration.
+//! Keeping the encoders pure makes wire order testable without hardware.
 //!
 //! The command-byte expansion is adapted from Waveshare Team's
 //! `rp2350/vendor/qspi/qspi_pio.c` (2025-03-20), distributed under the MIT
@@ -53,6 +53,15 @@ pub const fn encode_sh8601_command_byte(byte: u8) -> [u32; 4] {
     words
 }
 
+/// Align one RGB565 payload byte for the QSPI PIO FIFO.
+///
+/// The state machine shifts left and auto-pulls after eight output bits.
+/// Keeping the byte in the most-significant lane makes `out pins, 4` emit
+/// its high nibble first and low nibble second.
+pub const fn qspi_pixel_dma_word(byte: u8) -> u32 {
+    (byte as u32) << 24
+}
+
 /// Split an RGB565 payload byte into the two four-lane values emitted by the
 /// QSPI PIO program. The high nibble is transferred first, then the low nibble.
 pub const fn qspi_pixel_nibbles(byte: u8) -> [u8; 2] {
@@ -80,6 +89,13 @@ mod tests {
             encode_sh8601_command_byte(0xFF),
             [0x1100_0000; 4]
         );
+    }
+
+    #[test]
+    fn pixel_dma_byte_is_aligned_for_left_shift() {
+        assert_eq!(qspi_pixel_dma_word(0xA5), 0xA500_0000);
+        assert_eq!(qspi_pixel_dma_word(0x00), 0x0000_0000);
+        assert_eq!(qspi_pixel_dma_word(0xFF), 0xFF00_0000);
     }
 
     #[test]
