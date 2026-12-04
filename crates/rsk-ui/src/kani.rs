@@ -185,7 +185,7 @@ fn settings_keys_disjoint() {
     let p = Point::new(kani::any(), kani::any());
     let (i, j): (u16, u16) = (kani::any(), kani::any());
     kani::assume(i < SECURITY_ROWS && j < SECURITY_ROWS && i != j);
-    assert!(!(settings_row_rect(i).contains(p) && settings_row_rect(j).contains(p)));
+    assert!(!(settings_row_hit_rect(i).contains(p) && settings_row_hit_rect(j).contains(p)));
     assert!(!(ADJ_MINUS_RECT.contains(p) && ADJ_PLUS_RECT.contains(p)));
     assert!(!(ADJ_MINUS_RECT.contains(p) && TITLE_BACK_RECT.contains(p)));
     assert!(!(ADJ_PLUS_RECT.contains(p) && TITLE_BACK_RECT.contains(p)));
@@ -207,13 +207,17 @@ fn settings_pages_answer_on_their_own_rows_only() {
     let p = Point::new(kani::any(), kani::any());
     let root = hit_settings_root(p);
     let display = hit_display(p);
-    let security = hit_security(p);
+    let offset: u8 = kani::any();
+    let max_offset = (SECURITY_ROWS - SECURITY_VISIBLE_ROWS) as u8;
+    kani::assume(offset <= max_offset);
+    let security = hit_security_scrolled(p, offset);
 
-    // Walked to the longest list, so the rows only Security has are inside the bound.
+    // Root and Display each answer only their own rows. The wider touch targets
+    // fill the tiny visual gaps but remain mutually disjoint.
     let (mut on_root, mut on_display, mut on_security) = (false, false, false);
     let mut i = 0;
     while i < SECURITY_ROWS {
-        if settings_row_rect(i).contains(p) {
+        if settings_row_hit_rect(i).contains(p) {
             if i < SETTINGS_ROWS {
                 on_root = true;
                 assert!(
@@ -228,14 +232,25 @@ fn settings_pages_answer_on_their_own_rows_only() {
                     "the Display list answered another row's entry"
                 );
             }
-            on_security = true;
-            assert!(
-                security == Some(security_row_entry(i)),
-                "the Security list answered another row's entry"
-            );
         }
         i += 1;
     }
+
+    // Security answers exactly the five slots visible at the chosen scroll offset.
+    let mut slot = 0;
+    while slot < SECURITY_VISIBLE_ROWS {
+        if settings_row_hit_rect(slot).contains(p) {
+            on_security = true;
+            let index = slot + u16::from(offset);
+            assert!(index < SECURITY_ROWS);
+            assert!(
+                security == Some(security_row_entry(index)),
+                "Security painted one entry and dispatched another"
+            );
+        }
+        slot += 1;
+    }
+
     assert!(
         root.is_some() == on_root,
         "the Root list answered off its own rows"
@@ -246,16 +261,12 @@ fn settings_pages_answer_on_their_own_rows_only() {
     );
     assert!(
         security.is_some() == on_security,
-        "the Security list answered off its own rows"
+        "Security answered outside the visible scrolled rows"
     );
 
     kani::cover!(
-        security.is_some() && root.is_none() && display.is_none(),
-        "a row only the Security list has"
-    );
-    kani::cover!(
         security == Some(SecurityEntry::FactoryReset),
-        "the danger row, past where both short lists end"
+        "the final row is reachable at the bottom scroll offset"
     );
     kani::cover!(
         root.is_none() && display.is_none() && security.is_none(),

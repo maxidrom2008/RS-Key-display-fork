@@ -211,11 +211,15 @@ fn settings_root_rows_map_in_order() {
         assert_eq!(hit_settings_root(c), Some(e));
         assert_eq!(settings_row_entry(i as u16), e);
     }
-    // The gap between two rows selects nothing.
+    // The expanded touch target absorbs the small visual gap between adjacent cards.
     let r0 = settings_row_rect(0);
     assert_eq!(
         hit_settings_root(Point::new(r0.x + r0.w / 2, r0.y + r0.h + 1)),
-        None
+        Some(RootEntry::Display)
+    );
+    assert_eq!(
+        hit_settings_root(Point::new(r0.x + r0.w / 2, r0.y + r0.h + 2)),
+        Some(RootEntry::Security)
     );
     // Above the list (header area) selects nothing.
     assert_eq!(hit_settings_root(Point::new(PANEL_W / 2, 10)), None);
@@ -235,11 +239,15 @@ fn display_rows_map_in_order() {
         assert_eq!(hit_display(c), Some(e));
         assert_eq!(display_row_entry(i as u16), e);
     }
-    // The gap between two rows selects nothing.
+    // The expanded touch target absorbs the small visual gap between adjacent cards.
     let r0 = settings_row_rect(0);
     assert_eq!(
         hit_display(Point::new(r0.x + r0.w / 2, r0.y + r0.h + 1)),
-        None
+        Some(DisplayEntry::Brightness)
+    );
+    assert_eq!(
+        hit_display(Point::new(r0.x + r0.w / 2, r0.y + r0.h + 2)),
+        Some(DisplayEntry::Sleep)
     );
 }
 
@@ -260,7 +268,7 @@ fn security_rows_map_in_order() {
         assert_eq!(hit_security_scrolled(c, 0), Some(want[i as usize]));
         assert_eq!(security_row_entry(i), want[i as usize]);
     }
-    // One upward swipe reveals the final Factory reset row in the first slot.
+    // Two scroll steps reveal Factory reset in the final visible slot.
     let first = settings_row_rect(0);
     let first_center = Point::new(first.x + first.w / 2, first.y + first.h / 2);
     assert_eq!(
@@ -270,13 +278,31 @@ fn security_rows_map_in_order() {
     let last = settings_row_rect(SECURITY_VISIBLE_ROWS - 1);
     let last_center = Point::new(last.x + last.w / 2, last.y + last.h / 2);
     assert_eq!(
-        hit_security_scrolled(last_center, 1),
+        hit_security_scrolled(last_center, 2),
         Some(SecurityEntry::FactoryReset)
     );
     // A tap in the footer and outside the visible rows is not an action.
     let beyond = Point::new(PANEL_W / 2, PANEL_H - 8);
     assert_eq!(hit_security_scrolled(beyond, 0), None);
 }
+
+#[test]
+fn security_scroll_buttons_map_only_when_enabled() {
+    let max_offset = (SECURITY_ROWS - SECURITY_VISIBLE_ROWS) as u8;
+    let prev = ctr(SECURITY_SCROLL_PREV_RECT);
+    let next = ctr(SECURITY_SCROLL_NEXT_RECT);
+
+    assert_eq!(hit_security_scroll(next, 0), Some(PagerKey::Next));
+    assert_eq!(hit_security_scroll(prev, 0), None);
+    assert_eq!(hit_security_scroll(next, max_offset), None);
+    assert_eq!(hit_security_scroll(prev, max_offset), Some(PagerKey::Prev));
+    assert_eq!(
+        hit_security_scroll(Point::new(PANEL_W / 2, SECURITY_SCROLL_NEXT_RECT.y + 2), 0),
+        None,
+        "the page indicator is not a scroll control"
+    );
+}
+
 
 fn ctr(r: Rect) -> Point {
     Point::new(r.x + r.w / 2, r.y + r.h / 2)

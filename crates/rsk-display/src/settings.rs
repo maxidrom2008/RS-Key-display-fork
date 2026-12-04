@@ -147,9 +147,16 @@ where
                 last = Instant::now();
                 let repaint = if page == SettingsPage::Security
                     && p.y >= rsk_ui::CONTENT_TOP
-                    && p.y < rsk_ui::PANEL_H - 24
+                    && p.y < rsk_ui::PANEL_H
                 {
-                    if let Some(key) = self.touch.page_swipe(p, last, Duration::from_millis(500)) {
+                    let scroll_key = match rsk_ui::hit_security_scroll(p, security_scroll) {
+                        Some(key) => Some(key),
+                        None if p.y < rsk_ui::PANEL_H - 24 => {
+                            self.touch.page_swipe(p, last, Duration::from_millis(500))
+                        }
+                        None => None,
+                    };
+                    if let Some(key) = scroll_key {
                         let previous = security_scroll;
                         security_scroll = match key {
                             rsk_ui::PagerKey::Prev => security_scroll.saturating_sub(1),

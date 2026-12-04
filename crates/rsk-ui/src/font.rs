@@ -16,16 +16,16 @@ const MAX_PLACED_GLYPHS: usize = 128;
 const MAX_TEXT_ROW: usize = 320;
 
 #[cfg(feature = "amoled-ui")]
-const FONT_SCALE_NUM: u32 = 6;
+const FONT_SCALE_NUM: u32 = 4;
 #[cfg(feature = "amoled-ui")]
-const FONT_SCALE_DEN: u32 = 5;
+const FONT_SCALE_DEN: u32 = 3;
 #[cfg(not(feature = "amoled-ui"))]
 const FONT_SCALE_NUM: u32 = 1;
 #[cfg(not(feature = "amoled-ui"))]
 const FONT_SCALE_DEN: u32 = 1;
 
 fn scale_metric(value: i32) -> i32 {
-    value * FONT_SCALE_NUM as i32 / FONT_SCALE_DEN as i32
+    (value * FONT_SCALE_NUM as i32).div_euclid(FONT_SCALE_DEN as i32)
 }
 
 fn scale_extent(value: u32) -> u32 {

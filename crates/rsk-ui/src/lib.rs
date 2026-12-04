@@ -718,7 +718,7 @@ pub enum AdjustKey {
 /// land on the first row.
 const ROW_X: u16 = 13;
 const ROW_W: u16 = PANEL_W - 2 * ROW_X;
-const ROW_H: u16 = 34;
+const ROW_H: u16 = 40;
 const ROW_GAP: u16 = 4;
 const ROW_Y0: u16 = CONTENT_TOP + CONTENT_GAP;
 /// Number of Root list rows (Display / Security / Firmware).
@@ -729,6 +729,19 @@ pub const SETTINGS_ROWS: u16 = 3;
 /// ([`hit_security`]).
 pub const fn settings_row_rect(i: u16) -> Rect {
     Rect::new(ROW_X, ROW_Y0 + i * (ROW_H + ROW_GAP), ROW_W, ROW_H)
+}
+
+/// A settings row's touch target is deliberately a little wider than its painted card.
+/// Its vertical padding fills exactly half the inter-row gap on each side, so targets
+/// meet edge-to-edge without overlapping adjacent settings.
+pub const fn settings_row_hit_rect(i: u16) -> Rect {
+    let painted = settings_row_rect(i);
+    Rect::new(
+        painted.x - 8,
+        painted.y - ROW_GAP / 2,
+        painted.w + 16,
+        painted.h + ROW_GAP,
+    )
 }
 
 /// The Root entry painted on row `i`, in list order (Firmware last — a rare maintenance
@@ -759,7 +772,7 @@ pub const fn display_row_entry(i: u16) -> DisplayEntry {
 pub fn hit_display(p: Point) -> Option<DisplayEntry> {
     let mut i = 0;
     while i < DISPLAY_ROWS {
-        if settings_row_rect(i).contains(p) {
+        if settings_row_hit_rect(i).contains(p) {
             return Some(display_row_entry(i));
         }
         i += 1;
@@ -770,8 +783,12 @@ pub fn hit_display(p: Point) -> Option<DisplayEntry> {
 /// Number of Security sub-page rows (Device PIN, FIDO PIN, PIV PIN, Scramble PIN pad,
 /// Audit log, Backup, Factory reset).
 pub const SECURITY_ROWS: u16 = 7;
-/// Rows visible at once on the Security page; the final row is reached with a vertical swipe.
-pub const SECURITY_VISIBLE_ROWS: u16 = 6;
+/// Rows visible at once on the Security page; lower entries are reached with swipe or buttons.
+pub const SECURITY_VISIBLE_ROWS: u16 = 5;
+
+/// Scroll controls sit in the dedicated footer band, below the last visible row.
+pub const SECURITY_SCROLL_PREV_RECT: Rect = Rect::new(8, PANEL_H - 26, 64, 24);
+pub const SECURITY_SCROLL_NEXT_RECT: Rect = Rect::new(PANEL_W - 72, PANEL_H - 26, 64, 24);
 
 /// The Security entry on row `i`, in list order (the three credential PINs first, the danger
 /// Factory reset stays last).
@@ -793,13 +810,26 @@ pub fn hit_security_scrolled(p: Point, scroll_offset: u8) -> Option<SecurityEntr
     let offset = u16::from(scroll_offset).min(SECURITY_ROWS - SECURITY_VISIBLE_ROWS);
     let mut slot = 0;
     while slot < SECURITY_VISIBLE_ROWS {
-        if settings_row_rect(slot).contains(p) {
+        if settings_row_hit_rect(slot).contains(p) {
             let index = slot + offset;
             return (index < SECURITY_ROWS).then(|| security_row_entry(index));
         }
         slot += 1;
     }
     None
+}
+
+/// Hit a visible footer scroll control. Disabled directions deliberately do not hit.
+pub fn hit_security_scroll(p: Point, scroll_offset: u8) -> Option<PagerKey> {
+    let max_offset = (SECURITY_ROWS - SECURITY_VISIBLE_ROWS) as u8;
+    let offset = scroll_offset.min(max_offset);
+    if offset > 0 && SECURITY_SCROLL_PREV_RECT.contains(p) {
+        Some(PagerKey::Prev)
+    } else if offset < max_offset && SECURITY_SCROLL_NEXT_RECT.contains(p) {
+        Some(PagerKey::Next)
+    } else {
+        None
+    }
 }
 
 /// Compatibility helper for the first visible Security page.
@@ -835,8 +865,13 @@ const _: () = {
     assert!(root_last.y + root_last.h <= NAV_TOP);
     let visible_last = settings_row_rect(SECURITY_VISIBLE_ROWS - 1);
     assert!(visible_last.x + visible_last.w <= PANEL_W);
-    assert!(visible_last.y + visible_last.h <= PANEL_H - 24);
+    assert!(visible_last.y + visible_last.h <= SECURITY_SCROLL_PREV_RECT.y - 12);
     assert!(SECURITY_VISIBLE_ROWS < SECURITY_ROWS);
+    assert!(ROW_X > 8);
+    assert!(SECURITY_SCROLL_PREV_RECT.y == SECURITY_SCROLL_NEXT_RECT.y);
+    assert!(SECURITY_SCROLL_PREV_RECT.x + SECURITY_SCROLL_PREV_RECT.w < SECURITY_SCROLL_NEXT_RECT.x);
+    assert!(SECURITY_SCROLL_NEXT_RECT.x + SECURITY_SCROLL_NEXT_RECT.w <= PANEL_W);
+    assert!(SECURITY_SCROLL_NEXT_RECT.y + SECURITY_SCROLL_NEXT_RECT.h <= PANEL_H);
     assert!(ADJ_MINUS_RECT.x + ADJ_MINUS_RECT.w < ADJ_PLUS_RECT.x);
     assert!(ADJ_PLUS_RECT.x + ADJ_PLUS_RECT.w <= PANEL_W);
     assert!(ADJ_MINUS_RECT.y + ADJ_MINUS_RECT.h <= PANEL_H);
@@ -847,7 +882,7 @@ const _: () = {
 pub fn hit_settings_root(p: Point) -> Option<RootEntry> {
     let mut i = 0;
     while i < SETTINGS_ROWS {
-        if settings_row_rect(i).contains(p) {
+        if settings_row_hit_rect(i).contains(p) {
             return Some(settings_row_entry(i));
         }
         i += 1;

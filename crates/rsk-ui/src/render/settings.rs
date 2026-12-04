@@ -106,10 +106,8 @@ fn settings_display<D: DrawTarget<Color = Rgb565>>(t: &mut D) -> Result<(), D::E
     )
 }
 
-/// The Security sub-page: the three credential PINs (device and FIDO labelled by whether
-/// that PIN is set, PIV a drill-in), the scramble toggle, the audit log and the backup
-/// status, above the danger-styled Factory reset. Every row reuses the Root list geometry;
-/// the title-bar back chevron returns to the Root list.
+/// The Security sub-page: five large rows at a time, with swipe and footer-button scrolling
+/// for the final entries. The danger-styled Factory reset remains at the end of the list.
 fn settings_security<D: DrawTarget<Color = Rgb565>>(
     t: &mut D,
     device_pin_set: bool,
@@ -184,17 +182,46 @@ fn settings_security<D: DrawTarget<Color = Rgb565>>(
         }
     }
 
+    let max_offset = SECURITY_ROWS - SECURITY_VISIBLE_ROWS;
+    if offset > 0 {
+        components::rect_card(t, SECURITY_SCROLL_PREV_RECT)?;
+        text(
+            t,
+            "Top",
+            EgPoint::new(
+                (SECURITY_SCROLL_PREV_RECT.x + SECURITY_SCROLL_PREV_RECT.w / 2) as i32,
+                (SECURITY_SCROLL_PREV_RECT.y + SECURITY_SCROLL_PREV_RECT.h / 2) as i32,
+            ),
+            Role::MonoSmall,
+            theme::ACCENT,
+        )?;
+    }
+    let page_label = match offset {
+        0 => "1 / 3",
+        1 => "2 / 3",
+        _ => "3 / 3",
+    };
     text(
         t,
-        if offset == 0 {
-            "Swipe up for more"
-        } else {
-            "Swipe down for top"
-        },
-        EgPoint::new(MIDX, PANEL_H as i32 - 12),
+        page_label,
+        EgPoint::new(MIDX, PANEL_H as i32 - 14),
         Role::MonoSmall,
         theme::CAPTION,
-    )
+    )?;
+    if offset < max_offset {
+        components::rect_card(t, SECURITY_SCROLL_NEXT_RECT)?;
+        text(
+            t,
+            "More",
+            EgPoint::new(
+                (SECURITY_SCROLL_NEXT_RECT.x + SECURITY_SCROLL_NEXT_RECT.w / 2) as i32,
+                (SECURITY_SCROLL_NEXT_RECT.y + SECURITY_SCROLL_NEXT_RECT.h / 2) as i32,
+            ),
+            Role::MonoSmall,
+            theme::ACCENT,
+        )?;
+    }
+    Ok(())
 }
 
 /// A destructive option row: a red-tinted rounded card with a warning glyph, label,
