@@ -336,7 +336,10 @@ impl Touch {
         // actually populated on the board rather than relying on the model name.
         let mut ft3168_id = [0u8; 1];
         let ft3168_present = i2c
-            .blocking_write(FT3168_ADDRESS, &[FT3168_POWER_MODE_REGISTER, FT3168_POWER_ACTIVE])
+            .blocking_write(
+                FT3168_ADDRESS,
+                &[FT3168_POWER_MODE_REGISTER, FT3168_POWER_ACTIVE],
+            )
             .is_ok()
             && {
                 block_for(Duration::from_millis(20));
