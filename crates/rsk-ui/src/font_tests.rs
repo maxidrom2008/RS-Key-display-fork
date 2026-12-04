@@ -168,9 +168,8 @@ fn split_background_uses_each_surface() {
 
 fn sparse_left(target: &mut Rec, text: &str, at: EgPoint, role: Role, color: Rgb565, bg: Rgb565) {
     let font = font(role);
-    let baseline = at.y + (scale_metric(i32::from(font.ascent))
-        - scale_metric(i32::from(font.descent)))
-        / 2;
+    let baseline =
+        at.y + (scale_metric(i32::from(font.ascent)) - scale_metric(i32::from(font.descent))) / 2;
     let mut pen_x = 0i32;
     for char in text.chars() {
         let glyph = font.glyphs[glyph_index(char)];
