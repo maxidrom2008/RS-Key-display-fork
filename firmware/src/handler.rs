@@ -24,12 +24,12 @@ use crate::vendor::VendorPlatform;
 /// swapped by the other, and the panel flow cannot overlap a dispatch (both run on
 /// the single thread executor), so a token outlives the change by nothing. Only a
 /// `display` build has an on-device pad to re-key a PIN from.
-#[cfg(feature = "display")]
+#[cfg(any(feature = "display", feature = "amoled-display"))]
 static LOCAL_PIN_CHANGED: core::sync::atomic::AtomicBool =
     core::sync::atomic::AtomicBool::new(false);
 
 /// Signal that the on-device pad just re-keyed the clientPIN.
-#[cfg(feature = "display")]
+#[cfg(any(feature = "display", feature = "amoled-display"))]
 pub fn note_local_pin_changed() {
     LOCAL_PIN_CHANGED.store(true, core::sync::atomic::Ordering::Release);
 }
@@ -137,7 +137,7 @@ impl rsk_device::Hooks<FlashStorage> for DeviceHooks {
     /// The trusted display committed a new clientPIN since the last command.
     /// Consumed here, set on the display task — `FidoState` is the handler's, not
     /// the panel's.
-    #[cfg(feature = "display")]
+    #[cfg(any(feature = "display", feature = "amoled-display"))]
     fn local_pin_changed(&mut self) -> bool {
         LOCAL_PIN_CHANGED.swap(false, core::sync::atomic::Ordering::AcqRel)
     }

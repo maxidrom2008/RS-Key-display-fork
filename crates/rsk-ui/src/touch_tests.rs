@@ -212,7 +212,7 @@ fn amoled_pixel_rects_cover_every_inverse_mapped_touch_sample() {
                     assert!(x >= rect.x && x < rect.x + rect.w);
                     assert!(y >= rect.y && y < rect.y + rect.h);
                 }
-                None => assert!(x < 16 || x >= 352, "unexpected unmapped content pixel"),
+                None => assert!(!(16..352).contains(&x), "unexpected unmapped content pixel"),
             }
         }
     }

@@ -10,7 +10,7 @@ use alloc::boxed::Box;
 use core::cell::RefCell;
 use core::convert::Infallible;
 
-use embassy_rp::gpio::{Level, Output};
+use embassy_rp::gpio::Output;
 use embassy_rp::i2c::{Blocking as I2cBlocking, I2c};
 use embassy_rp::peripherals::I2C1;
 use embassy_time::{Duration, Instant, block_for};
@@ -30,7 +30,7 @@ use crate::amoled_qspi::PioQspiTx;
 use crate::flash_storage::FlashStorage;
 use crate::handler::{FidoRng, Store};
 
-pub use rsk_display::{DeviceInfo, DeviceKeys, piv_ref_title};
+pub use rsk_display::{DeviceInfo, DeviceKeys};
 
 const CST820_ADDRESS: u16 = 0x15;
 const CST820_PRODUCT_ID_REGISTER: u8 = 0xA7;
@@ -456,7 +456,7 @@ pub fn build(
         reset,
         power,
     } = panel;
-    let hardware = Sh8601Panel::new(qspi, cs, reset, power);
+    let mut hardware = Sh8601Panel::new(qspi, cs, reset, power);
     let mut blank_row = [0u8; PHYSICAL_WIDTH as usize * 2];
     hardware.clear(0, &mut blank_row);
 

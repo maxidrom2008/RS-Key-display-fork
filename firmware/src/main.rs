@@ -10,6 +10,8 @@
 #![no_std]
 #![no_main]
 
+extern crate alloc;
+
 use core::cell::RefCell;
 
 use embassy_executor::{InterruptExecutor, Spawner};
