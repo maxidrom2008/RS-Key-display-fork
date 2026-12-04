@@ -15,6 +15,20 @@ use crate::aa::blend_coverage;
 const MAX_PLACED_GLYPHS: usize = 128;
 const MAX_TEXT_ROW: usize = 320;
 
+#[cfg(feature = "amoled-ui")]
+const FONT_SCALE_NUM: u32 = 6;
+#[cfg(not(feature = "amoled-ui"))]
+const FONT_SCALE_NUM: u32 = 1;
+const FONT_SCALE_DEN: u32 = 5;
+
+fn scale_metric(value: i32) -> i32 {
+    value * FONT_SCALE_NUM as i32 / FONT_SCALE_DEN as i32
+}
+
+fn scale_extent(value: u32) -> u32 {
+    value.saturating_mul(FONT_SCALE_NUM).div_ceil(FONT_SCALE_DEN)
+}
+
 /// A typographic role from the display design.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Role {
@@ -137,15 +151,17 @@ impl TextRaster {
         for placed in &self.placed[..self.placed_len] {
             let glyph = placed.glyph;
             let glyph_y = screen_y - placed.y;
-            if glyph_y < 0 || glyph_y >= i32::from(glyph.height) {
+            if glyph_y < 0 || glyph_y >= scale_extent(u32::from(glyph.height)) as i32 {
                 continue;
             }
-            let row = glyph_y as usize * usize::from(glyph.width);
-            for glyph_x in 0..usize::from(glyph.width) {
+            let source_y = (glyph_y as u32 * FONT_SCALE_DEN / FONT_SCALE_NUM) as usize;
+            let row = source_y * usize::from(glyph.width);
+            for glyph_x in 0..scale_extent(u32::from(glyph.width)) as usize {
                 let screen_x = placed.x + glyph_x as i32;
                 if screen_x >= self.left && screen_x < self.left + self.width as i32 {
                     let x = (screen_x - self.left) as usize;
-                    self.alpha[x] = self.alpha[x].max(coverage(self.font, glyph, row + glyph_x));
+                    let source_x = glyph_x * FONT_SCALE_DEN as usize / FONT_SCALE_NUM as usize;
+                    self.alpha[x] = self.alpha[x].max(coverage(self.font, glyph, row + source_x));
                 }
             }
         }
@@ -196,7 +212,9 @@ fn draw<D: DrawTarget<Color = Rgb565>>(
         Alignment::Center => at.x - text_width / 2,
         Alignment::Right => at.x - text_width,
     };
-    let baseline = at.y + (i32::from(font.ascent) - i32::from(font.descent)) / 2;
+    let baseline = at.y + (scale_metric(i32::from(font.ascent))
+        - scale_metric(i32::from(font.descent)))
+        / 2;
     let clip = t.bounding_box();
     let clip_right = clip.top_left.x + clip.size.width as i32;
     let clip_bottom = clip.top_left.y + clip.size.height as i32;
@@ -207,25 +225,27 @@ fn draw<D: DrawTarget<Color = Rgb565>>(
     };
     let mut placed = [dummy; MAX_PLACED_GLYPHS];
     let mut placed_len = 0;
-    let mut pen_x = start_x;
+    let mut pen_x = 0i32;
     let mut left = i32::MAX;
     let mut top = i32::MAX;
     let mut right = i32::MIN;
     let mut bottom = i32::MIN;
     for char in text.chars() {
         let glyph = font.glyphs[glyph_index(char)];
-        let x = pen_x + i32::from(glyph.left);
-        let y = baseline + i32::from(glyph.top);
+        let x = start_x + scale_metric(pen_x + i32::from(glyph.left));
+        let y = baseline + scale_metric(i32::from(glyph.top));
+        let glyph_width = scale_extent(u32::from(glyph.width)) as i32;
+        let glyph_height = scale_extent(u32::from(glyph.height)) as i32;
         if glyph.width > 0 && glyph.height > 0 {
             left = left.min(x);
             top = top.min(y);
-            right = right.max(x + i32::from(glyph.width));
-            bottom = bottom.max(y + i32::from(glyph.height));
+            right = right.max(x + glyph_width);
+            bottom = bottom.max(y + glyph_height);
         }
         let visible = x < clip_right
-            && x + i32::from(glyph.width) > clip.top_left.x
+            && x + glyph_width > clip.top_left.x
             && y < clip_bottom
-            && y + i32::from(glyph.height) > clip.top_left.y;
+            && y + glyph_height > clip.top_left.y;
         if visible {
             assert!(placed_len < placed.len(), "text glyph capacity exceeded");
             placed[placed_len] = PlacedGlyph { glyph, x, y };
@@ -374,17 +394,14 @@ pub fn right<D: DrawTarget<Color = Rgb565>>(
 /// Return the integer horizontal extent of `text` from its pen origin.
 pub fn width(text: &str, role: Role) -> Option<u32> {
     let font = font(role);
-    let mut pen = 0u32;
-    let mut right = 0u32;
+    let mut pen = 0i32;
+    let mut right = 0i32;
     for char in text.chars() {
         let glyph = font.glyphs[glyph_index(char)];
-        right = right.max(
-            pen.saturating_add_signed(i32::from(glyph.left))
-                .saturating_add(u32::from(glyph.width)),
-        );
-        pen = pen.saturating_add(u32::from(glyph.advance));
+        right = right.max(pen + i32::from(glyph.left) + i32::from(glyph.width));
+        pen += i32::from(glyph.advance);
     }
-    Some(pen.max(right))
+    Some(scale_extent(pen.max(right).max(0) as u32))
 }
 
 #[cfg(test)]
