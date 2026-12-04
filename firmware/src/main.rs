@@ -1173,7 +1173,7 @@ async fn main(spawner: Spawner) {
     // Bring it up after USB enumeration starts so the reset delays never block USB.
     #[cfg(feature = "amoled-display")]
     let amoled_ui = {
-        use embassy_rp::gpio::{AnyPin, Level, Output};
+        use embassy_rp::gpio::{Level, Output};
         use embassy_rp::i2c::{Config as I2cConfig, I2c};
 
         let Pio { mut common, sm0, .. } = Pio::new(p.PIO0, Irqs);
@@ -1189,14 +1189,14 @@ async fn main(spawner: Spawner) {
             Irqs,
         );
 
-        let cs = Output::new(unsafe { AnyPin::steal(9) }, Level::High);
-        let reset = Output::new(unsafe { AnyPin::steal(15) }, Level::High);
-        let power = Output::new(unsafe { AnyPin::steal(17) }, Level::Low);
+        let cs = Output::new(p.PIN_9, Level::High);
+        let reset = Output::new(p.PIN_15, Level::High);
+        let power = Output::new(p.PIN_17, Level::Low);
 
         let mut i2c_cfg = I2cConfig::default();
         i2c_cfg.frequency = 400_000;
         let i2c = I2c::new_blocking(p.I2C1, p.PIN_7, p.PIN_6, i2c_cfg);
-        let tp_rst = Output::new(unsafe { AnyPin::steal(5) }, Level::High);
+        let tp_rst = Output::new(p.PIN_5, Level::High);
 
         let panel = amoled_display::PanelHw {
             qspi,
