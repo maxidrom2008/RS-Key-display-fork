@@ -63,6 +63,39 @@ impl Panel {
         }
     }
 
+    /// Present one contiguous logical scanline, scaling it into the physical panel.
+    /// Used for direct DrawTarget paths such as the activity spinner and AA text;
+    /// each contiguous run is one QSPI window, not one transaction per pixel.
+    fn present_direct_row(&mut self, x: u16, y: u16, source: &[u8]) {
+        let width = source.len() / 2;
+        if width == 0 {
+            return;
+        }
+
+        let logical = rsk_ui::Rect::new(x, y, width as u16, 1);
+        let Some(physical) = rsk_ui::touch::map_ui_rect_to_rp2350_amoled(logical) else {
+            return;
+        };
+
+        let mut output = [0u8; OUTPUT_ROW_BYTES];
+        let mut used = 0usize;
+        for offset in 0..width {
+            let logical_x = x + offset as u16;
+            let pixel = &source[offset * 2..offset * 2 + 2];
+            for _ in scale_edge(logical_x)..scale_edge(logical_x + 1) {
+                output[used..used + 2].copy_from_slice(pixel);
+                used += 2;
+            }
+        }
+
+        self.hardware
+            .begin_stream_window(physical.x, physical.y, physical.w, physical.h);
+        for _ in 0..scale_edge(y + 1) - scale_edge(y) {
+            self.hardware.write_stream_pixels(&output[..used]);
+        }
+        self.hardware.finish_stream_window();
+    }
+
     fn present_rect(&mut self, scene: &rsk_ui::scene::Scene, rect: rsk_ui::Rect) {
         let Some(physical) = rsk_ui::touch::map_ui_rect_to_rp2350_amoled(rect) else {
             return;
@@ -117,8 +150,40 @@ impl DrawTarget for Panel {
         &mut self,
         pixels: I,
     ) -> Result<(), Self::Error> {
+        self.tags_valid = false;
+        let mut source = [0u8; LOGICAL_WIDTH as usize * 2];
+        let mut start = EgPoint::new(0, 0);
+        let mut previous = EgPoint::new(-2, -2);
+        let mut used = 0usize;
+
         for Pixel(point, color) in pixels {
-            self.fill_solid(&Rectangle::new(point, Size::new(1, 1)), color)?;
+            if point.x < 0
+                || point.y < 0
+                || point.x >= i32::from(LOGICAL_WIDTH)
+                || point.y >= i32::from(LOGICAL_HEIGHT)
+            {
+                continue;
+            }
+
+            if used != 0
+                && (point.y != previous.y
+                    || point.x != previous.x + 1
+                    || used + 2 > source.len())
+            {
+                self.present_direct_row(start.x as u16, start.y as u16, &source[..used]);
+                used = 0;
+            }
+            if used == 0 {
+                start = point;
+            }
+            let bytes = color.into_storage().to_be_bytes();
+            source[used..used + 2].copy_from_slice(&bytes);
+            used += 2;
+            previous = point;
+        }
+
+        if used != 0 {
+            self.present_direct_row(start.x as u16, start.y as u16, &source[..used]);
         }
         Ok(())
     }
@@ -128,20 +193,30 @@ impl DrawTarget for Panel {
         area: &Rectangle,
         colors: I,
     ) -> Result<(), Self::Error> {
-        let mut source = colors.into_iter();
-        for y in 0..area.size.height {
-            for x in 0..area.size.width {
-                let Some(color) = source.next() else {
-                    return Ok(());
-                };
-                let point = EgPoint::new(area.top_left.x + x as i32, area.top_left.y + y as i32);
-                self.fill_solid(&Rectangle::new(point, Size::new(1, 1)), color)?;
-            }
+        let width = area.size.width;
+        let count = width.saturating_mul(area.size.height);
+        if count == 0 {
+            return Ok(());
         }
-        Ok(())
+
+        let mut x = 0u32;
+        let mut y = 0u32;
+        self.draw_iter(colors.into_iter().take(count as usize).map(|color| {
+            let point = EgPoint::new(
+                area.top_left.x.saturating_add(x as i32),
+                area.top_left.y.saturating_add(y as i32),
+            );
+            x += 1;
+            if x == width {
+                x = 0;
+                y += 1;
+            }
+            Pixel(point, color)
+        }))
     }
 
     fn fill_solid(&mut self, area: &Rectangle, color: Rgb565) -> Result<(), Self::Error> {
+        self.tags_valid = false;
         let left = area.top_left.x.max(0).min(i32::from(LOGICAL_WIDTH));
         let top = area.top_left.y.max(0).min(i32::from(LOGICAL_HEIGHT));
         let right = area
@@ -180,6 +255,7 @@ impl DrawTarget for Panel {
     }
 
     fn clear(&mut self, color: Rgb565) -> Result<(), Self::Error> {
+        self.tags_valid = false;
         let mut row = [0u8; PHYSICAL_WIDTH as usize * 2];
         self.hardware.clear(color.into_storage(), &mut row);
         Ok(())
