@@ -102,21 +102,22 @@ fn cst820_rejects_short_reports_and_zero_dimensions() {
 
 #[test]
 fn cst820_coordinates_map_to_ui_content_area() {
-    // The full sensor spans the glass, but 16 px on each side are black
-    // letterbox margins. Touches there must not activate edge UI controls.
+    // The measured raw rectangle is X=2..359, Y=1..439. The glass edges
+    // map to the physical panel edges; the 16-pixel side gutters remain inactive.
     assert_eq!(map_cst820_to_ui(Point::new(2, 1)), None);
     assert_eq!(map_cst820_to_ui(Point::new(359, 1)), None);
-    assert_eq!(map_cst820_to_ui(Point::new(5, 439)), None);
+    assert_eq!(map_cst820_to_ui(Point::new(2, 439)), None);
 
-    // Sensor x=16..343 maps to rendered physical x=16..351. The y axis
-    // covers the full glass, so the active content corners are (0, 0)/(239,319).
-    assert_eq!(map_cst820_to_ui(Point::new(16, 0)), Some(Point::new(0, 0)));
+    // Raw X=18 is the first sample aligned with physical X=16; the far content
+    // edge is raw X=343, and the Y endpoints map to physical 0 and 447.
+    assert_eq!(map_cst820_to_ui(Point::new(18, 1)), Some(Point::new(0, 0)));
     assert_eq!(
         map_cst820_to_ui(Point::new(343, 439)),
         Some(Point::new(239, 319))
     );
     assert_eq!(map_cst820_to_ui(Point::new(344, 200)), None);
     assert_eq!(map_cst820_to_ui(Point::new(180, 440)), None);
+    assert_eq!(map_cst820_to_ui(Point::new(17, 1)), None);
 }
 
 #[test]
