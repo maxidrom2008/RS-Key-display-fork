@@ -166,9 +166,7 @@ impl DrawTarget for Panel {
             }
 
             if used != 0
-                && (point.y != previous.y
-                    || point.x != previous.x + 1
-                    || used + 2 > source.len())
+                && (point.y != previous.y || point.x != previous.x + 1 || used + 2 > source.len())
             {
                 self.present_direct_row(start.x as u16, start.y as u16, &source[..used]);
                 used = 0;
