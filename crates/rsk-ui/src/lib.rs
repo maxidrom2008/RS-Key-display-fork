@@ -644,6 +644,8 @@ pub struct SettingsView {
     pub backup_sealed: bool,
     /// Whether the PIN pad scrambles its digits — the Security page's row shows On / Off.
     pub scramble_pin: bool,
+    /// First Security-list item currently visible (0 or 1 on the seven-row page).
+    pub scroll_offset: u8,
 }
 
 /// An entry on the settings Root list — the three domains, in display order.
@@ -716,7 +718,7 @@ pub enum AdjustKey {
 /// land on the first row.
 const ROW_X: u16 = 13;
 const ROW_W: u16 = PANEL_W - 2 * ROW_X;
-const ROW_H: u16 = 32;
+const ROW_H: u16 = 34;
 const ROW_GAP: u16 = 4;
 const ROW_Y0: u16 = CONTENT_TOP + CONTENT_GAP;
 /// Number of Root list rows (Display / Security / Firmware).
@@ -766,8 +768,10 @@ pub fn hit_display(p: Point) -> Option<DisplayEntry> {
 }
 
 /// Number of Security sub-page rows (Device PIN, FIDO PIN, PIV PIN, Scramble PIN pad,
-/// Audit log, Backup, Factory reset) — the longest settings list, so the shared row geometry is sized to fit it.
+/// Audit log, Backup, Factory reset).
 pub const SECURITY_ROWS: u16 = 7;
+/// Rows visible at once on the Security page; the final row is reached with a vertical swipe.
+pub const SECURITY_VISIBLE_ROWS: u16 = 6;
 
 /// The Security entry on row `i`, in list order (the three credential PINs first, the danger
 /// Factory reset stays last).
@@ -783,17 +787,24 @@ pub const fn security_row_entry(i: u16) -> SecurityEntry {
     }
 }
 
-/// Which Security entry, if any, a tap at `p` selects. Reuses [`settings_row_rect`] for
-/// the first [`SECURITY_ROWS`] rows (disjoint by construction).
-pub fn hit_security(p: Point) -> Option<SecurityEntry> {
-    let mut i = 0;
-    while i < SECURITY_ROWS {
-        if settings_row_rect(i).contains(p) {
-            return Some(security_row_entry(i));
+/// Which Security entry, if any, a tap at `p` selects, accounting for the visible
+/// slice of the vertically scrollable seven-row Security list.
+pub fn hit_security_scrolled(p: Point, scroll_offset: u8) -> Option<SecurityEntry> {
+    let offset = u16::from(scroll_offset).min(SECURITY_ROWS - SECURITY_VISIBLE_ROWS);
+    let mut slot = 0;
+    while slot < SECURITY_VISIBLE_ROWS {
+        if settings_row_rect(slot).contains(p) {
+            let index = slot + offset;
+            return (index < SECURITY_ROWS).then(|| security_row_entry(index));
         }
-        i += 1;
+        slot += 1;
     }
     None
+}
+
+/// Compatibility helper for the first visible Security page.
+pub fn hit_security(p: Point) -> Option<SecurityEntry> {
+    hit_security_scrolled(p, 0)
 }
 
 /// Adjust-page controls: a big −/+ pair. Back is the shared title-bar chevron
@@ -822,8 +833,10 @@ const _: () = {
     // The Root settings list IS a nav tab, so it must still clear the nav bar.
     let root_last = settings_row_rect(SETTINGS_ROWS - 1);
     assert!(root_last.y + root_last.h <= NAV_TOP);
-    let last = settings_row_rect(SECURITY_ROWS - 1);
-    assert!(last.x + last.w <= PANEL_W && last.y + last.h <= PANEL_H);
+    let visible_last = settings_row_rect(SECURITY_VISIBLE_ROWS - 1);
+    assert!(visible_last.x + visible_last.w <= PANEL_W);
+    assert!(visible_last.y + visible_last.h <= PANEL_H - 24);
+    assert!(SECURITY_VISIBLE_ROWS < SECURITY_ROWS);
     assert!(ADJ_MINUS_RECT.x + ADJ_MINUS_RECT.w < ADJ_PLUS_RECT.x);
     assert!(ADJ_PLUS_RECT.x + ADJ_PLUS_RECT.w <= PANEL_W);
     assert!(ADJ_MINUS_RECT.y + ADJ_MINUS_RECT.h <= PANEL_H);
@@ -1192,6 +1205,17 @@ const _: () = {
 pub enum PagerKey {
     Prev,
     Next,
+}
+
+/// Classify a deliberate vertical swipe as a page gesture. Coordinates are in the
+/// shared logical 240x320 space, so the same threshold works on both supported panels.
+pub fn swipe_to_page(start: Point, end: Point) -> Option<PagerKey> {
+    let dx = i32::from(end.x) - i32::from(start.x);
+    let dy = i32::from(end.y) - i32::from(start.y);
+    if dy.abs() < 22 || dy.abs() * 2 < dx.abs() * 3 {
+        return None;
+    }
+    Some(if dy < 0 { PagerKey::Next } else { PagerKey::Prev })
 }
 
 /// Which pager arrow, if any, a tap at `p` selects. The firmware clamps the resulting
