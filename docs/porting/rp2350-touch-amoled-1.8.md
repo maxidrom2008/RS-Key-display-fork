@@ -2,11 +2,12 @@
 
 # Waveshare RP2350-Touch-AMOLED-1.8 port
 
-**Status: bring-up work in progress. This board is not supported by a release image yet.**
+**Status: software backend and build flavor are integrated on the feature branch; CI and physical bring-up are still pending. This is not yet a hardware-verified release.**
 
-This document records the hardware contract for a future `display-amoled` firmware
-flavor. Do not use the existing `display` image for this board: that image targets
-the ST7789/CST328 hardware on the RP2350-Touch-LCD-2.8.
+This document records the hardware contract and current port status for the dedicated
+`amoled-display` feature and `firmware-amoled` image. Do not use the existing
+`display` image for this board: that image targets the ST7789 hardware on the
+RP2350-Touch-LCD-2.8.
 
 ## Board identity
 
@@ -100,15 +101,19 @@ out and the demo does not use that state machine.
 The sample's QSPI GPIO setup owns GPIO9..17 as shown above, and selects the
 panel with GPIO9. The existing RS-Key ST7789 transport is a different protocol:
 it has a D/C pin and emits one data bit at a time. It cannot be retargeted by
-changing only pin numbers. The AMOLED backend must implement the SH8601 command,
-address/window and quad-pixel phases explicitly, preserving CS and the PIO
-transaction boundaries exactly as required by the controller.
+changing only pin numbers. The `amoled-display` backend now implements SH8601 command/register writes,
+window setup and quad-pixel streaming in `firmware/src/amoled_panel.rs` and
+`firmware/src/amoled_qspi.rs`. It keeps QSPI chip-select asserted across each
+pixel transaction and uses the existing 240x320 scene compositor rather than
+a full-frame framebuffer.
 
 The display is 368 x 448 RGB pixels. At RGB565, a full frame is 329,728 bytes.
-The old LCD UI uses a 240 x 320 logical coordinate space; the port must apply one
-consistent transform to both rendering and touch hit-testing. A reasonable first
-layout is uniform 1.4x scaling (336 x 448) with 16-pixel horizontal margins.
-Do not scale the output while leaving touch coordinates untransformed.
+The shared RS-Key UI keeps its 240 x 320 logical coordinate space. The current
+backend renders that canvas into a 336 x 448 region centred on the panel, leaving
+16-pixel black margins at left and right. CST820 coordinates are mapped onto the
+full panel first, then inverted through that 7:5 renderer transform. Contacts in
+the black side margins are rejected instead of being mapped onto edge controls.
+The current transform has host tests; physical edge calibration is still required.
 
 ## CST820 touch report
 
@@ -138,11 +143,12 @@ writing `0x01` to register `0x15`, waiting 100 ms, writing `0xff` to
 writing `0x60` to `0xfa` for point mode.
 
 The physical unit reports approximately X=2..359 and Y=1..439 at its screen
-corners. The first UI mapping treats this as a nominal 360x440 touch space and
-maps it to the 240x320 logical UI. Rendering maps the logical UI uniformly
-to a 336x448 panel content region with 16-pixel horizontal margins. The
-mathematical inverse is host-tested; the exact edge alignment still needs
-physical calibration on the panel.
+corners. The parser accepts the nominal 360x440 sensor space. The mapping then
+scales sensor endpoints to the 368x448 physical panel, rejects the 16-pixel
+side margins outside the rendered content, and applies the exact inverse of the
+7:5 nearest-neighbour renderer transform. These geometric transforms are host-
+tested; exact sensor/glass alignment remains provisional until edge taps are
+verified on the physical panel.
 
 ## Vendor initialization sequence
 
@@ -154,7 +160,8 @@ The Waveshare Pico SDK sample uses this SH8601 power/reset sequence:
 4. Program line/TE settings: `0x44 = [0x01, 0xC5]`, `0x35 = [0x00]`.
 5. Select RGB565: `0x3A = [0x55]`.
 6. Program display control: `0xC4 = [0x80]`, `0x53 = [0x20]`.
-7. Set brightness with `0x51 = [0xFF]` (100%).
+7. Keep brightness at `0x51 = [0x00]` during init; after the trusted UI restores
+   the saved brightness setting, it writes the corresponding value to `0x51`.
 8. Send display-on `0x29`, then wait 10 ms.
 
 For a window update, the sample sends `0x2A` with X start/end,
@@ -180,37 +187,37 @@ a logic-analyzer check and physical smoke test on the target board.
 2. Add a distinct RP2350 AMOLED hardware backend. The existing
    `display_panel.rs` is an ST7789 single-lane transport and is not a QSPI
    implementation.
-3. Implement SH8601 command/register writes and QSPI pixel streaming using
-   RP2350 PIO + DMA. The pure `rsk-ui::qspi` module now has host-tested command
+3. The SH8601 command/register writes and QSPI pixel streaming are implemented
+   using RP2350 PIO + DMA. The pure `rsk-ui::qspi` module has host-tested command
    byte expansion and pixel-nibble ordering helpers matching the Waveshare PIO
-   sample. The firmware backend still needs to wire those helpers to PIO/DMA.
-   Commands/window setup and pixel payloads have different transfer phases;
-   keep the panel selected only for complete transactions.
-4. Implement CST820 I2C reads (six bytes from register `0x01`) and parse them
-   in a pure, host-tested function in `rsk-ui`. Calibrate the sensor-to-panel
-   transform against measured screen corners before enabling security-sensitive
-   hit-testing. Clamp/reject invalid contacts before hit-testing.
-5. Preserve the existing 240 x 320 logical UI initially and scale/translate
-   rendering and touch coordinates consistently, or undertake a separately
-   tested responsive-layout change for 368 x 448.
-6. Bring GPIO17 power enable high, pulse GPIO15 reset with the vendor timing,
-   initialize SH8601 sleep-out/display-on, pixel format, orientation and
-   brightness. Keep panel power and reset sequencing explicit.
-7. Add a board-specific build flavor and compile-time pin-collision checks.
-   The existing LCD defaults (ST7789 GPIO13/14/15, PWM backlight GPIO16,
-   CST328/CST3530 on I2C1) must remain unchanged.
+   sample. Keep command/window setup and pixel payload phases separate.
+4. CST820 I2C reads (six bytes from register `0x01`), product-ID verification
+   (`0xB7`), reset and point-mode setup are implemented. The pure parser and
+   coordinate transform are host-tested; final physical edge calibration remains.
+5. The shared 240 x 320 logical UI is preserved. Rendering and touch both use
+   the same 7:5 transform into the centred 336 x 448 content region.
+6. GPIO17 power enable, GPIO15 reset timing, SH8601 sleep-out/display-on,
+   RGB565 format and DCS brightness are implemented. The sequence still needs
+   physical power/reset-cycle verification.
+7. A dedicated `firmware-amoled` Nix package and CI flavor are added. The backend
+   uses GPIO9..17 and keeps the existing ST7789 `display` profile separate.
 
 ## Validation gates
 
-- Host tests for CST820 report parsing, provisional coordinate mapping,
+- Host tests for CST820 report parsing, content-area coordinate mapping,
   clipping, and QSPI byte/nibble packing.
-- Firmware compile for both the existing LCD flavor and the new AMOLED flavor.
+- CI compile and warning-free clippy for both the existing LCD flavor and the
+  new AMOLED flavor; this gate has been added and is pending completion for the
+  current branch.
 - Hardware smoke test: panel power/reset/init, color bars, full-frame DMA
-  transfer, partial-window transfer, CST820 touch coordinate readout, and
-  repeated power/reset cycles.
+  transfer, partial-window transfer, CST820 touch edge readout, and repeated
+  power/reset cycles.
 - End-to-end trusted-display test: on-device PIN entry and approve/deny with a
   known relying-party string. A successful compile alone is not hardware
   validation.
 
-Until those gates pass and a UF2 is built from the resulting branch, use only
-the existing supported board/flavor combinations.
+`nix build .#firmware-amoled` is the intended reproducible build command; the
+resulting output contains `firmware-amoled.uf2`. Do not flash it until the CI
+build is green and the hardware smoke test has confirmed panel orientation,
+colors, touch edges, PIN entry and approve/deny behavior. No experimental UF2
+has been written to the physical board.

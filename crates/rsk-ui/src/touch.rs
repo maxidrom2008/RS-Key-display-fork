@@ -101,21 +101,44 @@ pub fn parse_ft3168(report: &[u8], panel_width: u16, panel_height: u16) -> Optio
 }
 
 
-/// Provisional mapping from the observed 360x440 CST820 coordinate range to
-/// the existing 240x320 logical UI. The sensor-to-panel edge alignment still
-/// needs calibration on the physical display.
+/// Map CST820's 360x440 full-glass coordinates to the shared 240x320 UI.
+///
+/// The AMOLED renderer occupies physical x=16..352 (exclusive) and y=0..448
+/// on the 368x448 panel. Touch samples are first mapped endpoint-to-endpoint
+/// onto the physical glass; samples in the two black side margins are rejected
+/// rather than activating controls that are not drawn beneath them. The 7:5
+/// inverse then matches the renderer's nearest-neighbour pixel replication.
 pub fn map_cst820_to_ui(point: Point) -> Option<Point> {
-    const TOUCH_WIDTH: u32 = 360;
-    const TOUCH_HEIGHT: u32 = 440;
+    const TOUCH_MAX_X: u32 = 359;
+    const TOUCH_MAX_Y: u32 = 439;
+    const PANEL_MAX_X: u32 = 367;
+    const PANEL_MAX_Y: u32 = 447;
+    const CONTENT_LEFT: u32 = 16;
+    const CONTENT_RIGHT: u32 = 351;
 
-    if u32::from(point.x) >= TOUCH_WIDTH || u32::from(point.y) >= TOUCH_HEIGHT {
+    if u32::from(point.x) > TOUCH_MAX_X || u32::from(point.y) > TOUCH_MAX_Y {
         return None;
     }
 
-    let logical_x = u16::try_from(u32::from(point.x) * u32::from(PANEL_W) / TOUCH_WIDTH).ok()?;
-    let logical_y = u16::try_from(u32::from(point.y) * u32::from(PANEL_H) / TOUCH_HEIGHT).ok()?;
+    // Round to the nearest physical panel pixel. The observed touch endpoints
+    // correspond to the first and last pixel of the 368x448 glass.
+    let physical_x =
+        (u32::from(point.x) * PANEL_MAX_X + TOUCH_MAX_X / 2) / TOUCH_MAX_X;
+    let physical_y =
+        (u32::from(point.y) * PANEL_MAX_Y + TOUCH_MAX_Y / 2) / TOUCH_MAX_Y;
+
+    if !(CONTENT_LEFT..=CONTENT_RIGHT).contains(&physical_x) {
+        return None;
+    }
+
+    let logical_x = u16::try_from((physical_x - CONTENT_LEFT) * 5 / 7).ok()?;
+    let logical_y = u16::try_from(physical_y * 5 / 7).ok()?;
+    if logical_x >= PANEL_W || logical_y >= PANEL_H {
+        return None;
+    }
     Some(Point::new(logical_x, logical_y))
 }
+
 
 /// Map a logical 240x320 UI rectangle to the physical AMOLED rectangle used
 /// by the planned 336x448 centred rendering area. This is a renderer helper;
