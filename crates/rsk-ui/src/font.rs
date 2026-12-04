@@ -29,7 +29,9 @@ fn scale_metric(value: i32) -> i32 {
 }
 
 fn scale_extent(value: u32) -> u32 {
-    value.saturating_mul(FONT_SCALE_NUM).div_ceil(FONT_SCALE_DEN)
+    value
+        .saturating_mul(FONT_SCALE_NUM)
+        .div_ceil(FONT_SCALE_DEN)
 }
 
 /// A typographic role from the display design.
@@ -215,9 +217,8 @@ fn draw<D: DrawTarget<Color = Rgb565>>(
         Alignment::Center => at.x - text_width / 2,
         Alignment::Right => at.x - text_width,
     };
-    let baseline = at.y + (scale_metric(i32::from(font.ascent))
-        - scale_metric(i32::from(font.descent)))
-        / 2;
+    let baseline =
+        at.y + (scale_metric(i32::from(font.ascent)) - scale_metric(i32::from(font.descent))) / 2;
     let clip = t.bounding_box();
     let clip_right = clip.top_left.x + clip.size.width as i32;
     let clip_bottom = clip.top_left.y + clip.size.height as i32;
