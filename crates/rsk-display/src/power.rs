@@ -46,6 +46,7 @@ where
             return;
         }
         self.hooks.set_backlight(level_duty(self.brightness));
+        self.panel.set_brightness(level_duty(self.brightness));
         self.asleep = false;
         self.shown = None;
     }

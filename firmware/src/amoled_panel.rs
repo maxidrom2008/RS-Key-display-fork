@@ -70,7 +70,7 @@ impl Sh8601Panel {
         self.write_register(0x3A, &[0x55]); // RGB565.
         self.write_register(0xC4, &[0x80]);
         self.write_register(0x53, &[0x20]);
-        self.write_register(0x51, &[0xFF]); // Full brightness.
+        self.write_register(0x51, &[0x00]); // Stay dark until saved UI brightness is restored.
         self.write_register(0x29, &[]); // Display on.
         block_for(Duration::from_millis(10));
     }
@@ -107,8 +107,29 @@ impl Sh8601Panel {
         self.write_register(0x2C, &[]);
     }
 
+    /// Begin a bounded pixel stream after setting an exclusive-end window.
+    pub(crate) fn begin_stream_window(&mut self, x: u16, y: u16, width: u16, height: u16) {
+        self.set_window(x, y, width, height);
+        self.cs.set_low();
+        for byte in [0x32, 0x00, 0x2C, 0x00] {
+            self.qspi.write_command_byte(byte);
+        }
+        self.qspi.flush();
+    }
+
+    /// Append RGB565 bytes to the currently selected pixel stream.
+    pub(crate) fn write_stream_pixels(&mut self, pixels: &[u8]) {
+        block_on(self.qspi.write_pixels(pixels));
+    }
+
+    /// Complete the current pixel stream and release chip select.
+    pub(crate) fn finish_stream_window(&mut self) {
+        self.qspi.flush();
+        self.cs.set_high();
+    }
+
     /// Synchronous bounded write for one already-rasterized RGB565 band.
-    /// pixels must contain exactly width*height*2 big-endian RGB565 bytes.
+    /// Pixels must contain exactly width*height*2 big-endian RGB565 bytes.
     pub(crate) fn write_window(
         &mut self,
         x: u16,
@@ -119,16 +140,31 @@ impl Sh8601Panel {
     ) {
         let expected = usize::from(width) * usize::from(height) * 2;
         assert_eq!(pixels.len(), expected);
-        self.set_window(x, y, width, height);
+        self.begin_stream_window(x, y, width, height);
+        self.write_stream_pixels(pixels);
+        self.finish_stream_window();
+    }
 
-        self.cs.set_low();
-        for byte in [0x32, 0x00, 0x2C, 0x00] {
-            self.qspi.write_command_byte(byte);
+    /// Fill a physical panel window with one RGB565 colour using one bounded row.
+    pub(crate) fn write_solid_window(
+        &mut self,
+        x: u16,
+        y: u16,
+        width: u16,
+        height: u16,
+        color: u16,
+    ) {
+        assert!(width != 0 && width <= 368);
+        let bytes = color.to_be_bytes();
+        let mut row = [0u8; 368 * 2];
+        for pixel in row[..usize::from(width) * 2].chunks_exact_mut(2) {
+            pixel.copy_from_slice(&bytes);
         }
-        self.qspi.flush();
-        block_on(self.qspi.write_pixels(pixels));
-        self.qspi.flush();
-        self.cs.set_high();
+        self.begin_stream_window(x, y, width, height);
+        for _ in 0..height {
+            self.write_stream_pixels(&row[..usize::from(width) * 2]);
+        }
+        self.finish_stream_window();
     }
 
     pub(crate) fn clear(&mut self, color: u16, row: &mut [u8; 368 * 2]) {
@@ -136,16 +172,10 @@ impl Sh8601Panel {
         for pixel in row.chunks_exact_mut(2) {
             pixel.copy_from_slice(&bytes);
         }
-        self.set_window(0, 0, 368, 448);
-        self.cs.set_low();
-        for byte in [0x32, 0x00, 0x2C, 0x00] {
-            self.qspi.write_command_byte(byte);
-        }
-        self.qspi.flush();
+        self.begin_stream_window(0, 0, 368, 448);
         for _ in 0..448 {
-            block_on(self.qspi.write_pixels(row));
+            self.write_stream_pixels(row);
         }
-        self.qspi.flush();
-        self.cs.set_high();
+        self.finish_stream_window();
     }
 }
