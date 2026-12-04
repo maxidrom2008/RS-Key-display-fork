@@ -149,21 +149,23 @@ where
                     && p.y >= rsk_ui::CONTENT_TOP
                     && p.y < rsk_ui::PANEL_H - 24
                 {
-                    if let Some(key) =
-                        self.touch
-                            .page_swipe(p, last, Duration::from_millis(500))
-                    {
+                    if let Some(key) = self.touch.page_swipe(p, last, Duration::from_millis(500)) {
                         let previous = security_scroll;
                         security_scroll = match key {
                             rsk_ui::PagerKey::Prev => security_scroll.saturating_sub(1),
-                            rsk_ui::PagerKey::Next => security_scroll.saturating_add(1).min(
-                                (rsk_ui::SECURITY_ROWS - rsk_ui::SECURITY_VISIBLE_ROWS) as u8,
-                            ),
+                            rsk_ui::PagerKey::Next => security_scroll
+                                .saturating_add(1)
+                                .min((rsk_ui::SECURITY_ROWS - rsk_ui::SECURITY_VISIBLE_ROWS) as u8),
                         };
                         last = Instant::now();
                         security_scroll != previous
                     } else {
-                        match self.settings_security(p, &mut last, &mut display_dirty, security_scroll) {
+                        match self.settings_security(
+                            p,
+                            &mut last,
+                            &mut display_dirty,
+                            security_scroll,
+                        ) {
                             Nav::Leave(next) => break next,
                             Nav::Idle => false,
                             Nav::Stay => true,
@@ -177,23 +179,26 @@ where
                     match match page {
                         SettingsPage::Root => self.settings_root(p, &mut last),
                         SettingsPage::Display => settings_display(p),
-                        SettingsPage::Security => {
-                            self.settings_security(p, &mut last, &mut display_dirty, security_scroll)
-                        }
+                        SettingsPage::Security => self.settings_security(
+                            p,
+                            &mut last,
+                            &mut display_dirty,
+                            security_scroll,
+                        ),
                         SettingsPage::Brightness => self.settings_brightness(p, &mut display_dirty),
                         SettingsPage::Timeout => self.settings_timeout(p, &mut presence_dirty),
                         SettingsPage::Sleep => settings_sleep(p, &mut display_dirty),
                     } {
-                    Nav::Leave(next) => break next,
-                    Nav::Idle => false,
-                    Nav::Stay => true,
-                    Nav::Goto(next) => {
-                        if next == SettingsPage::Security {
-                            security_scroll = 0;
+                        Nav::Leave(next) => break next,
+                        Nav::Idle => false,
+                        Nav::Stay => true,
+                        Nav::Goto(next) => {
+                            if next == SettingsPage::Security {
+                                security_scroll = 0;
+                            }
+                            page = next;
+                            true
                         }
-                        page = next;
-                        true
-                    }
                     }
                 };
                 // A sub-modal (e.g. the audit log) may have slept + locked via the power
