@@ -263,7 +263,10 @@ fn security_rows_map_in_order() {
     // One upward swipe reveals the final Factory reset row in the first slot.
     let first = settings_row_rect(0);
     let center = Point::new(first.x + first.w / 2, first.y + first.h / 2);
-    assert_eq!(hit_security_scrolled(center, 1), Some(SecurityEntry::FactoryReset));
+    assert_eq!(
+        hit_security_scrolled(center, 1),
+        Some(SecurityEntry::FactoryReset)
+    );
     assert_eq!(
         hit_security_scrolled(center, 0),
         Some(SecurityEntry::DevicePin)
@@ -489,8 +492,14 @@ fn pager_hits_and_page_count() {
 #[test]
 fn vertical_swipes_map_to_pages_but_taps_do_not() {
     let start = Point::new(120, 180);
-    assert_eq!(swipe_to_page(start, Point::new(122, 150)), Some(PagerKey::Next));
-    assert_eq!(swipe_to_page(start, Point::new(118, 212)), Some(PagerKey::Prev));
+    assert_eq!(
+        swipe_to_page(start, Point::new(122, 150)),
+        Some(PagerKey::Next)
+    );
+    assert_eq!(
+        swipe_to_page(start, Point::new(118, 212)),
+        Some(PagerKey::Prev)
+    );
     assert_eq!(swipe_to_page(start, Point::new(145, 178)), None);
     assert_eq!(swipe_to_page(start, Point::new(120, 165)), None);
 }
