@@ -118,11 +118,9 @@ pub fn map_cst820_to_ui(point: Point) -> Option<Point> {
     // Calibrate both axes against the corner samples observed on the physical
     // unit. Stretch the measured sensor rectangle over the full glass before
     // applying the centred 336x448 content transform.
-    let physical_x = ((raw_x - TOUCH_MIN_X) * PANEL_MAX_X
-        + (TOUCH_MAX_X - TOUCH_MIN_X) / 2)
+    let physical_x = ((raw_x - TOUCH_MIN_X) * PANEL_MAX_X + (TOUCH_MAX_X - TOUCH_MIN_X) / 2)
         / (TOUCH_MAX_X - TOUCH_MIN_X);
-    let physical_y = ((raw_y - TOUCH_MIN_Y) * PANEL_MAX_Y
-        + (TOUCH_MAX_Y - TOUCH_MIN_Y) / 2)
+    let physical_y = ((raw_y - TOUCH_MIN_Y) * PANEL_MAX_Y + (TOUCH_MAX_Y - TOUCH_MIN_Y) / 2)
         / (TOUCH_MAX_Y - TOUCH_MIN_Y);
 
     let physical = Point::new(
