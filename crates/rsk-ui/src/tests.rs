@@ -303,7 +303,6 @@ fn security_scroll_buttons_map_only_when_enabled() {
     );
 }
 
-
 fn ctr(r: Rect) -> Point {
     Point::new(r.x + r.w / 2, r.y + r.h / 2)
 }
