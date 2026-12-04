@@ -25,7 +25,7 @@ use embassy_rp::pio::InterruptHandler as PioIrq;
 // from the phy record (PicoForge); a `none` build pulls in none of them. DMA_CH0
 // and the PIO0/DMA IRQs stay bound unconditionally (the type is used by
 // `bind_interrupts!` below — harmless when no backend uses it).
-#[cfg(any(feature = "display", not(led_kind = "none")))]
+#[cfg(any(feature = "display", feature = "amoled-display", not(led_kind = "none")))]
 use embassy_rp::pio::Pio;
 #[cfg(not(led_kind = "none"))]
 use embassy_rp::pio_programs::ws2812::{PioWs2812, PioWs2812Program};
@@ -47,6 +47,8 @@ use rsk_usb::ctaphid::{CtapHid, FIDO_REPORT_DESCRIPTOR};
 mod core1;
 #[cfg(feature = "display")]
 mod display;
+#[cfg(feature = "amoled-display")]
+mod amoled_display;
 #[cfg(feature = "amoled-transport")]
 #[allow(dead_code)]
 mod amoled_qspi;
@@ -76,9 +78,16 @@ compile_error!(
      display` — the `firmware-display` nix flavor sets this for you"
 );
 
+#[cfg(all(feature = "amoled-display", not(led_kind = "none")))]
+compile_error!(
+    "the `amoled-display` build requires LED_KIND=none (GPIO 9-17 are used by the panel and touch controller)"
+);
+#[cfg(all(feature = "display", feature = "amoled-display"))]
+compile_error!("choose exactly one display backend: `display` or `amoled-display`");
+
 use flash_storage::FLASH_SIZE;
 use handler::{FidoRng, Store};
-#[cfg(not(feature = "display"))]
+#[cfg(not(any(feature = "display", feature = "amoled-display")))]
 use presence::ButtonPresence;
 use worker::{ClientCcid, ClientCtap, Worker};
 
@@ -456,6 +465,8 @@ static PHY_MANUFACTURER: StaticCell<[u8; 64]> = StaticCell::new();
 /// invariant as FS/RNG above — borrows never span `.await`.
 #[cfg(feature = "display")]
 static UI: StaticCell<RefCell<display::Ui>> = StaticCell::new();
+#[cfg(feature = "amoled-display")]
+static AMOLED_UI: StaticCell<RefCell<amoled_display::Ui>> = StaticCell::new();
 
 struct SendUsb(UsbDevice<'static, Drv>);
 unsafe impl Send for SendUsb {}
@@ -532,6 +543,11 @@ async fn main(spawner: Spawner) {
     {
         config.clocks = embassy_rp::clocks::ClockConfig::system_freq(BUILD_DISPLAY_SYS_CLOCK_HZ)
             .expect("the display system clock must have valid PLL parameters");
+    }
+    #[cfg(feature = "amoled-display")]
+    {
+        config.clocks = embassy_rp::clocks::ClockConfig::system_freq(150_000_000)
+            .expect("the AMOLED QSPI transport requires a 150 MHz system clock");
     }
     if let Some(xosc) = config.clocks.xosc.as_mut() {
         xosc.delay_multiplier = XOSC_DELAY_MULT;
@@ -1153,12 +1169,66 @@ async fn main(spawner: Spawner) {
         spawner.spawn(display::status_task(ui).unwrap());
         ui
     };
+    // Waveshare RP2350-Touch-AMOLED-1.8: SH8601 QSPI panel + CST820 I2C1
+    // touch. The board has no separate backlight; panel brightness is DCS 0x51.
+    // Bring it up after USB enumeration starts so the reset delays never block USB.
+    #[cfg(feature = "amoled-display")]
+    let amoled_ui = {
+        use embassy_rp::gpio::{AnyPin, Level, Output};
+        use embassy_rp::i2c::{Config as I2cConfig, I2c};
+
+        let Pio { mut common, sm0, .. } = Pio::new(p.PIO0, Irqs);
+        let qspi = amoled_qspi::PioQspiTx::new(
+            &mut common,
+            sm0,
+            p.PIN_10,
+            p.PIN_11,
+            p.PIN_12,
+            p.PIN_13,
+            p.PIN_14,
+            p.DMA_CH0,
+            Irqs,
+        );
+
+        let cs = Output::new(unsafe { AnyPin::steal(9) }, Level::High);
+        let reset = Output::new(unsafe { AnyPin::steal(15) }, Level::High);
+        let power = Output::new(unsafe { AnyPin::steal(17) }, Level::Low);
+
+        let mut i2c_cfg = I2cConfig::default();
+        i2c_cfg.frequency = 400_000;
+        let i2c = I2c::new_blocking(p.I2C1, p.PIN_7, p.PIN_6, i2c_cfg);
+        let tp_rst = Output::new(unsafe { AnyPin::steal(5) }, Level::High);
+
+        let panel = amoled_display::PanelHw {
+            qspi,
+            cs,
+            reset,
+            power,
+        };
+        let touch = amoled_display::TouchHw { i2c, rst: tp_rst };
+        let info = amoled_display::DeviceInfo {
+            version: device_release,
+            chipid: u64::from_le_bytes(serial_id),
+        };
+        let keys = amoled_display::DeviceKeys {
+            serial_id,
+            serial_hash,
+            mkek_source,
+        };
+        let ui: &'static RefCell<amoled_display::Ui> =
+            AMOLED_UI.init(RefCell::new(amoled_display::build(
+                panel, touch, info, fs_ref, keys, rng_ref,
+            )));
+        spawner.spawn(amoled_display::status_task(ui).unwrap());
+        ui
+    };
+
     core1::spawn(p.CORE1);
 
     // Standard key: BOOTSEL by default, or a dedicated `PRESENCE_PIN` GPIO button.
     // Display build: the touchscreen is the presence source (a `PRESENCE_PIN` is
     // rejected at compile time — see the `BUILD_PRESENCE_IS_GPIO` assert above).
-    #[cfg(not(feature = "display"))]
+    #[cfg(not(any(feature = "display", feature = "amoled-display")))]
     let presence_ref = {
         let presence = if BUILD_PRESENCE_IS_GPIO {
             ButtonPresence::new_gpio(BUILD_PRESENCE_PIN, BUILD_PRESENCE_ACTIVE_HIGH)
@@ -1169,6 +1239,9 @@ async fn main(spawner: Spawner) {
     };
     #[cfg(feature = "display")]
     let presence_ref = PRESENCE.init(RefCell::new(display::TouchPresence::new(display_ui)));
+    #[cfg(feature = "amoled-display")]
+    let presence_ref =
+        PRESENCE.init(RefCell::new(amoled_display::TouchPresence::new(amoled_ui)));
     let platform_ref = RESCUE_PLATFORM.init(RefCell::new(rescue_platform::RescuePlatform));
     let hooks_ref = DEVICE_HOOKS.init(RefCell::new(handler::DeviceHooks));
     let (kvm, kvc) = (kvmain_range(), kvcnt_range());

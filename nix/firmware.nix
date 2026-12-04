@@ -325,6 +325,18 @@ in
         "display"
       ];
     };
+    # Waveshare RP2350-Touch-AMOLED-1.8: SH8601 QSPI panel, CST820 touch.
+    # This selects the integrated trusted-display backend, not the experimental
+    # transport-only feature and not the ST7789 display flavor.
+    firmware-amoled = mkFirmware {
+      name = "firmware-amoled";
+      flashSize = "16M";
+      ledKind = "none";
+      cargoFlags = [
+        "--features"
+        "amoled-display"
+      ];
+    };
     # Default (feature-less, RS-Key identity) images for boards whose physical
     # flash is not the 4 MB default — the geometry siblings of `firmware`. The
     # FLASH_SIZE must match the chip (it is the embassy Flash const generic). A

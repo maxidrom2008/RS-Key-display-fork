@@ -22,6 +22,7 @@ where
     pub(super) fn set_brightness(&mut self, level: u8) {
         self.brightness = level.clamp(1, BRIGHTNESS_LEVELS);
         self.hooks.set_backlight(level_duty(self.brightness));
+        self.panel.set_brightness(level_duty(self.brightness));
     }
 
     /// Blank the panel after the inactivity timeout: backlight off, then clear the
@@ -32,6 +33,7 @@ where
             return;
         }
         self.hooks.set_backlight(0);
+        self.panel.set_brightness(0);
         let _ = self.panel.clear(Rgb565::BLACK);
         self.shown = None;
         self.asleep = true;
