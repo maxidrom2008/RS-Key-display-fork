@@ -130,7 +130,11 @@ fn settings_security<D: DrawTarget<Color = Rgb565>>(
                 t,
                 rect,
                 Glyph::Lock,
-                if device_pin_set { "Change device PIN" } else { "Set device PIN" },
+                if device_pin_set {
+                    "Change device PIN"
+                } else {
+                    "Set device PIN"
+                },
                 None,
                 true,
             )?,
@@ -138,7 +142,11 @@ fn settings_security<D: DrawTarget<Color = Rgb565>>(
                 t,
                 rect,
                 Glyph::Key,
-                if fido_pin_set { "Change FIDO PIN" } else { "Set FIDO PIN" },
+                if fido_pin_set {
+                    "Change FIDO PIN"
+                } else {
+                    "Set FIDO PIN"
+                },
                 None,
                 true,
             )?,
@@ -178,7 +186,11 @@ fn settings_security<D: DrawTarget<Color = Rgb565>>(
 
     text(
         t,
-        if offset == 0 { "Swipe up for more" } else { "Swipe down for top" },
+        if offset == 0 {
+            "Swipe up for more"
+        } else {
+            "Swipe down for top"
+        },
         EgPoint::new(MIDX, PANEL_H as i32 - 12),
         Role::MonoSmall,
         theme::CAPTION,
