@@ -27,11 +27,10 @@ use crate::{
     PICK_T_PLUS_RECT, PIN_CANCEL_RECT, PIN_COLS, PIN_EYE_RECT, PIN_ROWS, PIV_KEYGEN_PICK_ROWS,
     PIV_KEYGEN_PICK_TOP, PIV_PIN_MENU_ROWS, PIV_ROWS, PIV_RSA_PICK_ROWS, PK_BACK_RECT, PK_LIST_TOP,
     PinCaption, PinKey, PinPad, Point, RN_FIELD_RECT, Rect, RevealKind, RpRow, SECURITY_ROWS,
-    SECURITY_VISIBLE_ROWS, SecurityEntry, STATUS_BAR_H, Screen, SettingsPage, SettingsView,
-    security_row_entry,
-    StatusKind, SuccessKind, T9_KEY_LABELS, TITLE_BACK_RECT,
-    TITLE_BAR_H, TITLE_EDIT_RECT, font, font::Role, glyph, hex_u16, hex_u64, nav_tab_rect,
-    page_count, pin_grid_key, pin_key_rect, settings_row_rect, t9_key_rect, theme,
+    SECURITY_VISIBLE_ROWS, STATUS_BAR_H, Screen, SecurityEntry, SettingsPage, SettingsView,
+    StatusKind, SuccessKind, T9_KEY_LABELS, TITLE_BACK_RECT, TITLE_BAR_H, TITLE_EDIT_RECT, font,
+    font::Role, glyph, hex_u16, hex_u64, nav_tab_rect, page_count, pin_grid_key, pin_key_rect,
+    security_row_entry, settings_row_rect, t9_key_rect, theme,
 };
 use crate::{
     AppsView, CardholderView, OathDetailView, OathRow, OpenpgpView, PgpKeyView, PivExtraRow,
