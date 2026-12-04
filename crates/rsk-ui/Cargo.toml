@@ -17,6 +17,8 @@ unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }
 # backend. It exists because `cargo kani` re-invokes cargo once per selected
 # package, so the feature must name something on every crate a tier selects.
 kani-soft = []
+# Slightly enlarge all UI text for the denser 368x448 AMOLED panel.
+amoled-ui = []
 
 [dependencies]
 # The renderer is generic over `embedded_graphics::DrawTarget<Color = Rgb565>`, so
