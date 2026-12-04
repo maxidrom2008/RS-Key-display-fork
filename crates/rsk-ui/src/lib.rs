@@ -1215,7 +1215,11 @@ pub fn swipe_to_page(start: Point, end: Point) -> Option<PagerKey> {
     if dy.abs() < 22 || dy.abs() * 2 < dx.abs() * 3 {
         return None;
     }
-    Some(if dy < 0 { PagerKey::Next } else { PagerKey::Prev })
+    Some(if dy < 0 {
+        PagerKey::Next
+    } else {
+        PagerKey::Prev
+    })
 }
 
 /// Which pager arrow, if any, a tap at `p` selects. The firmware clamps the resulting
