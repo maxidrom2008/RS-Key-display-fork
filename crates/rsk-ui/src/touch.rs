@@ -117,12 +117,27 @@ pub fn map_cst820_to_ui(point: Point) -> Option<Point> {
     let physical_x = (u32::from(point.x) * PANEL_MAX_X + TOUCH_MAX_X / 2) / TOUCH_MAX_X;
     let physical_y = (u32::from(point.y) * PANEL_MAX_Y + TOUCH_MAX_Y / 2) / TOUCH_MAX_Y;
 
-    if !(CONTENT_LEFT..=CONTENT_RIGHT).contains(&physical_x) {
+    let physical = Point::new(
+        u16::try_from(physical_x).ok()?,
+        u16::try_from(physical_y).ok()?,
+    );
+    map_rp2350_amoled_to_ui(physical)
+}
+
+/// Convert a physical pixel on the 368x448 AMOLED glass into the shared
+/// 240x320 logical UI coordinate space. Pixels in the 16-pixel side margins
+/// are outside the rendered content and are rejected.
+pub fn map_rp2350_amoled_to_ui(point: Point) -> Option<Point> {
+    const CONTENT_LEFT: u16 = 16;
+    const CONTENT_RIGHT: u16 = 351;
+    const PHYSICAL_HEIGHT: u16 = 448;
+
+    if !(CONTENT_LEFT..=CONTENT_RIGHT).contains(&point.x) || point.y >= PHYSICAL_HEIGHT {
         return None;
     }
 
-    let logical_x = u16::try_from((physical_x - CONTENT_LEFT) * 5 / 7).ok()?;
-    let logical_y = u16::try_from(physical_y * 5 / 7).ok()?;
+    let logical_x = (u32::from(point.x - CONTENT_LEFT) * 5 / 7) as u16;
+    let logical_y = (u32::from(point.y) * 5 / 7) as u16;
     if logical_x >= PANEL_W || logical_y >= PANEL_H {
         return None;
     }
