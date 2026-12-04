@@ -1406,6 +1406,7 @@ fn view(page: SettingsPage) -> SettingsView {
         fido_pin_set: true,
         backup_sealed: true,
         scramble_pin: false,
+        scroll_offset: 0,
     }
 }
 
@@ -1451,26 +1452,30 @@ fn firmware_screen_fits_and_draws() {
 }
 
 #[test]
-fn security_page_paints_every_row_under_either_pin_state() {
+fn security_page_paints_visible_rows_and_scrolls_to_factory_reset() {
     for pin_set in [false, true] {
         let mut v = view(SettingsPage::Security);
         v.device_pin_set = pin_set;
         v.fido_pin_set = !pin_set;
         let mut d = Rec::new();
         render(&mut d, &Screen::Settings(v)).unwrap();
-        assert!(
-            !d.oob,
-            "security (pin_set={pin_set}) drew outside the panel"
-        );
-        // Every Security row (Device PIN, FIDO PIN, PIV PIN, Scramble PIN pad, Audit log,
-        // Backup, Factory reset — `security_row_entry`'s order) is painted in the rect
-        // `hit_security` maps its tap to; the bottom row must stay on-panel (`!oob` above).
-        for i in 0..crate::SECURITY_ROWS {
+        assert!(!d.oob, "security first page drew outside the panel");
+        for i in 0..crate::SECURITY_VISIBLE_ROWS {
             assert!(
                 d.any_non_bg_in(settings_row_rect(i)),
-                "security row {i} unpainted (pin_set={pin_set})"
+                "security visible row {i} unpainted (pin_set={pin_set})"
             );
         }
+
+        // The second scroll position replaces the first row with Factory reset.
+        v.scroll_offset = 1;
+        let mut scrolled = Rec::new();
+        render(&mut scrolled, &Screen::Settings(v)).unwrap();
+        assert!(!scrolled.oob, "security scrolled page drew outside the panel");
+        assert!(
+            scrolled.any_non_bg_in(settings_row_rect(0)),
+            "Factory reset is not painted in the first scrolled row"
+        );
     }
 }
 
