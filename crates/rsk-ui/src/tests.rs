@@ -303,6 +303,39 @@ fn security_scroll_buttons_map_only_when_enabled() {
     );
 }
 
+#[test]
+fn settings_hit_targets_cover_visible_rows_without_gaps() {
+    let mut index = 0;
+    while index < SECURITY_ROWS {
+        let painted = settings_row_rect(index);
+        let target = settings_row_hit_rect(index);
+        assert!(target.x < painted.x);
+        assert!(target.x + target.w > painted.x + painted.w);
+
+        if index + 1 < SECURITY_ROWS {
+            let next = settings_row_hit_rect(index + 1);
+            assert_eq!(target.y + target.h, next.y);
+        }
+
+        let offset = index.saturating_sub(SECURITY_VISIBLE_ROWS - 1);
+        let slot = index - offset;
+        let security_target = settings_row_hit_rect(slot);
+        let edge_tap = Point::new(security_target.x + 1, security_target.y + 2);
+        assert_eq!(
+            hit_security_scrolled(edge_tap, offset as u8),
+            Some(security_row_entry(index))
+        );
+
+        if index < SETTINGS_ROWS {
+            assert_eq!(hit_settings_root(edge_tap), Some(settings_row_entry(index)));
+        }
+        if index < DISPLAY_ROWS {
+            assert_eq!(hit_display(edge_tap), Some(display_row_entry(index)));
+        }
+        index += 1;
+    }
+}
+
 fn ctr(r: Rect) -> Point {
     Point::new(r.x + r.w / 2, r.y + r.h / 2)
 }
