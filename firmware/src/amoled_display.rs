@@ -3,7 +3,7 @@
 
 //! Waveshare RP2350-Touch-AMOLED-1.8 trusted-display backend.
 //!
-//! The board-specific SH8601 QSPI and CST820 I2C drivers live here; consent,
+//! The board-specific SH8601 QSPI and touch-controller I2C drivers live here; consent,
 //! PIN entry, onboarding, and settings remain in the shared rsk-display flow.
 
 use alloc::boxed::Box;
@@ -32,6 +32,12 @@ use crate::handler::{FidoRng, Store};
 
 pub use rsk_display::{DeviceInfo, DeviceKeys};
 
+const FT3168_ADDRESS: u16 = 0x38;
+const FT3168_DEVICE_ID_REGISTER: u8 = 0xA0;
+const FT3168_DEVICE_ID: u8 = 0x03;
+const FT3168_POWER_MODE_REGISTER: u8 = 0xA5;
+const FT3168_POWER_ACTIVE: u8 = 0x01;
+const FT3168_REPORT_REGISTER: u8 = 0x02;
 const CST820_ADDRESS: u16 = 0x15;
 const CST820_PRODUCT_ID_REGISTER: u8 = 0xA7;
 const CST820_PRODUCT_ID: u8 = 0xB7;
@@ -303,9 +309,16 @@ pub struct TouchHw {
     pub rst: Output<'static>,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum TouchController {
+    Ft3168,
+    Cst820,
+}
+
 pub(crate) struct Touch {
     i2c: I2c<'static, I2C1, I2cBlocking>,
     _reset: Output<'static>,
+    controller: TouchController,
 }
 
 impl Touch {
@@ -317,46 +330,91 @@ impl Touch {
         reset.set_high();
         block_for(Duration::from_millis(50));
 
-        let mut product_id = [0u8; 1];
-        i2c.blocking_write_read(
-            CST820_ADDRESS,
-            &[CST820_PRODUCT_ID_REGISTER],
-            &mut product_id,
-        )
-        .expect("CST820 product-ID read failed");
-        assert_eq!(
-            product_id[0], CST820_PRODUCT_ID,
-            "unexpected touch controller: expected CST820 (0xB7)"
-        );
+        // Waveshare currently documents FT3168 for this board, while the
+        // first hardware sample recorded for this port identified CST820 by its
+        // 0xB7 product ID. Probe both so the touch path matches the controller
+        // actually populated on the board rather than relying on the model name.
+        let mut ft3168_id = [0u8; 1];
+        let ft3168_present = i2c
+            .blocking_write(FT3168_ADDRESS, &[FT3168_POWER_MODE_REGISTER, FT3168_POWER_ACTIVE])
+            .is_ok()
+            && {
+                block_for(Duration::from_millis(20));
+                i2c.blocking_write_read(
+                    FT3168_ADDRESS,
+                    &[FT3168_DEVICE_ID_REGISTER],
+                    &mut ft3168_id,
+                )
+                .is_ok()
+                    && ft3168_id[0] == FT3168_DEVICE_ID
+            };
 
-        // Waveshare's official CST820 point-mode initialization sequence.
-        i2c.blocking_write(CST820_ADDRESS, &[0x15, 0x01])
-            .expect("CST820 initial mode write failed");
-        block_for(Duration::from_millis(100));
-        i2c.blocking_write(CST820_ADDRESS, &[0xFE, 0xFF])
-            .expect("CST820 register FE write failed");
-        i2c.blocking_write(CST820_ADDRESS, &[0x00, 0x00])
-            .expect("CST820 register 00 write failed");
-        i2c.blocking_write(CST820_ADDRESS, &[0xFA, 0x60])
-            .expect("CST820 point-mode write failed");
+        let controller = if ft3168_present {
+            TouchController::Ft3168
+        } else {
+            let mut product_id = [0u8; 1];
+            i2c.blocking_write_read(
+                CST820_ADDRESS,
+                &[CST820_PRODUCT_ID_REGISTER],
+                &mut product_id,
+            )
+            .expect("touch probe failed: neither FT3168 (0x38) nor CST820 (0x15) responded");
+            assert_eq!(
+                product_id[0], CST820_PRODUCT_ID,
+                "unexpected CST820 product ID: expected 0xB7"
+            );
 
-        Self { i2c, _reset: reset }
+            // Waveshare's official CST820 point-mode initialization sequence.
+            i2c.blocking_write(CST820_ADDRESS, &[0x15, 0x01])
+                .expect("CST820 initial mode write failed");
+            block_for(Duration::from_millis(100));
+            i2c.blocking_write(CST820_ADDRESS, &[0xFE, 0xFF])
+                .expect("CST820 register FE write failed");
+            i2c.blocking_write(CST820_ADDRESS, &[0x00, 0x00])
+                .expect("CST820 register 00 write failed");
+            i2c.blocking_write(CST820_ADDRESS, &[0xFA, 0x60])
+                .expect("CST820 point-mode write failed");
+
+            TouchController::Cst820
+        };
+
+        Self {
+            i2c,
+            _reset: reset,
+            controller,
+        }
     }
 }
 
 impl TouchPad for Touch {
     fn read(&mut self) -> Option<rsk_ui::Point> {
-        let mut report = [0u8; 6];
-        if self
-            .i2c
-            .blocking_write_read(CST820_ADDRESS, &[CST820_REPORT_REGISTER], &mut report)
-            .is_err()
-        {
-            return None;
+        match self.controller {
+            TouchController::Ft3168 => {
+                let mut report = [0u8; 5];
+                if self
+                    .i2c
+                    .blocking_write_read(FT3168_ADDRESS, &[FT3168_REPORT_REGISTER], &mut report)
+                    .is_err()
+                {
+                    return None;
+                }
+                let point = rsk_ui::touch::parse_ft3168(&report, 368, 448)?;
+                rsk_ui::touch::map_rp2350_amoled_to_ui(point)
+            }
+            TouchController::Cst820 => {
+                let mut report = [0u8; 6];
+                if self
+                    .i2c
+                    .blocking_write_read(CST820_ADDRESS, &[CST820_REPORT_REGISTER], &mut report)
+                    .is_err()
+                {
+                    return None;
+                }
+                let point =
+                    rsk_ui::touch::parse_cst820(&report, CST820_TOUCH_WIDTH, CST820_TOUCH_HEIGHT)?;
+                rsk_ui::touch::map_cst820_to_ui(point)
+            }
         }
-
-        let point = rsk_ui::touch::parse_cst820(&report, CST820_TOUCH_WIDTH, CST820_TOUCH_HEIGHT)?;
-        rsk_ui::touch::map_cst820_to_ui(point)
     }
 }
 
