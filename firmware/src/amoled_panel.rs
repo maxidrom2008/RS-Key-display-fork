@@ -128,23 +128,6 @@ impl Sh8601Panel {
         self.cs.set_high();
     }
 
-    /// Synchronous bounded write for one already-rasterized RGB565 band.
-    /// Pixels must contain exactly width*height*2 big-endian RGB565 bytes.
-    pub(crate) fn write_window(
-        &mut self,
-        x: u16,
-        y: u16,
-        width: u16,
-        height: u16,
-        pixels: &[u8],
-    ) {
-        let expected = usize::from(width) * usize::from(height) * 2;
-        assert_eq!(pixels.len(), expected);
-        self.begin_stream_window(x, y, width, height);
-        self.write_stream_pixels(pixels);
-        self.finish_stream_window();
-    }
-
     /// Fill a physical panel window with one RGB565 colour using one bounded row.
     pub(crate) fn write_solid_window(
         &mut self,

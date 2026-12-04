@@ -40,7 +40,6 @@ const CST820_TOUCH_WIDTH: u16 = 360;
 const CST820_TOUCH_HEIGHT: u16 = 440;
 
 const PHYSICAL_WIDTH: u16 = 368;
-const PHYSICAL_HEIGHT: u16 = 448;
 const LOGICAL_WIDTH: u16 = rsk_ui::PANEL_W;
 const LOGICAL_HEIGHT: u16 = rsk_ui::PANEL_H;
 const OUTPUT_ROW_BYTES: usize = 336 * 2;
