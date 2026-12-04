@@ -177,7 +177,7 @@ display = ["rsk-device/display", "dep:rsk-display", "dep:rsk-ui", "dep:rsk-bip39
 amoled-transport = ["dep:rsk-ui"]
 # Full trusted display for Waveshare RP2350-Touch-AMOLED-1.8 (SH8601 + CST820).
 # Keeps the shared approval/PIN flow and the ST7789 build remains separate.
-amoled-display = ["amoled-transport", "rsk-device/display", "dep:rsk-display", "dep:rsk-ui", "dep:rsk-bip39", "dep:rsk-slip39", "dep:embedded-graphics"]
+amoled-display = ["amoled-transport", "rsk-device/display", "rsk-ui/amoled-ui", "dep:rsk-display", "dep:rsk-ui", "dep:rsk-bip39", "dep:rsk-slip39", "dep:embedded-graphics"]
 
 [[bin]]
 name = "firmware"
