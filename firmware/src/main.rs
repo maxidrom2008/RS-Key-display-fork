@@ -879,7 +879,7 @@ async fn main(spawner: Spawner) {
         hp.spawn(ccid_task(ccid).unwrap());
     }
     #[cfg(feature = "amoled-display")]
-    hp.spawn(touch_log_task(touch_log).unwrap());
+    spawner.spawn(touch_log_task(touch_log).unwrap());
     if let Some(kbd) = kbd {
         hp.spawn(otp_kbd::kbd_task(kbd).unwrap());
     }
