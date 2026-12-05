@@ -523,9 +523,7 @@ pub fn build(
         reset,
         power,
     } = panel;
-    let mut hardware = Sh8601Panel::new(qspi, cs, reset, power);
-    let mut blank_row = [0u8; PHYSICAL_WIDTH as usize * 2];
-    hardware.clear(0, &mut blank_row);
+    let hardware = Sh8601Panel::new(qspi, cs, reset, power);
 
     let mut damage_key_bytes = [0u8; 16];
     rsk_sdk::Rng::fill(&mut *rng.borrow_mut(), &mut damage_key_bytes);
