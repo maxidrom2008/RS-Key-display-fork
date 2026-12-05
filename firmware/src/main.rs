@@ -419,7 +419,7 @@ unsafe fn SWI_IRQ_1() {
     unsafe { EXECUTOR_HIGH.on_interrupt() }
 }
 
-static CONFIG_DESC: StaticCell<[u8; 256]> = StaticCell::new();
+static CONFIG_DESC: StaticCell<[u8; 512]> = StaticCell::new();
 static BOS_DESC: StaticCell<[u8; 256]> = StaticCell::new();
 static MSOS_DESC: StaticCell<[u8; 64]> = StaticCell::new();
 static CONTROL_BUF: StaticCell<[u8; 64]> = StaticCell::new();
@@ -777,7 +777,7 @@ async fn main(spawner: Spawner) {
     let mut builder = Builder::new(
         driver,
         config,
-        CONFIG_DESC.init([0; 256]),
+        CONFIG_DESC.init([0; 512]),
         BOS_DESC.init([0; 256]),
         MSOS_DESC.init([0; 64]),
         CONTROL_BUF.init([0; 64]),
