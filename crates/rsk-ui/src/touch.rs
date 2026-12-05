@@ -92,42 +92,14 @@ pub fn parse_ft3168(report: &[u8], panel_width: u16, panel_height: u16) -> Optio
     Some(Point::new(x, y))
 }
 
-/// Map CST820's 360x440 full-glass coordinates to the shared 240x320 UI.
+/// Map the CST820's raw coordinates directly to the shared UI.
 ///
-/// The AMOLED renderer occupies physical x=16..352 (exclusive) and y=0..448
-/// on the 368x448 panel. Touch samples are first mapped endpoint-to-endpoint
-/// onto the physical glass; samples in the two black side margins are rejected
-/// rather than activating controls that are not drawn beneath them. The 7:5
-/// inverse then matches the renderer's nearest-neighbour pixel replication.
+/// Waveshare's official CST820 demo uses x_point/y_point directly as AMOLED
+/// pixel coordinates; it does not stretch a guessed 360x440 rectangle or apply
+/// corner calibration. Keep that same coordinate space and only remove the
+/// panel's inactive side gutters through the common physical-to-UI transform.
 pub fn map_cst820_to_ui(point: Point) -> Option<Point> {
-    const TOUCH_MIN_X: u32 = 2;
-    const TOUCH_MAX_X: u32 = 359;
-    const TOUCH_MIN_Y: u32 = 1;
-    const TOUCH_MAX_Y: u32 = 439;
-    const PANEL_MAX_X: u32 = 367;
-    const PANEL_MAX_Y: u32 = 447;
-
-    let raw_x = u32::from(point.x);
-    let raw_y = u32::from(point.y);
-    if !(TOUCH_MIN_X..=TOUCH_MAX_X).contains(&raw_x)
-        || !(TOUCH_MIN_Y..=TOUCH_MAX_Y).contains(&raw_y)
-    {
-        return None;
-    }
-
-    // Calibrate both axes against the corner samples observed on the physical
-    // unit. Stretch the measured sensor rectangle over the full glass before
-    // applying the centred 336x448 content transform.
-    let physical_x = ((raw_x - TOUCH_MIN_X) * PANEL_MAX_X + (TOUCH_MAX_X - TOUCH_MIN_X) / 2)
-        / (TOUCH_MAX_X - TOUCH_MIN_X);
-    let physical_y = ((raw_y - TOUCH_MIN_Y) * PANEL_MAX_Y + (TOUCH_MAX_Y - TOUCH_MIN_Y) / 2)
-        / (TOUCH_MAX_Y - TOUCH_MIN_Y);
-
-    let physical = Point::new(
-        u16::try_from(physical_x).ok()?,
-        u16::try_from(physical_y).ok()?,
-    );
-    map_rp2350_amoled_to_ui(physical)
+    map_rp2350_amoled_to_ui(point)
 }
 
 /// Convert a physical pixel on the 368x448 AMOLED glass into the shared
