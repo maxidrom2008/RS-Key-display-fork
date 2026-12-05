@@ -70,7 +70,7 @@ fn cst820_reconstructs_coordinates() {
     // x=0x123, y=0x1B7 (439); upper nibbles carry controller metadata.
     let report = [0x00, 0x01, 0xA1, 0x23, 0xB1, 0xB7];
     assert_eq!(
-        parse_cst820(&report, 360, 440),
+        parse_cst820(&report, 368, 448),
         Some(Point::new(0x123, 0x1B7))
     );
 }
@@ -79,45 +79,39 @@ fn cst820_reconstructs_coordinates() {
 fn cst820_accepts_last_observed_touch_coordinate() {
     // x=359, y=439 in the nominal 360x440 touch space.
     let report = [0x00, 0x01, 0x01, 0x67, 0x01, 0xB7];
-    assert_eq!(parse_cst820(&report, 360, 440), Some(Point::new(359, 439)));
+    assert_eq!(parse_cst820(&report, 368, 448), Some(Point::new(359, 439)));
 }
 
 #[test]
 fn cst820_no_points_is_none() {
-    assert_eq!(parse_cst820(&[0, 0, 0, 10, 0, 10], 360, 440), None);
+    assert_eq!(parse_cst820(&[0, 0, 0, 10, 0, 10], 368, 448), None);
 }
 
 #[test]
 fn cst820_rejects_out_of_range_coordinates() {
-    assert_eq!(parse_cst820(&[0, 1, 1, 0x68, 0, 10], 360, 440), None);
-    assert_eq!(parse_cst820(&[0, 1, 0, 10, 1, 0xB8], 360, 440), None);
+    assert_eq!(parse_cst820(&[0, 1, 1, 0x68, 0, 10], 368, 448), None);
+    assert_eq!(parse_cst820(&[0, 1, 0, 10, 1, 0xB8], 368, 448), None);
 }
 
 #[test]
 fn cst820_rejects_short_reports_and_zero_dimensions() {
-    assert_eq!(parse_cst820(&[0, 1, 0, 10, 0], 360, 440), None);
+    assert_eq!(parse_cst820(&[0, 1, 0, 10, 0], 368, 448), None);
     assert_eq!(parse_cst820(&[0, 1, 0, 10, 0, 10], 0, 440), None);
     assert_eq!(parse_cst820(&[0, 1, 0, 10, 0, 10], 360, 0), None);
 }
 
 #[test]
-fn cst820_coordinates_map_to_ui_content_area() {
-    // The measured raw rectangle is X=2..359, Y=1..439. The glass edges
-    // map to the physical panel edges; the 16-pixel side gutters remain inactive.
-    assert_eq!(map_cst820_to_ui(Point::new(2, 1)), None);
-    assert_eq!(map_cst820_to_ui(Point::new(359, 1)), None);
-    assert_eq!(map_cst820_to_ui(Point::new(2, 439)), None);
-
-    // Raw X=18 is the first sample aligned with physical X=16; the far content
-    // edge is raw X=343, and the Y endpoints map to physical 0 and 447.
-    assert_eq!(map_cst820_to_ui(Point::new(18, 1)), Some(Point::new(0, 0)));
+fn cst820_raw_panel_coordinates_map_directly_to_ui_content_area() {
+    // Match Waveshare's demo: raw CST820 coordinates are AMOLED pixel coordinates.
+    assert_eq!(map_cst820_to_ui(Point::new(15, 100)), None);
+    assert_eq!(map_cst820_to_ui(Point::new(352, 100)), None);
+    assert_eq!(map_cst820_to_ui(Point::new(16, 0)), Some(Point::new(0, 0)));
     assert_eq!(
-        map_cst820_to_ui(Point::new(343, 439)),
+        map_cst820_to_ui(Point::new(351, 447)),
         Some(Point::new(239, 319))
     );
-    assert_eq!(map_cst820_to_ui(Point::new(344, 200)), None);
-    assert_eq!(map_cst820_to_ui(Point::new(180, 440)), None);
-    assert_eq!(map_cst820_to_ui(Point::new(17, 1)), None);
+    assert_eq!(map_cst820_to_ui(Point::new(100, 448)), None);
+    assert_eq!(map_cst820_to_ui(Point::new(368, 200)), None);
 }
 
 #[test]
