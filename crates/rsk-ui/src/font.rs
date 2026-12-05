@@ -16,9 +16,9 @@ const MAX_PLACED_GLYPHS: usize = 128;
 const MAX_TEXT_ROW: usize = 320;
 
 #[cfg(feature = "amoled-ui")]
-const FONT_SCALE_NUM: u32 = 4;
+const FONT_SCALE_NUM: u32 = 5;
 #[cfg(feature = "amoled-ui")]
-const FONT_SCALE_DEN: u32 = 3;
+const FONT_SCALE_DEN: u32 = 4;
 #[cfg(not(feature = "amoled-ui"))]
 const FONT_SCALE_NUM: u32 = 1;
 #[cfg(not(feature = "amoled-ui"))]
