@@ -39,7 +39,7 @@ use embassy_rp::trng::{Config as TrngConfig, InterruptHandler as TrngIrq, Trng};
 use embassy_rp::usb::{Driver as UsbDriver, InterruptHandler as UsbIrq};
 use embassy_time::Timer;
 #[cfg(feature = "amoled-display")]
-use embassy_usb::class::cdc_acm::device::{CdcAcmClass, Config as CdcAcmConfig, State as CdcState};
+use embassy_usb::class::cdc_acm::{CdcAcmClass, State as CdcState};
 use embassy_usb::class::hid::{
     Config as HidConfig, HidBootProtocol, HidReaderWriter, HidSubclass, HidWriter,
     State as HidState,
@@ -845,7 +845,7 @@ async fn main(spawner: Spawner) {
         .then(|| Ccid::new(&mut builder, ClientCcid, card_atr, ccid_pin_support));
 
     #[cfg(feature = "amoled-display")]
-    let touch_log = CdcAcmClass::new(&mut builder, CDC_STATE.init(CdcState::new()), CdcAcmConfig::new());
+    let touch_log = CdcAcmClass::new(&mut builder, CDC_STATE.init(CdcState::new()), 64);
 
     // Go green (idle) the moment the host configures us, not on the first applet
     // command — a healthy, enumerated key with no PC/SC client talking to it would
