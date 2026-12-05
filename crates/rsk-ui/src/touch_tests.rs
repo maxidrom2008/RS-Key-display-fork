@@ -103,7 +103,10 @@ fn cst820_rejects_short_reports_and_zero_dimensions() {
 #[test]
 fn cst820_native_coordinates_calibrate_to_full_ui_area() {
     assert_eq!(map_cst820_to_ui(Point::new(2, 1)), Some(Point::new(0, 0)));
-    assert_eq!(map_cst820_to_ui(Point::new(359, 439)), Some(Point::new(239, 319)));
+    assert_eq!(
+        map_cst820_to_ui(Point::new(359, 439)),
+        Some(Point::new(239, 319))
+    );
     assert_eq!(map_cst820_to_ui(Point::new(0, 0)), None);
     assert_eq!(map_cst820_to_ui(Point::new(360, 200)), None);
     assert_eq!(map_cst820_to_ui(Point::new(368, 200)), None);
