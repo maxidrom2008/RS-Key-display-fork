@@ -45,7 +45,7 @@ jobs:
       - name: package firmware-amoled.uf2
         run: |
           nix develop -c ./scripts/pt.sh target/thumbv8m.main-none-eabihf/release/firmware firmware-amoled.elf
-          nix develop -c picotool uf2 convert firmware-amoled.elf -t elf firmware-amoled.uf2
+          nix develop -c picotool uf2 convert firmware-amoled.elf -t elf firmware-amoled.uf2 --abs-block
           sha256sum firmware-amoled.uf2
           stat -c '%s bytes' firmware-amoled.uf2
 
