@@ -1289,7 +1289,7 @@ fn pin_long_entry_marks_overflow() {
     render_pin_dots(&mut long, 63, 0, None).unwrap();
     assert!(!long.oob, "a long PIN must not draw outside the panel");
     assert!(
-        has_color(&long, band, theme::CAPTION),
+        has_aa_color(&long, band, theme::CAPTION, BG),
         "overflow marker missing for a long PIN"
     );
 }
@@ -1467,8 +1467,8 @@ fn security_page_paints_visible_rows_and_scrolls_to_factory_reset() {
             );
         }
 
-        // The second scroll position replaces the first row with Factory reset.
-        v.scroll_offset = 1;
+        // At the maximum scroll offset, the final visible row is Factory reset.
+        v.scroll_offset = (crate::SECURITY_ROWS - crate::SECURITY_VISIBLE_ROWS) as u8;
         let mut scrolled = Rec::new();
         render(&mut scrolled, &Screen::Settings(v)).unwrap();
         assert!(

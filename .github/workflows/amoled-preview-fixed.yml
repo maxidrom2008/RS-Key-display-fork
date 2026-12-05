@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Focused build for the corrected RP2350-Touch-AMOLED-1.8 preview.
+
+name: amoled-touch-diagnostics
+
+on:
+  push:
+    branches: [build/amoled-preview-fixed-20261205, diagnostic/cst820-raw-touch]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: amoled-preview-fixed-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+
+      - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
+        with:
+          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.lock') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-amoled-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'flake.lock') }}
+          restore-keys: cargo-amoled-${{ runner.os }}-
+
+      - name: build RP2350 AMOLED firmware
+        run: nix develop -c env LED_KIND=none FLASH_SIZE=16M cargo build --release -p firmware --features amoled-display
+
+      - name: package firmware-amoled.uf2
+        run: |
+          nix develop -c ./scripts/pt.sh target/thumbv8m.main-none-eabihf/release/firmware firmware-amoled.elf
+          nix develop -c picotool uf2 convert firmware-amoled.elf -t elf firmware-amoled.uf2 --abs-block
+          sha256sum firmware-amoled.uf2
+          stat -c '%s bytes' firmware-amoled.uf2
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: firmware-amoled-touch-diagnostics-${{ github.sha }}
+          path: firmware-amoled.uf2
+          if-no-files-found: error
+          retention-days: 30

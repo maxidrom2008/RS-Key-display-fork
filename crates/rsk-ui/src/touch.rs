@@ -92,13 +92,12 @@ pub fn parse_ft3168(report: &[u8], panel_width: u16, panel_height: u16) -> Optio
     Some(Point::new(x, y))
 }
 
-/// Map CST820's 360x440 full-glass coordinates to the shared 240x320 UI.
+/// Map CST820's native 360x440 coordinates to the shared 240x320 UI.
 ///
-/// The AMOLED renderer occupies physical x=16..352 (exclusive) and y=0..448
-/// on the 368x448 panel. Touch samples are first mapped endpoint-to-endpoint
-/// onto the physical glass; samples in the two black side margins are rejected
-/// rather than activating controls that are not drawn beneath them. The 7:5
-/// inverse then matches the renderer's nearest-neighbour pixel replication.
+/// On this board the active sensor rectangle is x=2..359, y=1..439.
+/// Calibrate that measured rectangle to the full glass, then apply exactly
+/// the inverse of the renderer's 368x448 -> 240x320 transform. The SH8601
+/// GRAM +16 column offset is hardware addressing only and never belongs here.
 pub fn map_cst820_to_ui(point: Point) -> Option<Point> {
     const TOUCH_MIN_X: u32 = 2;
     const TOUCH_MAX_X: u32 = 359;
@@ -115,34 +114,25 @@ pub fn map_cst820_to_ui(point: Point) -> Option<Point> {
         return None;
     }
 
-    // Calibrate both axes against the corner samples observed on the physical
-    // unit. Stretch the measured sensor rectangle over the full glass before
-    // applying the centred 336x448 content transform.
     let physical_x = ((raw_x - TOUCH_MIN_X) * PANEL_MAX_X + (TOUCH_MAX_X - TOUCH_MIN_X) / 2)
         / (TOUCH_MAX_X - TOUCH_MIN_X);
     let physical_y = ((raw_y - TOUCH_MIN_Y) * PANEL_MAX_Y + (TOUCH_MAX_Y - TOUCH_MIN_Y) / 2)
         / (TOUCH_MAX_Y - TOUCH_MIN_Y);
 
-    let physical = Point::new(
-        u16::try_from(physical_x).ok()?,
-        u16::try_from(physical_y).ok()?,
-    );
-    map_rp2350_amoled_to_ui(physical)
+    map_rp2350_amoled_to_ui(Point::new(physical_x as u16, physical_y as u16))
 }
 
-/// Convert a physical pixel on the 368x448 AMOLED glass into the shared
-/// 240x320 logical UI coordinate space. Pixels in the 16-pixel side margins
-/// are outside the rendered content and are rejected.
+/// Convert a physical pixel on the full 368x448 AMOLED glass into the shared
+/// 240x320 logical UI coordinate space.
 pub fn map_rp2350_amoled_to_ui(point: Point) -> Option<Point> {
-    const CONTENT_LEFT: u16 = 16;
-    const CONTENT_RIGHT: u16 = 351;
+    const PHYSICAL_WIDTH: u16 = 368;
     const PHYSICAL_HEIGHT: u16 = 448;
 
-    if !(CONTENT_LEFT..=CONTENT_RIGHT).contains(&point.x) || point.y >= PHYSICAL_HEIGHT {
+    if point.x >= PHYSICAL_WIDTH || point.y >= PHYSICAL_HEIGHT {
         return None;
     }
 
-    let logical_x = (u32::from(point.x - CONTENT_LEFT) * 5 / 7) as u16;
+    let logical_x = (u32::from(point.x) * 15 / 23) as u16;
     let logical_y = (u32::from(point.y) * 5 / 7) as u16;
     if logical_x >= PANEL_W || logical_y >= PANEL_H {
         return None;
@@ -150,13 +140,14 @@ pub fn map_rp2350_amoled_to_ui(point: Point) -> Option<Point> {
     Some(Point::new(logical_x, logical_y))
 }
 
-/// Map a logical 240x320 UI rectangle to the physical AMOLED rectangle used
-/// by the planned 336x448 centred rendering area. This is a renderer helper;
-/// touch calibration remains a separate hardware validation step.
+/// Map a logical 240x320 UI rectangle to the full 368x448 image area. The
+/// SH8601 driver's hardware window layer applies the module's 16-pixel GRAM
+/// offset; it is not part of the logical-to-physical scaling.
 pub fn map_ui_rect_to_rp2350_amoled(rect: Rect) -> Option<Rect> {
-    const X_OFFSET: u32 = 16;
-    const SCALE_NUMERATOR: u32 = 7;
-    const SCALE_DENOMINATOR: u32 = 5;
+    const X_SCALE_NUMERATOR: u32 = 23;
+    const X_SCALE_DENOMINATOR: u32 = 15;
+    const Y_SCALE_NUMERATOR: u32 = 7;
+    const Y_SCALE_DENOMINATOR: u32 = 5;
     const PHYSICAL_WIDTH: u32 = 368;
     const PHYSICAL_HEIGHT: u32 = 448;
 
@@ -174,17 +165,23 @@ pub fn map_ui_rect_to_rp2350_amoled(rect: Rect) -> Option<Rect> {
 
     // ceil(a * 7 / 5) gives the first physical pixel whose inverse-mapped
     // logical coordinate is >= a.
-    let scale_edge = |value: u32| -> Option<u32> {
+    let scale_x_edge = |value: u32| -> Option<u32> {
         value
-            .checked_mul(SCALE_NUMERATOR)?
-            .checked_add(SCALE_DENOMINATOR - 1)
-            .map(|v| v / SCALE_DENOMINATOR)
+            .checked_mul(X_SCALE_NUMERATOR)?
+            .checked_add(X_SCALE_DENOMINATOR - 1)
+            .map(|v| v / X_SCALE_DENOMINATOR)
+    };
+    let scale_y_edge = |value: u32| -> Option<u32> {
+        value
+            .checked_mul(Y_SCALE_NUMERATOR)?
+            .checked_add(Y_SCALE_DENOMINATOR - 1)
+            .map(|v| v / Y_SCALE_DENOMINATOR)
     };
 
-    let px0 = X_OFFSET.checked_add(scale_edge(x0)?)?;
-    let px1 = X_OFFSET.checked_add(scale_edge(x1)?)?;
-    let py0 = scale_edge(y0)?;
-    let py1 = scale_edge(y1)?;
+    let px0 = scale_x_edge(x0)?;
+    let px1 = scale_x_edge(x1)?;
+    let py0 = scale_y_edge(y0)?;
+    let py1 = scale_y_edge(y1)?;
     if px1 > PHYSICAL_WIDTH || py1 > PHYSICAL_HEIGHT || px0 >= px1 || py0 >= py1 {
         return None;
     }

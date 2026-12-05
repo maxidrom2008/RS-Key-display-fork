@@ -18,8 +18,11 @@ use embedded_graphics::{
     Pixel,
     draw_target::DrawTarget,
     geometry::{OriginDimensions, Point as EgPoint, Size},
+    mono_font::{MonoTextStyle, ascii::FONT_6X10},
     pixelcolor::{IntoStorage, Rgb565},
+    prelude::{Drawable, RgbColor},
     primitives::Rectangle,
+    text::Text,
 };
 
 use rsk_display::TouchPad;
@@ -48,10 +51,11 @@ const CST820_TOUCH_HEIGHT: u16 = 440;
 const PHYSICAL_WIDTH: u16 = 368;
 const LOGICAL_WIDTH: u16 = rsk_ui::PANEL_W;
 const LOGICAL_HEIGHT: u16 = rsk_ui::PANEL_H;
-const OUTPUT_ROW_BYTES: usize = 336 * 2;
 
-/// The shared UI remains 240x320; this backend scales it 7:5 into the centred
-/// 336x448 region of the 368x448 AMOLED panel.
+const OUTPUT_ROW_BYTES: usize = PHYSICAL_WIDTH as usize * 2;
+
+/// The shared UI remains 240x320; this backend scales it to fill the full
+/// 368x448 active AMOLED area (23:15 horizontally, 7:5 vertically).
 pub(crate) struct Panel {
     hardware: Sh8601Panel,
     damage_key: rsk_ui::scene::DamageKey,
@@ -88,7 +92,7 @@ impl Panel {
         for offset in 0..width {
             let logical_x = x + offset as u16;
             let pixel = &source[offset * 2..offset * 2 + 2];
-            for _ in scale_edge(logical_x)..scale_edge(logical_x + 1) {
+            for _ in scale_x_edge(logical_x)..scale_x_edge(logical_x + 1) {
                 output[used..used + 2].copy_from_slice(pixel);
                 used += 2;
             }
@@ -96,7 +100,7 @@ impl Panel {
 
         self.hardware
             .begin_stream_window(physical.x, physical.y, physical.w, physical.h);
-        for _ in 0..scale_edge(y + 1) - scale_edge(y) {
+        for _ in 0..scale_y_edge(y + 1) - scale_y_edge(y) {
             self.hardware.write_stream_pixels(&output[..used]);
         }
         self.hardware.finish_stream_window();
@@ -118,8 +122,8 @@ impl Panel {
             scene.raster_band(rect, y, 1, &mut source);
             let mut used = 0usize;
             for x in rect.x..rect.x + rect.w {
-                let first = scale_edge(x);
-                let last = scale_edge(x + 1);
+                let first = scale_x_edge(x);
+                let last = scale_x_edge(x + 1);
                 let source_offset = usize::from(x - rect.x) * 2;
                 for _ in first..last {
                     output[used..used + 2]
@@ -128,7 +132,7 @@ impl Panel {
                 }
             }
 
-            let row_repeats = scale_edge(y + 1) - scale_edge(y);
+            let row_repeats = scale_y_edge(y + 1) - scale_y_edge(y);
             for _ in 0..row_repeats {
                 self.hardware.write_stream_pixels(&output[..used]);
             }
@@ -138,7 +142,11 @@ impl Panel {
     }
 }
 
-fn scale_edge(value: u16) -> u16 {
+fn scale_x_edge(value: u16) -> u16 {
+    ((u32::from(value) * 23).div_ceil(15)) as u16
+}
+
+fn scale_y_edge(value: u16) -> u16 {
     ((u32::from(value) * 7).div_ceil(5)) as u16
 }
 
@@ -315,6 +323,36 @@ enum TouchController {
     Cst820,
 }
 
+#[derive(Clone, Copy)]
+struct TouchSample {
+    controller: TouchController,
+    report: [u8; 6],
+    len: usize,
+}
+
+impl TouchSample {
+    fn raw_point(&self) -> Option<rsk_ui::Point> {
+        match self.controller {
+            TouchController::Ft3168 if self.report[0] & 0x0F != 0 => Some(rsk_ui::Point::new(
+                (u16::from(self.report[1] & 0x0F) << 8) | u16::from(self.report[2]),
+                (u16::from(self.report[3] & 0x0F) << 8) | u16::from(self.report[4]),
+            )),
+            TouchController::Cst820 if self.report[1] & 0x0F != 0 => Some(rsk_ui::Point::new(
+                (u16::from(self.report[2] & 0x0F) << 8) | u16::from(self.report[3]),
+                (u16::from(self.report[4] & 0x0F) << 8) | u16::from(self.report[5]),
+            )),
+            _ => None,
+        }
+    }
+
+    fn controller_name(&self) -> &'static str {
+        match self.controller {
+            TouchController::Ft3168 => "FT3168",
+            TouchController::Cst820 => "CST820",
+        }
+    }
+}
+
 pub(crate) struct Touch {
     i2c: I2c<'static, I2C1, I2cBlocking>,
     _reset: Output<'static>,
@@ -389,36 +427,115 @@ impl Touch {
     }
 }
 
+impl Touch {
+    fn read_sample(&mut self) -> Option<TouchSample> {
+        let mut report = [0u8; 6];
+        let (address, register, len) = match self.controller {
+            TouchController::Ft3168 => (FT3168_ADDRESS, FT3168_REPORT_REGISTER, 5),
+            TouchController::Cst820 => (CST820_ADDRESS, CST820_REPORT_REGISTER, 6),
+        };
+        self.i2c
+            .blocking_write_read(address, &[register], &mut report[..len])
+            .ok()?;
+        Some(TouchSample {
+            controller: self.controller,
+            report,
+            len,
+        })
+    }
+}
+
 impl TouchPad for Touch {
     fn read(&mut self) -> Option<rsk_ui::Point> {
-        match self.controller {
+        let sample = self.read_sample()?;
+        match sample.controller {
             TouchController::Ft3168 => {
-                let mut report = [0u8; 5];
-                if self
-                    .i2c
-                    .blocking_write_read(FT3168_ADDRESS, &[FT3168_REPORT_REGISTER], &mut report)
-                    .is_err()
-                {
-                    return None;
-                }
-                let point = rsk_ui::touch::parse_ft3168(&report, 368, 448)?;
+                let point = rsk_ui::touch::parse_ft3168(&sample.report[..sample.len], 368, 448)?;
                 rsk_ui::touch::map_rp2350_amoled_to_ui(point)
             }
             TouchController::Cst820 => {
-                let mut report = [0u8; 6];
-                if self
-                    .i2c
-                    .blocking_write_read(CST820_ADDRESS, &[CST820_REPORT_REGISTER], &mut report)
-                    .is_err()
-                {
-                    return None;
-                }
-                let point =
-                    rsk_ui::touch::parse_cst820(&report, CST820_TOUCH_WIDTH, CST820_TOUCH_HEIGHT)?;
+                let point = rsk_ui::touch::parse_cst820(
+                    &sample.report[..sample.len],
+                    CST820_TOUCH_WIDTH,
+                    CST820_TOUCH_HEIGHT,
+                )?;
                 rsk_ui::touch::map_cst820_to_ui(point)
             }
         }
     }
+}
+
+fn draw_diagnostic_text(panel: &mut Panel, value: &str, x: i32, y: i32, color: Rgb565) {
+    let style = MonoTextStyle::new(&FONT_6X10, color);
+    let _ = Text::new(value, EgPoint::new(x, y), style).draw(panel);
+}
+
+fn show_raw_touch_diagnostic(panel: &mut Panel, touch: &mut Touch) {
+    const SAMPLE_COUNT: usize = 300; // 30 seconds at 10 Hz.
+    let background = Rgb565::BLACK;
+    let grid = Rgb565::new(5, 12, 8);
+    let white = Rgb565::WHITE;
+
+    let _ = panel.clear(background);
+    draw_diagnostic_text(panel, "RAW TOUCH DIAGNOSTIC", 8, 18, white);
+    draw_diagnostic_text(panel, "Tap corners, edges, center", 8, 34, white);
+    draw_diagnostic_text(panel, "Grid is a visual reference", 8, 50, white);
+
+    // Draw the reference grid once. Raw sensor coordinates are plotted without
+    // the firmware's calibration or logical UI coordinate transform.
+    for x in [0, 60, 120, 180, 239] {
+        let _ = panel.draw_iter((0..320).map(|y| Pixel(EgPoint::new(x, y), grid)));
+    }
+    for y in [70, 130, 190, 250, 319] {
+        let _ = panel.draw_iter((0..240).map(|x| Pixel(EgPoint::new(x, y), grid)));
+    }
+
+    for _ in 0..SAMPLE_COUNT {
+        let _ = panel.fill_solid(
+            &Rectangle::new(EgPoint::new(4, 258), Size::new(232, 58)),
+            background,
+        );
+
+        match touch.read_sample() {
+            Some(sample) => {
+                draw_diagnostic_text(panel, sample.controller_name(), 8, 272, white);
+                let report = alloc::format!(
+                    "RAW: {:02X} {:02X} {:02X} {:02X} {:02X} {:02X}",
+                    sample.report[0],
+                    sample.report[1],
+                    sample.report[2],
+                    sample.report[3],
+                    sample.report[4],
+                    sample.report[5],
+                );
+                if let Some(point) = sample.raw_point() {
+                    let coords = alloc::format!("X={}  Y={}", point.x, point.y);
+                    draw_diagnostic_text(panel, &coords, 8, 286, Rgb565::new(0, 63, 0));
+
+                    let (max_x, max_y) = match sample.controller {
+                        TouchController::Cst820 => (359u32, 439u32),
+                        TouchController::Ft3168 => (367u32, 447u32),
+                    };
+                    let x = ((u32::from(point.x).min(max_x) * 239) / max_x) as i32;
+                    let y = ((u32::from(point.y).min(max_y) * 319) / max_y) as i32;
+                    let _ = panel.draw_iter(
+                        (-7..=7).map(|dx| Pixel(EgPoint::new(x + dx, y), Rgb565::GREEN)),
+                    );
+                    let _ = panel.draw_iter(
+                        (-7..=7).map(|dy| Pixel(EgPoint::new(x, y + dy), Rgb565::GREEN)),
+                    );
+                } else {
+                    draw_diagnostic_text(panel, "NO ACTIVE CONTACT", 8, 286, white);
+                }
+                draw_diagnostic_text(panel, &report, 8, 302, white);
+            }
+            None => draw_diagnostic_text(panel, "I2C READ ERROR", 8, 272, Rgb565::RED),
+        }
+
+        block_for(Duration::from_millis(100));
+    }
+
+    let _ = panel.clear(background);
 }
 
 /// This panel has no separate backlight or wake button: brightness is DCS 0x51
@@ -518,6 +635,9 @@ pub fn build(
         power,
     } = panel;
     let mut hardware = Sh8601Panel::new(qspi, cs, reset, power);
+    // The panel starts at DCS brightness 0; enable it before the temporary
+    // diagnostic screen, which runs before the normal UI restores saved brightness.
+    hardware.set_brightness(255);
     let mut blank_row = [0u8; PHYSICAL_WIDTH as usize * 2];
     hardware.clear(0, &mut blank_row);
 
@@ -527,8 +647,13 @@ pub fn build(
         u64::from_le_bytes(damage_key_bytes[..8].try_into().unwrap()),
         u64::from_le_bytes(damage_key_bytes[8..].try_into().unwrap()),
     ];
-    let panel = Panel::new(hardware, damage_key);
-    let touch = Touch::new(touch.i2c, touch.rst);
+    let mut panel = Panel::new(hardware, damage_key);
+    let mut touch = Touch::new(touch.i2c, touch.rst);
+
+    // Temporary diagnostic firmware: show raw controller samples before the
+    // normal trusted UI starts. No USB descriptors or touch hit-testing change.
+    show_raw_touch_diagnostic(&mut panel, &mut touch);
+
     let hooks = DisplayHooks;
     rsk_display::Ui::new(panel, touch, hooks, info, fs, keys, rng)
 }

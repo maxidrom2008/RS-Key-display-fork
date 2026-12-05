@@ -180,7 +180,7 @@ impl Board for Button {
 /// `rsk_sdk::UserPresence` every applet asks through, so only this alias changes.
 #[cfg(not(any(feature = "display", feature = "amoled-display")))]
 pub type Presence = ButtonPresence;
-#[cfg(feature = "display")]
+#[cfg(all(feature = "display", not(feature = "amoled-display")))]
 pub type Presence = crate::display::TouchPresence;
 #[cfg(feature = "amoled-display")]
 pub type Presence = crate::amoled_display::TouchPresence;
