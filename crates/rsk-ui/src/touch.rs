@@ -92,29 +92,25 @@ pub fn parse_ft3168(report: &[u8], panel_width: u16, panel_height: u16) -> Optio
     Some(Point::new(x, y))
 }
 
-/// Map the CST820's raw coordinates directly to the shared UI.
+/// Map raw panel coordinates to the shared UI coordinate space.
 ///
-/// Waveshare's official CST820 demo uses x_point/y_point directly as AMOLED
-/// pixel coordinates; it does not stretch a guessed 360x440 rectangle or apply
-/// corner calibration. Keep that same coordinate space and only remove the
-/// panel's inactive side gutters through the common physical-to-UI transform.
+/// The touch controller and display use the full 368x448 panel coordinate
+/// space. The display's GRAM address offset is deliberately not applied here.
 pub fn map_cst820_to_ui(point: Point) -> Option<Point> {
     map_rp2350_amoled_to_ui(point)
 }
 
-/// Convert a physical pixel on the 368x448 AMOLED glass into the shared
-/// 240x320 logical UI coordinate space. Pixels in the 16-pixel side margins
-/// are outside the rendered content and are rejected.
+/// Convert a physical pixel on the full 368x448 AMOLED glass into the shared
+/// 240x320 logical UI coordinate space.
 pub fn map_rp2350_amoled_to_ui(point: Point) -> Option<Point> {
-    const CONTENT_LEFT: u16 = 16;
-    const CONTENT_RIGHT: u16 = 351;
+    const PHYSICAL_WIDTH: u16 = 368;
     const PHYSICAL_HEIGHT: u16 = 448;
 
-    if !(CONTENT_LEFT..=CONTENT_RIGHT).contains(&point.x) || point.y >= PHYSICAL_HEIGHT {
+    if point.x >= PHYSICAL_WIDTH || point.y >= PHYSICAL_HEIGHT {
         return None;
     }
 
-    let logical_x = (u32::from(point.x - CONTENT_LEFT) * 5 / 7) as u16;
+    let logical_x = (u32::from(point.x) * 15 / 23) as u16;
     let logical_y = (u32::from(point.y) * 5 / 7) as u16;
     if logical_x >= PANEL_W || logical_y >= PANEL_H {
         return None;
@@ -122,13 +118,15 @@ pub fn map_rp2350_amoled_to_ui(point: Point) -> Option<Point> {
     Some(Point::new(logical_x, logical_y))
 }
 
-/// Map a logical 240x320 UI rectangle to the 336x448 image area. The SH8601
-/// driver's hardware window layer applies the module's 16-pixel GRAM offset.
-/// touch calibration remains a separate hardware validation step.
+/// Map a logical 240x320 UI rectangle to the full 368x448 image area. The
+/// SH8601 driver's hardware window layer applies the module's 16-pixel GRAM
+/// offset; it is not part of the logical-to-physical scaling.
 pub fn map_ui_rect_to_rp2350_amoled(rect: Rect) -> Option<Rect> {
-    const SCALE_NUMERATOR: u32 = 7;
-    const SCALE_DENOMINATOR: u32 = 5;
-    const PHYSICAL_WIDTH: u32 = 336;
+    const X_SCALE_NUMERATOR: u32 = 23;
+    const X_SCALE_DENOMINATOR: u32 = 15;
+    const Y_SCALE_NUMERATOR: u32 = 7;
+    const Y_SCALE_DENOMINATOR: u32 = 5;
+    const PHYSICAL_WIDTH: u32 = 368;
     const PHYSICAL_HEIGHT: u32 = 448;
 
     if rect.w == 0 || rect.h == 0 {
@@ -145,17 +143,23 @@ pub fn map_ui_rect_to_rp2350_amoled(rect: Rect) -> Option<Rect> {
 
     // ceil(a * 7 / 5) gives the first physical pixel whose inverse-mapped
     // logical coordinate is >= a.
-    let scale_edge = |value: u32| -> Option<u32> {
+    let scale_x_edge = |value: u32| -> Option<u32> {
         value
-            .checked_mul(SCALE_NUMERATOR)?
-            .checked_add(SCALE_DENOMINATOR - 1)
-            .map(|v| v / SCALE_DENOMINATOR)
+            .checked_mul(X_SCALE_NUMERATOR)?
+            .checked_add(X_SCALE_DENOMINATOR - 1)
+            .map(|v| v / X_SCALE_DENOMINATOR)
+    };
+    let scale_y_edge = |value: u32| -> Option<u32> {
+        value
+            .checked_mul(Y_SCALE_NUMERATOR)?
+            .checked_add(Y_SCALE_DENOMINATOR - 1)
+            .map(|v| v / Y_SCALE_DENOMINATOR)
     };
 
-    let px0 = scale_edge(x0)?;
-    let px1 = scale_edge(x1)?;
-    let py0 = scale_edge(y0)?;
-    let py1 = scale_edge(y1)?;
+    let px0 = scale_x_edge(x0)?;
+    let px1 = scale_x_edge(x1)?;
+    let py0 = scale_y_edge(y0)?;
+    let py1 = scale_y_edge(y1)?;
     if px1 > PHYSICAL_WIDTH || py1 > PHYSICAL_HEIGHT || px0 >= px1 || py0 >= py1 {
         return None;
     }
