@@ -175,15 +175,12 @@ fn sparse_left(target: &mut Rec, text: &str, at: EgPoint, role: Role, color: Rgb
         let glyph = font.glyphs[glyph_index(char)];
         let x = at.x + scale_metric(pen_x + i32::from(glyph.left));
         let y = baseline + scale_metric(i32::from(glyph.top));
-        let source_width = usize::from(glyph.width);
         let width = scale_extent(u32::from(glyph.width)) as usize;
         let height = scale_extent(u32::from(glyph.height)) as usize;
         target
             .draw_iter((0..height).flat_map(|row| {
                 (0..width).filter_map(move |column| {
-                    let source_x = column * FONT_SCALE_DEN as usize / FONT_SCALE_NUM as usize;
-                    let source_y = row * FONT_SCALE_DEN as usize / FONT_SCALE_NUM as usize;
-                    let alpha = coverage(font, glyph, source_y * source_width + source_x);
+                    let alpha = scaled_coverage(font, glyph, column, row);
                     (alpha > 0).then(|| {
                         Pixel(
                             EgPoint::new(x + column as i32, y + row as i32),

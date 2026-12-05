@@ -85,10 +85,15 @@ impl Sh8601Panel {
     /// Set an exclusive-end pixel window, matching the display driver's Rect API.
     fn set_window(&mut self, x: u16, y: u16, width: u16, height: u16) {
         assert!(width != 0 && height != 0);
+        // The SH8601 GRAM has a 16-column hidden prefix on this Waveshare
+        // module. Apply the vendor driver's X offset here so *all* windows,
+        // including full-screen clears and solid fills, address the same glass.
         assert!(u32::from(x) + u32::from(width) <= 368);
         assert!(u32::from(y) + u32::from(height) <= 448);
+        let x = x.checked_add(16).expect("SH8601 X offset overflow");
         let x_end = x + width - 1;
         let y_end = y + height - 1;
+        assert!(u32::from(x_end) < 400, "SH8601 GRAM X address out of range");
         self.write_register(
             0x2A,
             &[(x >> 8) as u8, x as u8, (x_end >> 8) as u8, x_end as u8],

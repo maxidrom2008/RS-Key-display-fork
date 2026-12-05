@@ -109,6 +109,33 @@ fn coverage(font: Font, glyph: Glyph, index: usize) -> u8 {
     }
 }
 
+/// Bilinearly resample the 4-bit glyph mask when the AMOLED backend enlarges it.
+/// Nearest-neighbour sampling duplicated hard pixel edges and made the scaled
+/// text look visibly jagged; interpolation preserves the source antialiasing.
+fn scaled_coverage(font: Font, glyph: Glyph, x: usize, y: usize) -> u8 {
+    let denominator = 2 * FONT_SCALE_NUM;
+    let coordinate = |output: usize, source_extent: u8| -> (usize, usize, u32) {
+        let centered = ((2 * output as u32 + 1) * FONT_SCALE_DEN)
+            .saturating_sub(FONT_SCALE_NUM);
+        let maximum = u32::from(source_extent.saturating_sub(1)) * denominator;
+        let position = centered.min(maximum);
+        let first = (position / denominator) as usize;
+        let second = (first + 1).min(usize::from(source_extent.saturating_sub(1)));
+        (first, second, position % denominator)
+    };
+    let (x0, x1, fx) = coordinate(x, glyph.width);
+    let (y0, y1, fy) = coordinate(y, glyph.height);
+    let width = usize::from(glyph.width);
+    let a = u32::from(coverage(font, glyph, y0 * width + x0));
+    let b = u32::from(coverage(font, glyph, y0 * width + x1));
+    let c = u32::from(coverage(font, glyph, y1 * width + x0));
+    let d = u32::from(coverage(font, glyph, y1 * width + x1));
+    let scale = denominator;
+    let top = a * (scale - fx) + b * fx;
+    let bottom = c * (scale - fx) + d * fx;
+    ((top * (scale - fy) + bottom * fy + scale * scale / 2) / (scale * scale)) as u8
+}
+
 #[derive(Clone, Copy)]
 enum Alignment {
     Left,
@@ -159,14 +186,12 @@ impl TextRaster {
             if glyph_y < 0 || glyph_y >= scale_extent(u32::from(glyph.height)) as i32 {
                 continue;
             }
-            let source_y = (glyph_y as u32 * FONT_SCALE_DEN / FONT_SCALE_NUM) as usize;
-            let row = source_y * usize::from(glyph.width);
             for glyph_x in 0..scale_extent(u32::from(glyph.width)) as usize {
                 let screen_x = placed.x + glyph_x as i32;
                 if screen_x >= self.left && screen_x < self.left + self.width as i32 {
                     let x = (screen_x - self.left) as usize;
-                    let source_x = glyph_x * FONT_SCALE_DEN as usize / FONT_SCALE_NUM as usize;
-                    self.alpha[x] = self.alpha[x].max(coverage(self.font, glyph, row + source_x));
+                    let alpha = scaled_coverage(self.font, glyph, glyph_x, glyph_y as usize);
+                    self.alpha[x] = self.alpha[x].max(alpha);
                 }
             }
         }
