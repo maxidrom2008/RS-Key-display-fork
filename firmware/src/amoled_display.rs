@@ -48,10 +48,10 @@ const CST820_TOUCH_HEIGHT: u16 = 448;
 const PHYSICAL_WIDTH: u16 = 368;
 const LOGICAL_WIDTH: u16 = rsk_ui::PANEL_W;
 const LOGICAL_HEIGHT: u16 = rsk_ui::PANEL_H;
-const OUTPUT_ROW_BYTES: usize = 336 * 2;
+const OUTPUT_ROW_BYTES: usize = PHYSICAL_WIDTH as usize * 2;
 
-/// The shared UI remains 240x320; this backend scales it 7:5 into the centred
-/// 336x448 region of the 368x448 AMOLED panel.
+/// The shared UI remains 240x320; this backend scales it to fill the full
+/// 368x448 active AMOLED area (23:15 horizontally, 7:5 vertically).
 pub(crate) struct Panel {
     hardware: Sh8601Panel,
     damage_key: rsk_ui::scene::DamageKey,
@@ -88,7 +88,7 @@ impl Panel {
         for offset in 0..width {
             let logical_x = x + offset as u16;
             let pixel = &source[offset * 2..offset * 2 + 2];
-            for _ in scale_edge(logical_x)..scale_edge(logical_x + 1) {
+            for _ in scale_x_edge(logical_x)..scale_x_edge(logical_x + 1) {
                 output[used..used + 2].copy_from_slice(pixel);
                 used += 2;
             }
@@ -96,7 +96,7 @@ impl Panel {
 
         self.hardware
             .begin_stream_window(physical.x, physical.y, physical.w, physical.h);
-        for _ in 0..scale_edge(y + 1) - scale_edge(y) {
+        for _ in 0..scale_y_edge(y + 1) - scale_y_edge(y) {
             self.hardware.write_stream_pixels(&output[..used]);
         }
         self.hardware.finish_stream_window();
@@ -118,8 +118,8 @@ impl Panel {
             scene.raster_band(rect, y, 1, &mut source);
             let mut used = 0usize;
             for x in rect.x..rect.x + rect.w {
-                let first = scale_edge(x);
-                let last = scale_edge(x + 1);
+                let first = scale_x_edge(x);
+                let last = scale_x_edge(x + 1);
                 let source_offset = usize::from(x - rect.x) * 2;
                 for _ in first..last {
                     output[used..used + 2]
@@ -128,7 +128,7 @@ impl Panel {
                 }
             }
 
-            let row_repeats = scale_edge(y + 1) - scale_edge(y);
+            let row_repeats = scale_y_edge(y + 1) - scale_y_edge(y);
             for _ in 0..row_repeats {
                 self.hardware.write_stream_pixels(&output[..used]);
             }
@@ -138,7 +138,11 @@ impl Panel {
     }
 }
 
-fn scale_edge(value: u16) -> u16 {
+fn scale_x_edge(value: u16) -> u16 {
+    ((u32::from(value) * 23).div_ceil(15)) as u16
+}
+
+fn scale_y_edge(value: u16) -> u16 {
     ((u32::from(value) * 7).div_ceil(5)) as u16
 }
 
