@@ -115,8 +115,7 @@ fn coverage(font: Font, glyph: Glyph, index: usize) -> u8 {
 fn scaled_coverage(font: Font, glyph: Glyph, x: usize, y: usize) -> u8 {
     let denominator = 2 * FONT_SCALE_NUM;
     let coordinate = |output: usize, source_extent: u8| -> (usize, usize, u32) {
-        let centered = ((2 * output as u32 + 1) * FONT_SCALE_DEN)
-            .saturating_sub(FONT_SCALE_NUM);
+        let centered = ((2 * output as u32 + 1) * FONT_SCALE_DEN).saturating_sub(FONT_SCALE_NUM);
         let maximum = u32::from(source_extent.saturating_sub(1)) * denominator;
         let position = centered.min(maximum);
         let first = (position / denominator) as usize;
