@@ -749,7 +749,7 @@ async fn main(spawner: Spawner) {
     let mut builder = Builder::new(
         driver,
         config,
-        CONFIG_DESC.init([0; 512]),
+        CONFIG_DESC.init([0; 256]),
         BOS_DESC.init([0; 256]),
         MSOS_DESC.init([0; 64]),
         CONTROL_BUF.init([0; 64]),
