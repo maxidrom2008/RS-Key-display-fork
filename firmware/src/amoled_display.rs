@@ -635,6 +635,9 @@ pub fn build(
         power,
     } = panel;
     let mut hardware = Sh8601Panel::new(qspi, cs, reset, power);
+    // The panel starts at DCS brightness 0; enable it before the temporary
+    // diagnostic screen, which runs before the normal UI restores saved brightness.
+    hardware.set_brightness(255);
     let mut blank_row = [0u8; PHYSICAL_WIDTH as usize * 2];
     hardware.clear(0, &mut blank_row);
 
