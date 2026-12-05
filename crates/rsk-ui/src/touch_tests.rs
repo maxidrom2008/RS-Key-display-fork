@@ -147,8 +147,14 @@ fn ft3168_short_report_or_zero_panel_is_none() {
 
 #[test]
 fn amoled_transform_maps_the_full_panel_origin_and_last_pixel() {
-    assert_eq!(map_rp2350_amoled_to_ui(Point::new(0, 0)), Some(Point::new(0, 0)));
-    assert_eq!(map_rp2350_amoled_to_ui(Point::new(367, 447)), Some(Point::new(239, 319)));
+    assert_eq!(
+        map_rp2350_amoled_to_ui(Point::new(0, 0)),
+        Some(Point::new(0, 0))
+    );
+    assert_eq!(
+        map_rp2350_amoled_to_ui(Point::new(367, 447)),
+        Some(Point::new(239, 319))
+    );
 }
 
 #[test]
