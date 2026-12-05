@@ -150,14 +150,13 @@ pub fn map_rp2350_amoled_to_ui(point: Point) -> Option<Point> {
     Some(Point::new(logical_x, logical_y))
 }
 
-/// Map a logical 240x320 UI rectangle to the physical AMOLED rectangle used
-/// by the planned 336x448 centred rendering area. This is a renderer helper;
+/// Map a logical 240x320 UI rectangle to the 336x448 image area. The SH8601
+/// driver's hardware window layer applies the module's 16-pixel GRAM offset.
 /// touch calibration remains a separate hardware validation step.
 pub fn map_ui_rect_to_rp2350_amoled(rect: Rect) -> Option<Rect> {
-    const X_OFFSET: u32 = 16;
     const SCALE_NUMERATOR: u32 = 7;
     const SCALE_DENOMINATOR: u32 = 5;
-    const PHYSICAL_WIDTH: u32 = 368;
+    const PHYSICAL_WIDTH: u32 = 336;
     const PHYSICAL_HEIGHT: u32 = 448;
 
     if rect.w == 0 || rect.h == 0 {
@@ -181,8 +180,8 @@ pub fn map_ui_rect_to_rp2350_amoled(rect: Rect) -> Option<Rect> {
             .map(|v| v / SCALE_DENOMINATOR)
     };
 
-    let px0 = X_OFFSET.checked_add(scale_edge(x0)?)?;
-    let px1 = X_OFFSET.checked_add(scale_edge(x1)?)?;
+    let px0 = scale_edge(x0)?;
+    let px1 = scale_edge(x1)?;
     let py0 = scale_edge(y0)?;
     let py1 = scale_edge(y1)?;
     if px1 > PHYSICAL_WIDTH || py1 > PHYSICAL_HEIGHT || px0 >= px1 || py0 >= py1 {
