@@ -440,7 +440,7 @@ impl TouchPad for Touch {
                 {
                     return None;
                 }
-                publish_touch_report(self.controller, &report);
+                if report[0] & 0x0F != 0 { publish_touch_report(self.controller, &report); }
                 let point = rsk_ui::touch::parse_ft3168(&report, 368, 448)?;
                 rsk_ui::touch::map_rp2350_amoled_to_ui(point)
             }
@@ -453,7 +453,7 @@ impl TouchPad for Touch {
                 {
                     return None;
                 }
-                publish_touch_report(self.controller, &report);
+                if report[1] & 0x0F != 0 { publish_touch_report(self.controller, &report); }
                 let point =
                     rsk_ui::touch::parse_cst820(&report, CST820_TOUCH_WIDTH, CST820_TOUCH_HEIGHT)?;
                 rsk_ui::touch::map_cst820_to_ui(point)
