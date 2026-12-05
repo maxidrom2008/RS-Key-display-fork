@@ -96,7 +96,7 @@ impl Panel {
 
         self.hardware
             .begin_stream_window(physical.x, physical.y, physical.w, physical.h);
-        for _ in 0..scale_edge(y + 1) - scale_edge(y) {
+        for _ in 0..scale_y_edge(y + 1) - scale_y_edge(y) {
             self.hardware.write_stream_pixels(&output[..used]);
         }
         self.hardware.finish_stream_window();
