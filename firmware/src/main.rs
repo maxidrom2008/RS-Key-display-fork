@@ -38,6 +38,8 @@ use embassy_rp::pio_programs::ws2812::{PioWs2812, PioWs2812Program};
 use embassy_rp::trng::{Config as TrngConfig, InterruptHandler as TrngIrq, Trng};
 use embassy_rp::usb::{Driver as UsbDriver, InterruptHandler as UsbIrq};
 use embassy_time::Timer;
+#[cfg(feature = "amoled-display")]
+use embassy_usb::class::cdc_acm::device::{CdcAcmClass, Config as CdcAcmConfig, State as CdcState};
 use embassy_usb::class::hid::{
     Config as HidConfig, HidBootProtocol, HidReaderWriter, HidSubclass, HidWriter,
     State as HidState,
@@ -423,6 +425,8 @@ static MSOS_DESC: StaticCell<[u8; 64]> = StaticCell::new();
 static CONTROL_BUF: StaticCell<[u8; 64]> = StaticCell::new();
 static HID_STATE: StaticCell<HidState> = StaticCell::new();
 static KBD_STATE: StaticCell<HidState> = StaticCell::new();
+#[cfg(feature = "amoled-display")]
+static CDC_STATE: StaticCell<CdcState> = StaticCell::new();
 // The OTP frame protocol is served on the keyboard interface only. macOS gates a
 // Generic Desktop/Keyboard HID nub behind Input Monitoring while the 0xF1D0 FIDO nub
 // opens unprompted, so answering OTP on the FIDO interface would hand slot programming
@@ -507,6 +511,30 @@ async fn ctap_task(mut ctap: CtapHid<'static, Drv, ClientCtap>) {
 #[embassy_executor::task]
 async fn ccid_task(mut ccid: Ccid<'static, Drv, ClientCcid>) {
     ccid.run().await;
+}
+
+#[cfg(feature = "amoled-display")]
+#[embassy_executor::task]
+async fn touch_log_task(mut class: CdcAcmClass<'static, Drv>) {
+    loop {
+        class.wait_connection().await;
+        let mut last = 0u32;
+        loop {
+            let (seq, controller, report, len) = amoled_display::touch_debug_snapshot();
+            if seq != last && seq != 0 {
+                last = seq;
+                let mut line = alloc::format!("{} seq={} raw=", controller, seq);
+                for (i, byte) in report[..len as usize].iter().enumerate() {
+                    if i != 0 { line.push(' '); }
+                    use core::fmt::Write;
+                    let _ = write!(line, "{:02X}", byte);
+                }
+                line.push_str("\r\n");
+                if class.write_packet(line.as_bytes()).await.is_err() { break; }
+            }
+            Timer::after_millis(10).await;
+        }
+    }
 }
 
 // The worker is spawned, not awaited at the tail of `main`, so `main` returns and
@@ -816,6 +844,9 @@ async fn main(spawner: Spawner) {
     let ccid = (usb_itf & rsk_phy::USB_ITF_CCID != 0)
         .then(|| Ccid::new(&mut builder, ClientCcid, card_atr, ccid_pin_support));
 
+    #[cfg(feature = "amoled-display")]
+    let touch_log = CdcAcmClass::new(&mut builder, CDC_STATE.init(CdcState::new()), CdcAcmConfig::new());
+
     // Go green (idle) the moment the host configures us, not on the first applet
     // command — a healthy, enumerated key with no PC/SC client talking to it would
     // otherwise sit on the red boot status. (See `led::StatusHandler`.)
@@ -847,6 +878,8 @@ async fn main(spawner: Spawner) {
     if let Some(ccid) = ccid {
         hp.spawn(ccid_task(ccid).unwrap());
     }
+    #[cfg(feature = "amoled-display")]
+    hp.spawn(touch_log_task(touch_log).unwrap());
     if let Some(kbd) = kbd {
         hp.spawn(otp_kbd::kbd_task(kbd).unwrap());
     }
