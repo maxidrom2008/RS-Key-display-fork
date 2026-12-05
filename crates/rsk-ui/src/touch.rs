@@ -92,12 +92,36 @@ pub fn parse_ft3168(report: &[u8], panel_width: u16, panel_height: u16) -> Optio
     Some(Point::new(x, y))
 }
 
-/// Map raw panel coordinates to the shared UI coordinate space.
+/// Map CST820's native 360x440 coordinates to the shared 240x320 UI.
 ///
-/// The touch controller and display use the full 368x448 panel coordinate
-/// space. The display's GRAM address offset is deliberately not applied here.
+/// On this board the active sensor rectangle is x=2..359, y=1..439.
+/// Calibrate that measured rectangle to the full glass, then apply exactly
+/// the inverse of the renderer's 368x448 -> 240x320 transform. The SH8601
+/// GRAM +16 column offset is hardware addressing only and never belongs here.
 pub fn map_cst820_to_ui(point: Point) -> Option<Point> {
-    map_rp2350_amoled_to_ui(point)
+    const TOUCH_MIN_X: u32 = 2;
+    const TOUCH_MAX_X: u32 = 359;
+    const TOUCH_MIN_Y: u32 = 1;
+    const TOUCH_MAX_Y: u32 = 439;
+    const PANEL_MAX_X: u32 = 367;
+    const PANEL_MAX_Y: u32 = 447;
+
+    let raw_x = u32::from(point.x);
+    let raw_y = u32::from(point.y);
+    if !(TOUCH_MIN_X..=TOUCH_MAX_X).contains(&raw_x)
+        || !(TOUCH_MIN_Y..=TOUCH_MAX_Y).contains(&raw_y)
+    {
+        return None;
+    }
+
+    let physical_x = ((raw_x - TOUCH_MIN_X) * PANEL_MAX_X
+        + (TOUCH_MAX_X - TOUCH_MIN_X) / 2)
+        / (TOUCH_MAX_X - TOUCH_MIN_X);
+    let physical_y = ((raw_y - TOUCH_MIN_Y) * PANEL_MAX_Y
+        + (TOUCH_MAX_Y - TOUCH_MIN_Y) / 2)
+        / (TOUCH_MAX_Y - TOUCH_MIN_Y);
+
+    map_rp2350_amoled_to_ui(Point::new(physical_x as u16, physical_y as u16))
 }
 
 /// Convert a physical pixel on the full 368x448 AMOLED glass into the shared
