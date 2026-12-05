@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Focused build for the corrected RP2350-Touch-AMOLED-1.8 preview.
 
-name: amoled-preview-fixed
+name: amoled-touch-diagnostics
 
 on:
   push:
-    branches: [build/amoled-preview-fixed-20261205]
+    branches: [build/amoled-preview-fixed-20261205, diagnostic/cst820-raw-touch]
 
 permissions:
   contents: read
@@ -51,7 +51,7 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: firmware-amoled-${{ github.sha }}
+          name: firmware-amoled-touch-diagnostics-${{ github.sha }}
           path: firmware-amoled.uf2
           if-no-files-found: error
           retention-days: 30
