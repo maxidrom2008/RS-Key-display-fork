@@ -70,7 +70,7 @@ fn cst820_reconstructs_coordinates() {
     // x=0x123, y=0x1B7 (439); upper nibbles carry controller metadata.
     let report = [0x00, 0x01, 0xA1, 0x23, 0xB1, 0xB7];
     assert_eq!(
-        parse_cst820(&report, 368, 448),
+        parse_cst820(&report, 360, 440),
         Some(Point::new(0x123, 0x1B7))
     );
 }
@@ -89,8 +89,8 @@ fn cst820_no_points_is_none() {
 
 #[test]
 fn cst820_rejects_out_of_range_coordinates() {
-    assert_eq!(parse_cst820(&[0, 1, 1, 0x68, 0, 10], 368, 448), None);
-    assert_eq!(parse_cst820(&[0, 1, 0, 10, 1, 0xB8], 368, 448), None);
+    assert_eq!(parse_cst820(&[0, 1, 1, 0x68, 0, 10], 360, 440), None);
+    assert_eq!(parse_cst820(&[0, 1, 0, 10, 1, 0xB8], 360, 440), None);
 }
 
 #[test]
@@ -101,9 +101,11 @@ fn cst820_rejects_short_reports_and_zero_dimensions() {
 }
 
 #[test]
-fn cst820_raw_panel_coordinates_map_across_full_ui_area() {
-    assert_eq!(map_cst820_to_ui(Point::new(0, 0)), Some(Point::new(0, 0)));
-    assert_eq!(map_cst820_to_ui(Point::new(367, 447)), Some(Point::new(239, 319)));
+fn cst820_native_coordinates_calibrate_to_full_ui_area() {
+    assert_eq!(map_cst820_to_ui(Point::new(2, 1)), Some(Point::new(0, 0)));
+    assert_eq!(map_cst820_to_ui(Point::new(359, 439)), Some(Point::new(239, 319)));
+    assert_eq!(map_cst820_to_ui(Point::new(0, 0)), None);
+    assert_eq!(map_cst820_to_ui(Point::new(360, 200)), None);
     assert_eq!(map_cst820_to_ui(Point::new(368, 200)), None);
     assert_eq!(map_cst820_to_ui(Point::new(100, 448)), None);
 }
