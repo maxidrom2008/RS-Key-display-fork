@@ -170,6 +170,7 @@ fn sparse_left(target: &mut Rec, text: &str, at: EgPoint, role: Role, color: Rgb
     let font = font(role);
     let baseline =
         at.y + (scale_metric(i32::from(font.ascent)) - scale_metric(i32::from(font.descent))) / 2;
+    let mut alpha = std::vec![0u8; 320 * 80];
     let mut pen_x = 0i32;
     for char in text.chars() {
         let glyph = font.glyphs[glyph_index(char)];
@@ -177,21 +178,28 @@ fn sparse_left(target: &mut Rec, text: &str, at: EgPoint, role: Role, color: Rgb
         let y = baseline + scale_metric(i32::from(glyph.top));
         let width = scale_extent(u32::from(glyph.width)) as usize;
         let height = scale_extent(u32::from(glyph.height)) as usize;
-        target
-            .draw_iter((0..height).flat_map(|row| {
-                (0..width).filter_map(move |column| {
-                    let alpha = scaled_coverage(font, glyph, column, row);
-                    (alpha > 0).then(|| {
-                        Pixel(
-                            EgPoint::new(x + column as i32, y + row as i32),
-                            blend_coverage(color, bg, alpha),
-                        )
-                    })
-                })
-            }))
-            .unwrap();
+        for row in 0..height {
+            for column in 0..width {
+                let px = x + column as i32;
+                let py = y + row as i32;
+                if (0..320).contains(&px) && (0..80).contains(&py) {
+                    let index = py as usize * 320 + px as usize;
+                    alpha[index] = alpha[index].max(scaled_coverage(font, glyph, column, row));
+                }
+            }
+        }
         pen_x += i32::from(glyph.advance);
     }
+    target
+        .draw_iter(alpha.into_iter().enumerate().filter_map(|(index, coverage)| {
+            (coverage > 0).then(|| {
+                Pixel(
+                    EgPoint::new((index % 320) as i32, (index / 320) as i32),
+                    blend_coverage(color, bg, coverage),
+                )
+            })
+        }))
+        .unwrap();
 }
 
 #[test]
