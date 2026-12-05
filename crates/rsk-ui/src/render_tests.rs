@@ -1467,8 +1467,8 @@ fn security_page_paints_visible_rows_and_scrolls_to_factory_reset() {
             );
         }
 
-        // The second scroll position replaces the first row with Factory reset.
-        v.scroll_offset = 1;
+        // At the maximum scroll offset, the final visible row is Factory reset.
+        v.scroll_offset = (crate::SECURITY_ROWS - crate::SECURITY_VISIBLE_ROWS) as u8;
         let mut scrolled = Rec::new();
         render(&mut scrolled, &Screen::Settings(v)).unwrap();
         assert!(
