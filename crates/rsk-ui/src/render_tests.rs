@@ -1289,7 +1289,7 @@ fn pin_long_entry_marks_overflow() {
     render_pin_dots(&mut long, 63, 0, None).unwrap();
     assert!(!long.oob, "a long PIN must not draw outside the panel");
     assert!(
-        has_color(&long, band, theme::CAPTION),
+        has_aa_color(&long, band, theme::CAPTION, BG),
         "overflow marker missing for a long PIN"
     );
 }
