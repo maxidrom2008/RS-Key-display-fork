@@ -59,7 +59,7 @@ mod amoled_panel;
 #[allow(dead_code)]
 mod amoled_qspi;
 mod core1;
-#[cfg(feature = "display")]
+#[cfg(all(feature = "display", not(feature = "amoled-display")))]
 mod display;
 mod flash_storage;
 mod handler;
@@ -88,8 +88,6 @@ compile_error!(
 compile_error!(
     "the `amoled-display` build requires LED_KIND=none (GPIO 9-17 are used by the panel and touch controller)"
 );
-#[cfg(all(feature = "display", feature = "amoled-display"))]
-compile_error!("choose exactly one display backend: `display` or `amoled-display`");
 
 use flash_storage::FLASH_SIZE;
 use handler::{FidoRng, Store};
@@ -218,63 +216,63 @@ const _: () = assert!(
 // (default 25 = the BAT_PWR / KEY_BAT button on the Waveshare RP2350-Touch-LCD-2.8),
 // whether it is enabled (`WAKE_PIN=none` disables it for touch-only wake) and its
 // polarity. `main` claims the pin and hands an `Input` to `display::Ui::build`.
-#[cfg(feature = "display")]
+#[cfg(all(feature = "display", not(feature = "amoled-display")))]
 const BUILD_WAKE_ENABLED: bool = env_u16(env!("PK_WAKE_ENABLED")) != 0;
-#[cfg(feature = "display")]
+#[cfg(all(feature = "display", not(feature = "amoled-display")))]
 const BUILD_WAKE_PIN: u8 = env_u16(env!("PK_WAKE_PIN")) as u8;
-#[cfg(feature = "display")]
+#[cfg(all(feature = "display", not(feature = "amoled-display")))]
 const BUILD_WAKE_ACTIVE_HIGH: bool = env_u16(env!("PK_WAKE_ACTIVE_HIGH")) != 0;
 
 // The wake button must not collide with the LCD/touch GPIOs (10..=18) the display build
 // already drives — catch a bad `WAKE_PIN` at compile time rather than double-claim a pad.
-#[cfg(feature = "display")]
+#[cfg(all(feature = "display", not(feature = "amoled-display")))]
 const _: () = assert!(
     !BUILD_WAKE_ENABLED || BUILD_WAKE_PIN < 10 || BUILD_WAKE_PIN > 18,
     "WAKE_PIN collides with an LCD/touch GPIO (10..=18) owned by the display build"
 );
 // Display GPIOs — defaults for the Waveshare RP2350-Touch-LCD-2.8.
 // Override via BOARD=<name> or individual PK_DISPLAY_* env vars.
-#[cfg(feature = "display")]
+#[cfg(all(feature = "display", not(feature = "amoled-display")))]
 const BUILD_DISPLAY_SPI_FREQ_HZ: u32 = env_u32(env!("PK_DISPLAY_SPI_FREQ_HZ"));
 /// The display build's system clock. The panel's PIO program spends two instructions
 /// per serial bit, so `clk_sys` has to be exactly twice `display.spi_freq_hz` for the
 /// divider to be 1 — which is what puts this above the RP2350's rated 150 MHz. The
 /// trade is written down in docs/limitations.md; the const assert below is what stops
 /// a board file from moving one half of it without the other.
-#[cfg(feature = "display")]
+#[cfg(all(feature = "display", not(feature = "amoled-display")))]
 const BUILD_DISPLAY_SYS_CLOCK_HZ: u32 = 160_000_000;
 
-#[cfg(feature = "display")]
+#[cfg(all(feature = "display", not(feature = "amoled-display")))]
 const _: () = assert!(
     BUILD_DISPLAY_SYS_CLOCK_HZ == BUILD_DISPLAY_SPI_FREQ_HZ * 2,
     "display.spi_freq_hz must be exactly half the system clock: the PIO emits one bit \
      per two cycles, and any other ratio needs a divider the transport does not set"
 );
-#[cfg(feature = "display")]
+#[cfg(all(feature = "display", not(feature = "amoled-display")))]
 const BUILD_DISPLAY_CS: u8 = env_u16(env!("PK_DISPLAY_CS")) as u8;
-#[cfg(feature = "display")]
+#[cfg(all(feature = "display", not(feature = "amoled-display")))]
 const BUILD_DISPLAY_DC: u8 = env_u16(env!("PK_DISPLAY_DC")) as u8;
-#[cfg(feature = "display")]
+#[cfg(all(feature = "display", not(feature = "amoled-display")))]
 const BUILD_DISPLAY_RST: u8 = env_u16(env!("PK_DISPLAY_RST")) as u8;
-#[cfg(feature = "display")]
+#[cfg(all(feature = "display", not(feature = "amoled-display")))]
 const BUILD_DISPLAY_BL_PIN: u8 = env_u16(env!("PK_DISPLAY_BL_PIN")) as u8;
-#[cfg(feature = "display")]
+#[cfg(all(feature = "display", not(feature = "amoled-display")))]
 const BUILD_DISPLAY_BL_PWM_SLICE: u8 = env_u16(env!("PK_DISPLAY_BL_PWM_SLICE")) as u8;
-#[cfg(feature = "display")]
+#[cfg(all(feature = "display", not(feature = "amoled-display")))]
 const BUILD_DISPLAY_BL_PWM_CHANNEL: u8 = env_u16(env!("PK_DISPLAY_BL_PWM_CHANNEL")) as u8;
-#[cfg(feature = "display")]
+#[cfg(all(feature = "display", not(feature = "amoled-display")))]
 const BUILD_DISPLAY_TP_RST: u8 = env_u16(env!("PK_DISPLAY_TP_RST")) as u8;
-#[cfg(feature = "display")]
+#[cfg(all(feature = "display", not(feature = "amoled-display")))]
 const BUILD_DISPLAY_I2C_FREQ_HZ: u32 = env_u32(env!("PK_DISPLAY_I2C_FREQ_HZ"));
-#[cfg(feature = "display")]
+#[cfg(all(feature = "display", not(feature = "amoled-display")))]
 pub(crate) const BUILD_DISPLAY_INVERT_COLORS: bool = env_u16(env!("PK_DISPLAY_INVERT_COLORS")) != 0;
-#[cfg(feature = "display")]
+#[cfg(all(feature = "display", not(feature = "amoled-display")))]
 pub(crate) const BUILD_DISPLAY_COLOR_ORDER: u8 = env_u16(env!("PK_DISPLAY_COLOR_ORDER")) as u8;
 
 // Display control GPIOs are board-configurable and claimed via AnyPin::steal
 // (CS/DC/RST/TP_RST) or Pwm::new_output_* (BL); PIO owns 10/11 and I2C1 owns 6/7.
 // Reject a pad owned by two drivers at compile time (no runtime guard).
-#[cfg(feature = "display")]
+#[cfg(all(feature = "display", not(feature = "amoled-display")))]
 const _: () = {
     const DISPLAY_CTLS: &[u8] = &[
         BUILD_DISPLAY_CS,
@@ -353,7 +351,7 @@ const _: () = {
 // Backlight PWM: the only valid (pin, slice, channel) combos on the RP2350.
 // Build.rs bakes the values; catch an unsupported combo at compile time so the
 // runtime `_ => unreachable!(...)` arm below is reachable only on a typo'd build.
-#[cfg(feature = "display")]
+#[cfg(all(feature = "display", not(feature = "amoled-display")))]
 const _: () = assert!(
     matches!(
         (
@@ -467,7 +465,7 @@ static PHY_MANUFACTURER: StaticCell<[u8; 64]> = StaticCell::new();
 /// the `TouchPresence` backend (the confirm prompt). Both run on the THREAD executor;
 /// `TouchPresence::request` is synchronous, so they never race. Same RefCell
 /// invariant as FS/RNG above — borrows never span `.await`.
-#[cfg(feature = "display")]
+#[cfg(all(feature = "display", not(feature = "amoled-display")))]
 static UI: StaticCell<RefCell<display::Ui>> = StaticCell::new();
 #[cfg(feature = "amoled-display")]
 static AMOLED_UI: StaticCell<RefCell<amoled_display::Ui>> = StaticCell::new();
@@ -543,7 +541,7 @@ async fn main(spawner: Spawner) {
     arm_stack_limit();
 
     let mut config = embassy_rp::config::Config::default();
-    #[cfg(feature = "display")]
+    #[cfg(all(feature = "display", not(feature = "amoled-display")))]
     {
         config.clocks = embassy_rp::clocks::ClockConfig::system_freq(BUILD_DISPLAY_SYS_CLOCK_HZ)
             .expect("the display system clock must have valid PLL parameters");
@@ -1059,7 +1057,7 @@ async fn main(spawner: Spawner) {
     // mirrors the device status; the `TouchPresence` backend (the `presence::Presence`
     // below) paints the confirm prompt. Both share the panel via the `UI` cell on the
     // thread executor.
-    #[cfg(feature = "display")]
+    #[cfg(all(feature = "display", not(feature = "amoled-display")))]
     let display_ui = {
         use embassy_rp::gpio::{Level, Output};
         use embassy_rp::i2c::{Config as I2cConfig, I2c};
@@ -1241,7 +1239,7 @@ async fn main(spawner: Spawner) {
         };
         PRESENCE.init(RefCell::new(presence))
     };
-    #[cfg(feature = "display")]
+    #[cfg(all(feature = "display", not(feature = "amoled-display")))]
     let presence_ref = PRESENCE.init(RefCell::new(display::TouchPresence::new(display_ui)));
     #[cfg(feature = "amoled-display")]
     let presence_ref = PRESENCE.init(RefCell::new(amoled_display::TouchPresence::new(amoled_ui)));
