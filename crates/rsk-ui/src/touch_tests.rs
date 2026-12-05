@@ -175,7 +175,7 @@ fn amoled_transform_rejects_side_margins_and_outside_panel() {
 fn amoled_rect_transform_covers_full_panel_content() {
     assert_eq!(
         map_ui_rect_to_rp2350_amoled(Rect::new(0, 0, PANEL_W, PANEL_H)),
-        Some(Rect::new(16, 0, 336, 448))
+        Some(Rect::new(0, 0, 336, 448))
     );
 }
 
@@ -185,11 +185,11 @@ fn amoled_rect_transform_matches_touch_pixel_mapping() {
     // nearest-neighbour map; the final logical pixel occupies one physical pixel.
     assert_eq!(
         map_ui_rect_to_rp2350_amoled(Rect::new(0, 0, 1, 1)),
-        Some(Rect::new(16, 0, 2, 2))
+        Some(Rect::new(0, 0, 2, 2))
     );
     assert_eq!(
         map_ui_rect_to_rp2350_amoled(Rect::new(239, 319, 1, 1)),
-        Some(Rect::new(351, 447, 1, 1))
+        Some(Rect::new(335, 447, 1, 1))
     );
 }
 
@@ -210,7 +210,7 @@ fn amoled_pixel_rects_cover_every_inverse_mapped_touch_sample() {
                 Some(point) => {
                     let rect = map_ui_rect_to_rp2350_amoled(Rect::new(point.x, point.y, 1, 1))
                         .expect("mapped logical pixel must have a physical rectangle");
-                    assert!(x >= rect.x && x < rect.x + rect.w);
+                    assert!(x >= rect.x + 16 && x < rect.x + 16 + rect.w);
                     assert!(y >= rect.y && y < rect.y + rect.h);
                 }
                 None => assert!(!(16..352).contains(&x), "unexpected unmapped content pixel"),
