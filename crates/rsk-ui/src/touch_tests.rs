@@ -101,17 +101,11 @@ fn cst820_rejects_short_reports_and_zero_dimensions() {
 }
 
 #[test]
-fn cst820_raw_panel_coordinates_map_directly_to_ui_content_area() {
-    // Match Waveshare's demo: raw CST820 coordinates are AMOLED pixel coordinates.
-    assert_eq!(map_cst820_to_ui(Point::new(15, 100)), None);
-    assert_eq!(map_cst820_to_ui(Point::new(352, 100)), None);
-    assert_eq!(map_cst820_to_ui(Point::new(16, 0)), Some(Point::new(0, 0)));
-    assert_eq!(
-        map_cst820_to_ui(Point::new(351, 447)),
-        Some(Point::new(239, 319))
-    );
-    assert_eq!(map_cst820_to_ui(Point::new(100, 448)), None);
+fn cst820_raw_panel_coordinates_map_across_full_ui_area() {
+    assert_eq!(map_cst820_to_ui(Point::new(0, 0)), Some(Point::new(0, 0)));
+    assert_eq!(map_cst820_to_ui(Point::new(367, 447)), Some(Point::new(239, 319)));
     assert_eq!(map_cst820_to_ui(Point::new(368, 200)), None);
+    assert_eq!(map_cst820_to_ui(Point::new(100, 448)), None);
 }
 
 #[test]
@@ -147,21 +141,14 @@ fn ft3168_short_report_or_zero_panel_is_none() {
 }
 
 #[test]
-fn amoled_transform_maps_the_content_origin_and_last_pixel() {
-    assert_eq!(
-        map_rp2350_amoled_to_ui(Point::new(16, 0)),
-        Some(Point::new(0, 0))
-    );
-    assert_eq!(
-        map_rp2350_amoled_to_ui(Point::new(351, 447)),
-        Some(Point::new(239, 319))
-    );
+fn amoled_transform_maps_the_full_panel_origin_and_last_pixel() {
+    assert_eq!(map_rp2350_amoled_to_ui(Point::new(0, 0)), Some(Point::new(0, 0)));
+    assert_eq!(map_rp2350_amoled_to_ui(Point::new(367, 447)), Some(Point::new(239, 319)));
 }
 
 #[test]
-fn amoled_transform_rejects_side_margins_and_outside_panel() {
-    assert_eq!(map_rp2350_amoled_to_ui(Point::new(15, 100)), None);
-    assert_eq!(map_rp2350_amoled_to_ui(Point::new(352, 100)), None);
+fn amoled_transform_rejects_coordinates_outside_panel() {
+    assert_eq!(map_rp2350_amoled_to_ui(Point::new(368, 100)), None);
     assert_eq!(map_rp2350_amoled_to_ui(Point::new(100, 448)), None);
 }
 
@@ -169,7 +156,7 @@ fn amoled_transform_rejects_side_margins_and_outside_panel() {
 fn amoled_rect_transform_covers_full_panel_content() {
     assert_eq!(
         map_ui_rect_to_rp2350_amoled(Rect::new(0, 0, PANEL_W, PANEL_H)),
-        Some(Rect::new(0, 0, 336, 448))
+        Some(Rect::new(0, 0, 368, 448))
     );
 }
 
@@ -183,7 +170,7 @@ fn amoled_rect_transform_matches_touch_pixel_mapping() {
     );
     assert_eq!(
         map_ui_rect_to_rp2350_amoled(Rect::new(239, 319, 1, 1)),
-        Some(Rect::new(335, 447, 1, 1))
+        Some(Rect::new(367, 447, 1, 1))
     );
 }
 
@@ -204,10 +191,10 @@ fn amoled_pixel_rects_cover_every_inverse_mapped_touch_sample() {
                 Some(point) => {
                     let rect = map_ui_rect_to_rp2350_amoled(Rect::new(point.x, point.y, 1, 1))
                         .expect("mapped logical pixel must have a physical rectangle");
-                    assert!(x >= rect.x + 16 && x < rect.x + 16 + rect.w);
+                    assert!(x >= rect.x && x < rect.x + rect.w);
                     assert!(y >= rect.y && y < rect.y + rect.h);
                 }
-                None => assert!(!(16..352).contains(&x), "unexpected unmapped content pixel"),
+                None => assert!(x >= 368, "unexpected unmapped panel pixel"),
             }
         }
     }
