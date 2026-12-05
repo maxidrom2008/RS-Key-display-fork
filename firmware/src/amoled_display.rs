@@ -518,12 +518,12 @@ fn show_raw_touch_diagnostic(panel: &mut Panel, touch: &mut Touch) {
                     };
                     let x = ((u32::from(point.x).min(max_x) * 239) / max_x) as i32;
                     let y = ((u32::from(point.y).min(max_y) * 319) / max_y) as i32;
-                    let _ = panel.draw_iter((-7..=7).map(|dx| {
-                        Pixel(EgPoint::new(x + dx, y), Rgb565::GREEN)
-                    }));
-                    let _ = panel.draw_iter((-7..=7).map(|dy| {
-                        Pixel(EgPoint::new(x, y + dy), Rgb565::GREEN)
-                    }));
+                    let _ = panel.draw_iter(
+                        (-7..=7).map(|dx| Pixel(EgPoint::new(x + dx, y), Rgb565::GREEN)),
+                    );
+                    let _ = panel.draw_iter(
+                        (-7..=7).map(|dy| Pixel(EgPoint::new(x, y + dy), Rgb565::GREEN)),
+                    );
                 } else {
                     draw_diagnostic_text(panel, "NO ACTIVE CONTACT", 8, 286, white);
                 }
