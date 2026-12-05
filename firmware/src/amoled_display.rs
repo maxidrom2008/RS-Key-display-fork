@@ -52,39 +52,6 @@ const LOGICAL_HEIGHT: u16 = rsk_ui::PANEL_H;
 
 const OUTPUT_ROW_BYTES: usize = PHYSICAL_WIDTH as usize * 2;
 
-// Latest unmodified I2C report, published for the diagnostic USB CDC task.
-static TOUCH_DEBUG_SEQ: AtomicU32 = AtomicU32::new(0);
-static TOUCH_DEBUG_WORD0: AtomicU32 = AtomicU32::new(0);
-static TOUCH_DEBUG_WORD1: AtomicU32 = AtomicU32::new(0);
-static TOUCH_DEBUG_META: AtomicU32 = AtomicU32::new(0);
-
-fn publish_touch_report(controller: TouchController, report: &[u8]) {
-    let mut a = [0u8; 4];
-    let mut b = [0u8; 4];
-    let n = report.len().min(8);
-    a[..n.min(4)].copy_from_slice(&report[..n.min(4)]);
-    if n > 4 { b[..n - 4].copy_from_slice(&report[4..n]); }
-    TOUCH_DEBUG_WORD0.store(u32::from_le_bytes(a), Ordering::Relaxed);
-    TOUCH_DEBUG_WORD1.store(u32::from_le_bytes(b), Ordering::Relaxed);
-    let kind = match controller { TouchController::Ft3168 => 1, TouchController::Cst820 => 2 };
-    TOUCH_DEBUG_META.store((kind << 8) | n as u32, Ordering::Relaxed);
-    TOUCH_DEBUG_SEQ.fetch_add(1, Ordering::Release);
-}
-
-/// Returns (sequence, controller label, raw report, length).
-pub(crate) fn touch_debug_snapshot() -> (u32, &'static str, [u8; 8], u8) {
-    let seq = TOUCH_DEBUG_SEQ.load(Ordering::Acquire);
-    let meta = TOUCH_DEBUG_META.load(Ordering::Relaxed);
-    let a = TOUCH_DEBUG_WORD0.load(Ordering::Relaxed).to_le_bytes();
-    let b = TOUCH_DEBUG_WORD1.load(Ordering::Relaxed).to_le_bytes();
-    let mut report = [0u8; 8];
-    report[..4].copy_from_slice(&a);
-    report[4..].copy_from_slice(&b);
-    let controller = match meta >> 8 { 1 => "FT3168", 2 => "CST820", _ => "UNKNOWN" };
-    (seq, controller, report, (meta & 0xFF) as u8)
-}
-
-
 /// The shared UI remains 240x320; this backend scales it to fill the full
 /// 368x448 active AMOLED area (23:15 horizontally, 7:5 vertically).
 pub(crate) struct Panel {
@@ -440,7 +407,6 @@ impl TouchPad for Touch {
                 {
                     return None;
                 }
-                if report[0] & 0x0F != 0 { publish_touch_report(self.controller, &report); }
                 let point = rsk_ui::touch::parse_ft3168(&report, 368, 448)?;
                 rsk_ui::touch::map_rp2350_amoled_to_ui(point)
             }
@@ -453,7 +419,6 @@ impl TouchPad for Touch {
                 {
                     return None;
                 }
-                if report[1] & 0x0F != 0 { publish_touch_report(self.controller, &report); }
                 let point =
                     rsk_ui::touch::parse_cst820(&report, CST820_TOUCH_WIDTH, CST820_TOUCH_HEIGHT)?;
                 rsk_ui::touch::map_cst820_to_ui(point)
