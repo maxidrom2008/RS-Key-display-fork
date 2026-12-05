@@ -20,7 +20,7 @@ use embedded_graphics::{
     geometry::{OriginDimensions, Point as EgPoint, Size},
     mono_font::{MonoTextStyle, ascii::FONT_6X10},
     pixelcolor::{IntoStorage, Rgb565},
-    prelude::Drawable,
+    prelude::{Drawable, RgbColor},
     primitives::Rectangle,
     text::Text,
 };
