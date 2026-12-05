@@ -9,7 +9,6 @@
 use alloc::boxed::Box;
 use core::cell::RefCell;
 use core::convert::Infallible;
-use core::sync::atomic::{AtomicU32, Ordering};
 
 use embassy_rp::gpio::Output;
 use embassy_rp::i2c::{Blocking as I2cBlocking, I2c};
@@ -523,7 +522,9 @@ pub fn build(
         reset,
         power,
     } = panel;
-    let hardware = Sh8601Panel::new(qspi, cs, reset, power);
+    let mut hardware = Sh8601Panel::new(qspi, cs, reset, power);
+    let mut blank_row = [0u8; PHYSICAL_WIDTH as usize * 2];
+    hardware.clear(0, &mut blank_row);
 
     let mut damage_key_bytes = [0u8; 16];
     rsk_sdk::Rng::fill(&mut *rng.borrow_mut(), &mut damage_key_bytes);
