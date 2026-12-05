@@ -12,9 +12,7 @@ publish = false
 embassy-executor = { workspace = true, features = ["platform-cortex-m", "executor-thread", "executor-interrupt"] }
 embassy-rp = { workspace = true, features = ["rp235xa", "time-driver", "critical-section-impl"] }
 embassy-time = { workspace = true }
-# Explicitly enable the USB device role: other workspace consumers may unify
-# embassy-usb with default-features disabled, while the firmware needs CDC ACM.
-embassy-usb = { workspace = true, features = ["device"] }
+embassy-usb = { workspace = true }
 embassy-futures = { workspace = true }
 # Cross-executor handshake (Mutex/Signal) between the transports and the worker.
 embassy-sync = { workspace = true }
