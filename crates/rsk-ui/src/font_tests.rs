@@ -199,14 +199,19 @@ fn sparse_left(target: &mut Rec, text: &str, at: EgPoint, role: Role, color: Rgb
         pen_x += i32::from(glyph.advance);
     }
     target
-        .draw_iter(alpha.into_iter().enumerate().filter_map(|(index, coverage)| {
-            (coverage > 0).then(|| {
-                Pixel(
-                    EgPoint::new((index % 320) as i32, (index / 320) as i32),
-                    blend_coverage(color, bg, coverage),
-                )
-            })
-        }))
+        .draw_iter(
+            alpha
+                .into_iter()
+                .enumerate()
+                .filter_map(|(index, coverage)| {
+                    (coverage > 0).then(|| {
+                        Pixel(
+                            EgPoint::new((index % 320) as i32, (index / 320) as i32),
+                            blend_coverage(color, bg, coverage),
+                        )
+                    })
+                }),
+        )
         .unwrap();
 }
 
