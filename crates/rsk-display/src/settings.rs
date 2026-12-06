@@ -128,10 +128,11 @@ where
         dirty: &mut bool,
         security_scroll: &mut u8,
     ) -> Nav {
-        if p.y >= rsk_ui::CONTENT_TOP && p.y < rsk_ui::PANEL_H {
-            if let Some(repaint) = self.scroll_settings_security(p, last, security_scroll) {
-                return if repaint { Nav::Stay } else { Nav::Idle };
-            }
+        if p.y >= rsk_ui::CONTENT_TOP
+            && p.y < rsk_ui::PANEL_H
+            && let Some(repaint) = self.scroll_settings_security(p, last, security_scroll)
+        {
+            return if repaint { Nav::Stay } else { Nav::Idle };
         }
         self.settings_security(p, last, dirty, *security_scroll)
     }
