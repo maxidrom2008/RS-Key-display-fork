@@ -1467,8 +1467,9 @@ fn security_page_paints_visible_rows_and_scrolls_to_factory_reset() {
             );
         }
 
-        // The second scroll position replaces the first row with Factory reset.
-        v.scroll_offset = 1;
+        // The final scroll position brings row 6 (Factory reset) into the last visible slot.
+        // Seven rows are shown five at a time, so two one-row scrolls are required.
+        v.scroll_offset = (crate::SECURITY_ROWS - crate::SECURITY_VISIBLE_ROWS) as u8;
         let mut scrolled = Rec::new();
         render(&mut scrolled, &Screen::Settings(v)).unwrap();
         assert!(
