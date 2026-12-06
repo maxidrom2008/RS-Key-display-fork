@@ -53,7 +53,7 @@ const DAMAGE_DOMAIN: &[u8; 8] = b"RSK-DMG1";
 // ASCII label costs 10683. 12 KiB cleared the mixed label by 42 bytes and two of
 // the 95 printable glyphs overflowed it — a panic on the trusted display, from
 // a name anyone can register. The census sweeps all 95 and holds this number.
-const STREAM_CAPACITY: usize = 16 * 1024;
+const STREAM_CAPACITY: usize = 17 * 1024;
 const OP_SOLID: u8 = 0;
 const OP_RASTER: u8 = 1;
 const OP_BACKGROUND: u8 = 2;
