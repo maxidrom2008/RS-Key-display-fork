@@ -499,11 +499,16 @@ run "rustdoc (host all-feat)"  env RUSTDOCFLAGS="-D warnings" cargo doc --worksp
 run "rustdoc (host private)"   env RUSTDOCFLAGS="-D warnings" cargo doc --workspace --exclude firmware --exclude rsk-wipe --no-deps --document-private-items --target "$HOST"
 # `firmware` and `rsk-wipe` are the workspace's only thumbv8m-only members, so
 # these two rows take the default target instead of $HOST. `BOARD` because
-# rsk-wipe refuses to guess a flash size, `LED_KIND=none` because `--all-features`
+# rsk-wipe refuses to guess a flash size, `LED_KIND=none` for display docs
 # turns on `display`, whose compile_error guard demands it. rsk-wipe declares no
 # features, so only the firmware needs the second permutation.
 run "rustdoc (embedded)"       env BOARD=waveshare-one RUSTDOCFLAGS="-D warnings" cargo doc -p firmware -p rsk-wipe --no-deps
-run "rustdoc (firmware all-feat)" env BOARD=waveshare-one LED_KIND=none RUSTDOCFLAGS="-D warnings" cargo doc -p firmware --no-deps --all-features
+# `firmware` display backends are mutually exclusive: `--all-features` enables
+# both `display` and `amoled-display`, tripping the intentional duplicate
+# `Presence` / exactly-one-backend guards. Document each supported hardware
+# profile separately so both cfg surfaces and their intra-doc links are checked.
+run "rustdoc (firmware display)" env BOARD=waveshare-one LED_KIND=none RUSTDOCFLAGS="-D warnings" cargo doc -p firmware --no-deps --features display
+run "rustdoc (firmware AMOLED)" env BOARD=waveshare-one LED_KIND=none RUSTDOCFLAGS="-D warnings" cargo doc -p firmware --no-deps --features amoled-display
 run "rustdoc (tui)"            env RUSTDOCFLAGS="-D warnings" cargo doc --manifest-path tools/tui/Cargo.toml --no-deps --target "$HOST"
 run "rustdoc (emu)"            env RUSTDOCFLAGS="-D warnings" cargo doc --manifest-path tools/emu/Cargo.toml --no-deps --target "$HOST"
 # `--bins` is load-bearing: cargo-fuzz writes `doc = false` on all 53 targets, so
