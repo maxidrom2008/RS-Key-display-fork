@@ -6,7 +6,7 @@ covers the security boundary. This page covers feature and hardware gaps.
 
 ## Cryptography
 
-- **heapless soundness advisories (RUSTSEC-2026-0574 through RUSTSEC-2026-0582)**: `rsk-fs` previously selected `heapless 0.8.0`. Updated that direct dependency to `0.9.4`, the first release fixing this advisory batch, and refreshed its lockfile entry. The Embassy dependency paths also use the same locked `heapless 0.9.4` entry, so the workspace no longer resolves an affected heapless release. *Status: direct `rsk-fs` path updated; transitive paths under review.*
+- **heapless soundness advisories (RUSTSEC-2026-0574 through RUSTSEC-2026-0582)**: `rsk-fs` previously selected `heapless 0.8.0`. Updated that direct dependency to `0.9.4`, the first release fixing this advisory batch, and refreshed its lockfile entry. The `rsk-fs` and Embassy dependency paths now use the locked `heapless 0.9.4` entry. **Residual exposure remains:** `mipidsi 0.10.0` and `usb-device 0.3.2` still require `heapless 0.8`, so the workspace lockfile still contains an affected release and `cargo-audit` will continue to fail until those upstream dependency constraints can be updated or patched and validated. No audit exception has been added for the heapless advisories. *Status: partial remediation; CI audit remains blocked.* *Status: direct `rsk-fs` path updated; transitive paths under review.*
 
 - **Curve25519 AVX-512 advisory (RUSTSEC-2026-0620)**: the locked
   `curve25519-dalek 4.1.3` is flagged for a scalar-multiplication bug in its
