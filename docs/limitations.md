@@ -6,7 +6,7 @@ covers the security boundary. This page covers feature and hardware gaps.
 
 ## Cryptography
 
-- **heapless soundness advisories (RUSTSEC-2026-0574 through RUSTSEC-2026-0582)**: `rsk-fs` uses `heapless 0.9.4`; its lockfile edge is now corrected to match the manifest. `mipidsi` does not use its optional `batch` API, so its default features are disabled to avoid pulling in `heapless 0.8` there. `usb-device 0.3.2` remains the only known required path to `heapless 0.8`; its upstream version constraint is still `^0.8`. No exception is added for these soundness advisories. *Status: partial remediation; audit remains blocked on `usb-device`.*
+- **heapless soundness advisories (RUSTSEC-2026-0574 through RUSTSEC-2026-0582)**: the fixes are in upstream `heapless 0.9.4`; the root and detached emulator lockfiles now align `rsk-fs` and Embassy dependencies on that patched release. `mipidsi` has default features disabled because the unused optional `batch` API otherwise pulls in `heapless 0.8`. The root firmware graph still reaches affected `heapless 0.8.0` through `usb-device 0.3.2`; the detached emulator test graph also retains `heapless 0.8.0` through its USB and storage-test dependencies. No RustSec advisory is ignored. `supply-chain/config.toml` records a version-specific `cargo-vet` exemption for `0.9.4` because it is not yet independently audited in this repository; that is an explicit supply-chain review exception, not an audit claim or a vulnerability waiver. *Status: partial remediation; affected `heapless 0.8.0` remains in the dependency graph.*
 
 - **Curve25519 AVX-512 advisory (RUSTSEC-2026-0620)**: the locked
   `curve25519-dalek 4.1.3` is flagged for a scalar-multiplication bug in its
