@@ -1515,7 +1515,7 @@ fn piv_pin_menu_labels_fit_beside_their_captions() {
     let rows: [(&str, Option<&str>); 4] = [
         ("Change PIN", None),
         ("Change PUK", None),
-        ("Unblock PIN", Some("with PUK")),
+        ("Unblock PIN", Some("PUK")),
         ("Protect mgmt key", None),
     ];
     for (label, cap) in rows {
