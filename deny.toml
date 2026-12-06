@@ -5,10 +5,6 @@
 # workspace does not enable and the RP2350 Cortex-M33 target cannot execute.
 # The host TUI also uses the default non-AVX-512 backend. Revisit when the
 # ed25519-dalek dependency can move to curve25519-dalek >=5.1.0.
-ignore = [
-    "RUSTSEC-2026-0620",
-]
-
 # Unmaintained transitive crates pulled in by embassy/cortex-m; no fix upstream.
 # **No vulnerability is ignored here.** The one that used to be —
 # RUSTSEC-2023-0071, the `rsa` crate's Marvin timing side channel, which has no
@@ -17,6 +13,7 @@ ignore = [
 # Adding a vulnerability to this list needs a written justification and an entry
 # in docs/limitations.md; everything below is merely "unmaintained".
 ignore = [
+    "RUSTSEC-2026-0620", # AVX-512-only curve25519-dalek backend; unavailable on RP2350 Cortex-M33 and not enabled in host TUI
     "RUSTSEC-2024-0436", # paste — unmaintained, via pio-core
     "RUSTSEC-2026-0110", # bare-metal — deprecated, via cortex-m
     "RUSTSEC-2026-0173", # proc-macro-error2 — unmaintained, build-time only (pio-proc -> embassy-rp)
