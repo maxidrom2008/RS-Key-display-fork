@@ -22,6 +22,14 @@ set -euo pipefail
 in=${1:?usage: scripts/pt.sh <in.elf> <out.elf>}
 out=${2:?usage: scripts/pt.sh <in.elf> <out.elf>}
 
+abs_block=()
+case "${3:-}" in
+  "") ;;
+  --abs-block) abs_block=(--abs-block) ;;
+  *) echo "pt.sh: unknown option: $3 (expected --abs-block)" >&2; exit 2 ;;
+esac
+[ "$#" -le 3 ] || { echo "pt.sh: too many arguments" >&2; exit 2; }
+
 # gcc-arm-embedded ships the one that always reads a thumbv8m ELF; the others are
 # fallbacks for a host whose plain `nm` is cctools (Darwin) and can not.
 nm_bin=
@@ -104,7 +112,7 @@ EOF
 # picotool reports its refusals on stdout, so a plain `>/dev/null` turned the one
 # thing worth reading — "the address 10ffff00 cannot be in a partition" — into a
 # bare exit code, and a failing release build printed nothing at all.
-if ! log=$(picotool partition create "$tmp/pt.json" "$out" "$in" -t elf 2>&1); then
+if ! log=$(picotool partition create "$tmp/pt.json" "$out" "$in" -t elf "${abs_block[@]}" 2>&1); then
   printf '%s\n' "$log" >&2
   exit 1
 fi
