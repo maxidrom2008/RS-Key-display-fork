@@ -31,6 +31,13 @@ enum Nav {
     Leave(Option<NavTab>),
 }
 
+/// Result of dispatching one menu tap.
+enum MenuAction {
+    Idle,
+    Repaint,
+    Leave(Option<NavTab>),
+}
+
 /// The −/+ of an adjust page, or `None` for Back / a miss — which [`adjust_exit`]
 /// then tells apart. Split out because all three adjust pages decode the same two
 /// keys and differ only in what they do with the step.
@@ -113,6 +120,116 @@ where
         self.shown = None;
     }
 
+    /// Decode one Security-page tap, giving the pager first refusal inside its content.
+    fn settings_security_touch(
+        &mut self,
+        p: rsk_ui::Point,
+        last: &mut Instant,
+        dirty: &mut bool,
+        security_scroll: &mut u8,
+    ) -> Nav {
+        if p.y >= rsk_ui::CONTENT_TOP && p.y < rsk_ui::PANEL_H {
+            if let Some(repaint) = self.scroll_settings_security(p, last, security_scroll) {
+                return if repaint { Nav::Stay } else { Nav::Idle };
+            }
+        }
+        self.settings_security(p, last, dirty, *security_scroll)
+    }
+
+    /// Apply a pager key or page swipe. A missing result means the tap belongs to a Security row.
+    fn scroll_settings_security(
+        &mut self,
+        p: rsk_ui::Point,
+        last: &mut Instant,
+        security_scroll: &mut u8,
+    ) -> Option<bool> {
+        let scroll_key = match rsk_ui::hit_security_scroll(p, *security_scroll) {
+            Some(key) => Some(key),
+            None if p.y < rsk_ui::PANEL_H - 24 => {
+                self.touch.page_swipe(p, *last, Duration::from_millis(500))
+            }
+            None => None,
+        };
+        let key = scroll_key?;
+        let previous = *security_scroll;
+        *security_scroll = match key {
+            rsk_ui::PagerKey::Prev => (*security_scroll).saturating_sub(1),
+            rsk_ui::PagerKey::Next => (*security_scroll)
+                .saturating_add(1)
+                .min((rsk_ui::SECURITY_ROWS - rsk_ui::SECURITY_VISIBLE_ROWS) as u8),
+        };
+        *last = Instant::now();
+        Some(*security_scroll != previous)
+    }
+
+    /// Route taps on pages whose handling does not need the Security pager.
+    fn settings_page_nav(
+        &mut self,
+        p: rsk_ui::Point,
+        page: SettingsPage,
+        last: &mut Instant,
+        display_dirty: &mut bool,
+        presence_dirty: &mut bool,
+        security_scroll: u8,
+    ) -> Nav {
+        match page {
+            SettingsPage::Root => self.settings_root(p, last),
+            SettingsPage::Display => settings_display(p),
+            SettingsPage::Security => {
+                self.settings_security(p, last, display_dirty, security_scroll)
+            }
+            SettingsPage::Brightness => self.settings_brightness(p, display_dirty),
+            SettingsPage::Timeout => self.settings_timeout(p, presence_dirty),
+            SettingsPage::Sleep => settings_sleep(p, display_dirty),
+        }
+    }
+
+    /// Turn a page-level result into the single action the menu loop needs.
+    fn apply_settings_nav(
+        nav: Nav,
+        page: &mut SettingsPage,
+        security_scroll: &mut u8,
+    ) -> MenuAction {
+        match nav {
+            Nav::Leave(next) => MenuAction::Leave(next),
+            Nav::Idle => MenuAction::Idle,
+            Nav::Stay => MenuAction::Repaint,
+            Nav::Goto(next) => {
+                if next == SettingsPage::Security {
+                    *security_scroll = 0;
+                }
+                *page = next;
+                MenuAction::Repaint
+            }
+        }
+    }
+
+    /// Handle a tap and keep page dispatch / navigation out of the polling loop.
+    fn settings_touch(
+        &mut self,
+        p: rsk_ui::Point,
+        page: &mut SettingsPage,
+        last: &mut Instant,
+        display_dirty: &mut bool,
+        presence_dirty: &mut bool,
+        security_scroll: &mut u8,
+    ) -> MenuAction {
+        let nav = match *page {
+            SettingsPage::Security => {
+                self.settings_security_touch(p, last, display_dirty, security_scroll)
+            }
+            other => self.settings_page_nav(
+                p,
+                other,
+                last,
+                display_dirty,
+                presence_dirty,
+                *security_scroll,
+            ),
+        };
+        Self::apply_settings_nav(nav, page, security_scroll)
+    }
+
     /// The interactive on-device settings menu. Synchronous and busy-waiting like the
     /// confirm / PIN modals, so it owns the panel with the same natural mutual
     /// exclusion against the worker (single thread executor: while this spins, no
@@ -145,69 +262,18 @@ where
             }
             if let Some(p) = self.touch.read() {
                 last = Instant::now();
-                let repaint = if page == SettingsPage::Security
-                    && p.y >= rsk_ui::CONTENT_TOP
-                    && p.y < rsk_ui::PANEL_H
-                {
-                    let scroll_key = match rsk_ui::hit_security_scroll(p, security_scroll) {
-                        Some(key) => Some(key),
-                        None if p.y < rsk_ui::PANEL_H - 24 => {
-                            self.touch.page_swipe(p, last, Duration::from_millis(500))
-                        }
-                        None => None,
-                    };
-                    if let Some(key) = scroll_key {
-                        let previous = security_scroll;
-                        security_scroll = match key {
-                            rsk_ui::PagerKey::Prev => security_scroll.saturating_sub(1),
-                            rsk_ui::PagerKey::Next => security_scroll
-                                .saturating_add(1)
-                                .min((rsk_ui::SECURITY_ROWS - rsk_ui::SECURITY_VISIBLE_ROWS) as u8),
-                        };
-                        last = Instant::now();
-                        security_scroll != previous
-                    } else {
-                        match self.settings_security(
-                            p,
-                            &mut last,
-                            &mut display_dirty,
-                            security_scroll,
-                        ) {
-                            Nav::Leave(next) => break next,
-                            Nav::Idle => false,
-                            Nav::Stay => true,
-                            Nav::Goto(next) => {
-                                page = next;
-                                true
-                            }
-                        }
-                    }
-                } else {
-                    match match page {
-                        SettingsPage::Root => self.settings_root(p, &mut last),
-                        SettingsPage::Display => settings_display(p),
-                        SettingsPage::Security => self.settings_security(
-                            p,
-                            &mut last,
-                            &mut display_dirty,
-                            security_scroll,
-                        ),
-                        SettingsPage::Brightness => self.settings_brightness(p, &mut display_dirty),
-                        SettingsPage::Timeout => self.settings_timeout(p, &mut presence_dirty),
-                        SettingsPage::Sleep => settings_sleep(p, &mut display_dirty),
-                    } {
-                        Nav::Leave(next) => break next,
-                        Nav::Idle => false,
-                        Nav::Stay => true,
-                        Nav::Goto(next) => {
-                            if next == SettingsPage::Security {
-                                security_scroll = 0;
-                            }
-                            page = next;
-                            true
-                        }
-                    }
-                };
+                let action = self.settings_touch(
+                    p,
+                    &mut page,
+                    &mut last,
+                    &mut display_dirty,
+                    &mut presence_dirty,
+                    &mut security_scroll,
+                );
+                if let MenuAction::Leave(next) = action {
+                    break next;
+                }
+                let repaint = matches!(action, MenuAction::Repaint);
                 // A sub-modal (e.g. the audit log) may have slept + locked via the power
                 // button; if so, unwind without repainting over the now-blanked panel —
                 // status_task owns the asleep/Locked state from here.
