@@ -6,6 +6,14 @@ covers the security boundary. This page covers feature and hardware gaps.
 
 ## Cryptography
 
+- **Curve25519 AVX-512 advisory (RUSTSEC-2026-0620)**: the locked
+  `curve25519-dalek 4.1.3` is flagged for a scalar-multiplication bug in its
+  AVX-512 backend. The firmware target is RP2350 Cortex-M33 and does not have
+  AVX-512; the workspace does not enable that backend. `cargo-audit` scans the
+  lockfile without target-feature reachability, so this one advisory is narrowly
+  allowlisted in `.cargo/audit.toml`. This is a target-specific risk acceptance,
+  not an upstream dependency fix; remove the exception when the Dalek 5.x-compatible
+  Ed25519 and X25519 dependency path can be adopted and validated. *Status: tracked.*
 - **brainpoolP512r1 (OpenPGP)**: not offered. brainpoolP256r1 and P384r1 are
   supported (advertised in DO `0xFA`, generate / keytocard / sign / decrypt), but
   no Rust arithmetic for the 512-bit brainpool curve exists yet, so the applet
