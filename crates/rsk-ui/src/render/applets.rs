@@ -1036,7 +1036,7 @@ where
         2,
         Glyph::Lifebuoy,
         "Unblock PIN",
-        Some(("with PUK", theme::CAPTION)),
+        Some(("PUK", theme::CAPTION)),
         true,
         true,
         false,
