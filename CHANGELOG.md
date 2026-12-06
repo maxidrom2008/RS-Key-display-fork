@@ -38,6 +38,12 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+### Changed
+
+- Refactor the display settings touch handler and navigation flow; this is a
+  behavior-preserving code change.
+- `bcdDevice` moves to **0x09DE** for the rebuilt firmware image.
+
 ### Added
 
 - **The `display` flavor builds for the V2 board's CST3530 touch controller.**
