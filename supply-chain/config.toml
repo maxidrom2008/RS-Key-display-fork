@@ -516,6 +516,14 @@ criteria = "safe-to-deploy"
 version = "0.9.3"
 criteria = "safe-to-deploy"
 
+# Patched release for RUSTSEC-2026-0574..0582. This is a version-scoped
+# cargo-vet exemption pending an independent full-crate audit, not an audit
+# claim and not an advisory ignore; heapless 0.8.0 remains separately tracked.
+[[exemptions.heapless]]
+version = "0.9.4"
+criteria = "safe-to-deploy"
+notes = "Patched upstream release for RUSTSEC-2026-0574..0582. Explicit version-scoped exemption pending an independent full-crate audit; not a claim that the crate has been fully audited."
+
 [[exemptions.hkdf]]
 version = "0.12.4"
 criteria = "safe-to-deploy"
