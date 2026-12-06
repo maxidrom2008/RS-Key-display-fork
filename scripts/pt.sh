@@ -9,7 +9,7 @@
 # rollback"). It is a *complement* to secure boot, not a substitute — read that
 # section before quoting this as protection.
 #
-#   scripts/pt.sh <in.elf> <out.elf>
+#   scripts/pt.sh <in.elf> <out.elf> [--abs-block]
 #
 # The bounds are read back out of the ELF, not restated here: `__kvmain_start`
 # and `__kvcnt_end` are the same absolute symbols `flash_storage.rs` uses to find
@@ -22,10 +22,10 @@ set -euo pipefail
 in=${1:?usage: scripts/pt.sh <in.elf> <out.elf>}
 out=${2:?usage: scripts/pt.sh <in.elf> <out.elf>}
 
-abs_block=()
+abs_block_flag=
 case "${3:-}" in
   "") ;;
-  --abs-block) abs_block=(--abs-block) ;;
+  --abs-block) abs_block_flag=--abs-block ;;
   *) echo "pt.sh: unknown option: $3 (expected --abs-block)" >&2; exit 2 ;;
 esac
 [ "$#" -le 3 ] || { echo "pt.sh: too many arguments" >&2; exit 2; }
@@ -112,7 +112,14 @@ EOF
 # picotool reports its refusals on stdout, so a plain `>/dev/null` turned the one
 # thing worth reading — "the address 10ffff00 cannot be in a partition" — into a
 # bare exit code, and a failing release build printed nothing at all.
-if ! log=$(picotool partition create "$tmp/pt.json" "$out" "$in" -t elf "${abs_block[@]}" 2>&1); then
+partition_create() {
+  if [ -n "$abs_block_flag" ]; then
+    picotool partition create "$tmp/pt.json" "$out" "$in" -t elf --abs-block
+  else
+    picotool partition create "$tmp/pt.json" "$out" "$in" -t elf
+  fi
+}
+if ! log=$(partition_create 2>&1); then
   printf '%s\n' "$log" >&2
   exit 1
 fi
