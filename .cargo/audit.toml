@@ -1,8 +1,0 @@
-# cargo-audit configuration. Keep this list narrowly scoped and documented.
-[advisories]
-ignore = [
-    # RUSTSEC-2026-0620: AVX-512 backend only; RP2350 Cortex-M33 firmware
-    # cannot execute this backend. Rationale and removal condition:
-    # docs/limitations.md (Curve25519 AVX-512 advisory).
-    "RUSTSEC-2026-0620",
-]
