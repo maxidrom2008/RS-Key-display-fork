@@ -10,7 +10,7 @@ use super::*;
 /// Left inset of the title-row leading icon (the approve shield).
 const CEREMONY_ICON_X: i32 = 13;
 /// Where the title text starts, after the 18px leading icon.
-const CEREMONY_TITLE_X: i32 = CEREMONY_ICON_X + 18 + 8;
+const CEREMONY_TITLE_X: i32 = CEREMONY_ICON_X + 18 + 6;
 /// Vertical centre of the title row (matches [`title_bar`]).
 const CEREMONY_TITLE_CY: i32 = STATUS_BAR_H as i32 + TITLE_BAR_H as i32 / 2;
 /// The consent title's face. Smaller than the [`Role::Heading`] the other titles use:
