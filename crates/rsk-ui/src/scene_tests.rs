@@ -762,6 +762,7 @@ fn census_full_frames(label: crate::Label) {
         fido_pin_set: true,
         backup_sealed: true,
         scramble_pin: true,
+        scroll_offset: 2,
     };
     let screens = [
         ("render splash", Screen::Splash),

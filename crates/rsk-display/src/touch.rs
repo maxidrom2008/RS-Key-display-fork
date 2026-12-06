@@ -19,6 +19,29 @@ pub trait TouchPad {
     /// error reads as "no touch".
     fn read(&mut self) -> Option<rsk_ui::Point>;
 
+    /// Consume a contact through lift and classify its start/end coordinates as a
+    /// deliberate vertical page swipe. A stationary tap returns None.
+    fn page_swipe(
+        &mut self,
+        start_point: rsk_ui::Point,
+        start: Instant,
+        timeout: Duration,
+    ) -> Option<rsk_ui::PagerKey> {
+        let deadline = start + timeout;
+        let mut end_point = start_point;
+        loop {
+            if Instant::now() >= deadline {
+                break;
+            }
+            match self.read() {
+                Some(point) => end_point = point,
+                None => break,
+            }
+            block_for(Duration::from_millis(TOUCH_POLL_MS));
+        }
+        rsk_ui::swipe_to_page(start_point, end_point)
+    }
+
     /// Block until the finger lifts (bounded by `start + timeout`), so one tap maps
     /// to one key press — a panel reports contact continuously while touched. Used
     /// by the PIN pad, where a held finger must not machine-gun a digit.

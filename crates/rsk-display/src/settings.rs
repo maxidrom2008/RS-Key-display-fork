@@ -84,7 +84,7 @@ where
     /// Paint a settings page, snapshotting the live brightness/timeout/identity into
     /// the view. Clears `shown` so the ambient loop repaints once the menu releases
     /// the panel.
-    fn render_settings(&mut self, page: SettingsPage) {
+    fn render_settings(&mut self, page: SettingsPage, scroll_offset: u8) {
         // Read every store-backed flag under ONE borrow: multiple `self.fs.borrow_mut()`
         // temporaries in a single expression all live to the end of the statement, so a
         // second one would panic the RefCell (`already borrowed`).
@@ -107,6 +107,7 @@ where
             fido_pin_set,
             backup_sealed,
             scramble_pin: self.scramble_pin,
+            scroll_offset,
         };
         let _ = rsk_ui::render(&mut self.frame(), &Screen::Settings(view));
         self.shown = None;
@@ -124,7 +125,8 @@ where
         // the four-tab nav (Settings is a top-level tab), so it returns the next nav
         // destination like the other tabs; sub-pages still exit via their back chevron.
         let mut page = SettingsPage::Root;
-        self.render_settings(page);
+        let mut security_scroll = 0u8;
+        self.render_settings(page, security_scroll);
         self.touch
             .wait_release(Instant::now(), Duration::from_millis(MENU_INACTIVITY_MS));
         let mut last = Instant::now();
@@ -143,22 +145,67 @@ where
             }
             if let Some(p) = self.touch.read() {
                 last = Instant::now();
-                let repaint = match match page {
-                    SettingsPage::Root => self.settings_root(p, &mut last),
-                    SettingsPage::Display => settings_display(p),
-                    SettingsPage::Security => {
-                        self.settings_security(p, &mut last, &mut display_dirty)
+                let repaint = if page == SettingsPage::Security
+                    && p.y >= rsk_ui::CONTENT_TOP
+                    && p.y < rsk_ui::PANEL_H
+                {
+                    let scroll_key = match rsk_ui::hit_security_scroll(p, security_scroll) {
+                        Some(key) => Some(key),
+                        None if p.y < rsk_ui::PANEL_H - 24 => {
+                            self.touch.page_swipe(p, last, Duration::from_millis(500))
+                        }
+                        None => None,
+                    };
+                    if let Some(key) = scroll_key {
+                        let previous = security_scroll;
+                        security_scroll = match key {
+                            rsk_ui::PagerKey::Prev => security_scroll.saturating_sub(1),
+                            rsk_ui::PagerKey::Next => security_scroll
+                                .saturating_add(1)
+                                .min((rsk_ui::SECURITY_ROWS - rsk_ui::SECURITY_VISIBLE_ROWS) as u8),
+                        };
+                        last = Instant::now();
+                        security_scroll != previous
+                    } else {
+                        match self.settings_security(
+                            p,
+                            &mut last,
+                            &mut display_dirty,
+                            security_scroll,
+                        ) {
+                            Nav::Leave(next) => break next,
+                            Nav::Idle => false,
+                            Nav::Stay => true,
+                            Nav::Goto(next) => {
+                                page = next;
+                                true
+                            }
+                        }
                     }
-                    SettingsPage::Brightness => self.settings_brightness(p, &mut display_dirty),
-                    SettingsPage::Timeout => self.settings_timeout(p, &mut presence_dirty),
-                    SettingsPage::Sleep => settings_sleep(p, &mut display_dirty),
-                } {
-                    Nav::Leave(next) => break next,
-                    Nav::Idle => false,
-                    Nav::Stay => true,
-                    Nav::Goto(next) => {
-                        page = next;
-                        true
+                } else {
+                    match match page {
+                        SettingsPage::Root => self.settings_root(p, &mut last),
+                        SettingsPage::Display => settings_display(p),
+                        SettingsPage::Security => self.settings_security(
+                            p,
+                            &mut last,
+                            &mut display_dirty,
+                            security_scroll,
+                        ),
+                        SettingsPage::Brightness => self.settings_brightness(p, &mut display_dirty),
+                        SettingsPage::Timeout => self.settings_timeout(p, &mut presence_dirty),
+                        SettingsPage::Sleep => settings_sleep(p, &mut display_dirty),
+                    } {
+                        Nav::Leave(next) => break next,
+                        Nav::Idle => false,
+                        Nav::Stay => true,
+                        Nav::Goto(next) => {
+                            if next == SettingsPage::Security {
+                                security_scroll = 0;
+                            }
+                            page = next;
+                            true
+                        }
                     }
                 };
                 // A sub-modal (e.g. the audit log) may have slept + locked via the power
@@ -170,7 +217,7 @@ where
                 // One tap = one action: wait for release (bounded) before the next.
                 self.touch.wait_release(last, idle_limit);
                 if repaint {
-                    self.render_settings(page);
+                    self.render_settings(page, security_scroll);
                 }
             }
             // Flush an edit that has settled, instead of waiting for the menu to
@@ -234,11 +281,17 @@ where
 
     /// Security: each row runs its own modal, which may take many seconds — so the
     /// inactivity clock restarts when one returns, not when the tap landed.
-    fn settings_security(&mut self, p: rsk_ui::Point, last: &mut Instant, dirty: &mut bool) -> Nav {
+    fn settings_security(
+        &mut self,
+        p: rsk_ui::Point,
+        last: &mut Instant,
+        dirty: &mut bool,
+        scroll_offset: u8,
+    ) -> Nav {
         if rsk_ui::hit_title_back(p) {
             return Nav::Goto(SettingsPage::Root);
         }
-        match rsk_ui::hit_security(p) {
+        match rsk_ui::hit_security_scrolled(p, scroll_offset) {
             Some(SecurityEntry::DevicePin) => self.run_set_pin(PinScope::Device),
             Some(SecurityEntry::FidoPin) => self.run_set_pin(PinScope::Fido),
             Some(SecurityEntry::PivPin) => self.run_piv_pins(),

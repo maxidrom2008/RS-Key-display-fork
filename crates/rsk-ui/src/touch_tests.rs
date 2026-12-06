@@ -64,3 +64,157 @@ fn cst3530_short_report_is_none() {
     assert_eq!(parse_cst3530(&[0, 0, 0, 0x01, 0x64]), None);
     assert_eq!(parse_cst3530(&[]), None);
 }
+
+#[test]
+fn cst820_reconstructs_coordinates() {
+    // x=0x123, y=0x1B7 (439); upper nibbles carry controller metadata.
+    let report = [0x00, 0x01, 0xA1, 0x23, 0xB1, 0xB7];
+    assert_eq!(
+        parse_cst820(&report, 360, 440),
+        Some(Point::new(0x123, 0x1B7))
+    );
+}
+
+#[test]
+fn cst820_accepts_last_observed_touch_coordinate() {
+    // x=359, y=439 in the nominal 360x440 touch space.
+    let report = [0x00, 0x01, 0x01, 0x67, 0x01, 0xB7];
+    assert_eq!(parse_cst820(&report, 360, 440), Some(Point::new(359, 439)));
+}
+
+#[test]
+fn cst820_no_points_is_none() {
+    assert_eq!(parse_cst820(&[0, 0, 0, 10, 0, 10], 360, 440), None);
+}
+
+#[test]
+fn cst820_rejects_out_of_range_coordinates() {
+    assert_eq!(parse_cst820(&[0, 1, 1, 0x68, 0, 10], 360, 440), None);
+    assert_eq!(parse_cst820(&[0, 1, 0, 10, 1, 0xB8], 360, 440), None);
+}
+
+#[test]
+fn cst820_rejects_short_reports_and_zero_dimensions() {
+    assert_eq!(parse_cst820(&[0, 1, 0, 10, 0], 360, 440), None);
+    assert_eq!(parse_cst820(&[0, 1, 0, 10, 0, 10], 0, 440), None);
+    assert_eq!(parse_cst820(&[0, 1, 0, 10, 0, 10], 360, 0), None);
+}
+
+#[test]
+fn cst820_coordinates_map_to_ui_content_area() {
+    // The measured raw rectangle is X=2..359, Y=1..439. The glass edges
+    // map to the physical panel edges; the 16-pixel side gutters remain inactive.
+    assert_eq!(map_cst820_to_ui(Point::new(2, 1)), None);
+    assert_eq!(map_cst820_to_ui(Point::new(359, 1)), None);
+    assert_eq!(map_cst820_to_ui(Point::new(2, 439)), None);
+
+    // Raw X=18 is the first sample aligned with physical X=16; the far content
+    // edge is raw X=343, and the Y endpoints map to physical 0 and 447.
+    assert_eq!(map_cst820_to_ui(Point::new(18, 1)), Some(Point::new(0, 0)));
+    assert_eq!(
+        map_cst820_to_ui(Point::new(343, 439)),
+        Some(Point::new(239, 319))
+    );
+    assert_eq!(map_cst820_to_ui(Point::new(344, 200)), None);
+    assert_eq!(map_cst820_to_ui(Point::new(180, 440)), None);
+    assert_eq!(map_cst820_to_ui(Point::new(17, 1)), None);
+}
+
+#[test]
+fn ft3168_reconstructs_coordinates() {
+    // x=0x123, y=0x1B8. The high nibbles contain controller metadata and
+    // must be masked before the 12-bit coordinate is assembled.
+    let r = [0x01, 0xA1, 0x23, 0xB1, 0xB8];
+    assert_eq!(parse_ft3168(&r, 368, 448), Some(Point::new(0x123, 0x1B8)));
+}
+
+#[test]
+fn ft3168_accepts_last_physical_pixel() {
+    let r = [1, 0x01, 0x6F, 0x01, 0xBF]; // x=367, y=447
+    assert_eq!(parse_ft3168(&r, 368, 448), Some(Point::new(367, 447)));
+}
+
+#[test]
+fn ft3168_no_finger_is_none() {
+    assert_eq!(parse_ft3168(&[0, 0, 10, 0, 10], 368, 448), None);
+}
+
+#[test]
+fn ft3168_out_of_panel_coordinate_is_none() {
+    assert_eq!(parse_ft3168(&[1, 0x01, 0x70, 0, 10], 368, 448), None);
+    assert_eq!(parse_ft3168(&[1, 0, 10, 0x01, 0xC0], 368, 448), None);
+}
+
+#[test]
+fn ft3168_short_report_or_zero_panel_is_none() {
+    assert_eq!(parse_ft3168(&[1, 0, 10, 0], 368, 448), None);
+    assert_eq!(parse_ft3168(&[1, 0, 10, 0, 10], 0, 448), None);
+    assert_eq!(parse_ft3168(&[1, 0, 10, 0, 10], 368, 0), None);
+}
+
+#[test]
+fn amoled_transform_maps_the_content_origin_and_last_pixel() {
+    assert_eq!(
+        map_rp2350_amoled_to_ui(Point::new(16, 0)),
+        Some(Point::new(0, 0))
+    );
+    assert_eq!(
+        map_rp2350_amoled_to_ui(Point::new(351, 447)),
+        Some(Point::new(239, 319))
+    );
+}
+
+#[test]
+fn amoled_transform_rejects_side_margins_and_outside_panel() {
+    assert_eq!(map_rp2350_amoled_to_ui(Point::new(15, 100)), None);
+    assert_eq!(map_rp2350_amoled_to_ui(Point::new(352, 100)), None);
+    assert_eq!(map_rp2350_amoled_to_ui(Point::new(100, 448)), None);
+}
+
+#[test]
+fn amoled_rect_transform_covers_full_panel_content() {
+    assert_eq!(
+        map_ui_rect_to_rp2350_amoled(Rect::new(0, 0, PANEL_W, PANEL_H)),
+        Some(Rect::new(16, 0, 336, 448))
+    );
+}
+
+#[test]
+fn amoled_rect_transform_matches_touch_pixel_mapping() {
+    // The first logical pixel occupies 2x2 physical pixels under the inverse
+    // nearest-neighbour map; the final logical pixel occupies one physical pixel.
+    assert_eq!(
+        map_ui_rect_to_rp2350_amoled(Rect::new(0, 0, 1, 1)),
+        Some(Rect::new(16, 0, 2, 2))
+    );
+    assert_eq!(
+        map_ui_rect_to_rp2350_amoled(Rect::new(239, 319, 1, 1)),
+        Some(Rect::new(351, 447, 1, 1))
+    );
+}
+
+#[test]
+fn amoled_rect_transform_rejects_empty_or_out_of_bounds_rectangles() {
+    assert_eq!(map_ui_rect_to_rp2350_amoled(Rect::new(0, 0, 0, 1)), None);
+    assert_eq!(map_ui_rect_to_rp2350_amoled(Rect::new(239, 0, 2, 1)), None);
+    assert_eq!(map_ui_rect_to_rp2350_amoled(Rect::new(0, 319, 1, 2)), None);
+}
+
+#[test]
+fn amoled_pixel_rects_cover_every_inverse_mapped_touch_sample() {
+    // Every physical sample inside the displayed content must land inside
+    // the damage rectangle for the logical pixel selected by the inverse map.
+    for y in 0..448 {
+        for x in 0..368 {
+            match map_rp2350_amoled_to_ui(Point::new(x, y)) {
+                Some(point) => {
+                    let rect = map_ui_rect_to_rp2350_amoled(Rect::new(point.x, point.y, 1, 1))
+                        .expect("mapped logical pixel must have a physical rectangle");
+                    assert!(x >= rect.x && x < rect.x + rect.w);
+                    assert!(y >= rect.y && y < rect.y + rect.h);
+                }
+                None => assert!(!(16..352).contains(&x), "unexpected unmapped content pixel"),
+            }
+        }
+    }
+}

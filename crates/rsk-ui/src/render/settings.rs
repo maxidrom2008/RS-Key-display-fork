@@ -27,6 +27,7 @@ pub(super) fn settings<D: DrawTarget<Color = Rgb565>>(
             v.fido_pin_set,
             v.backup_sealed,
             v.scramble_pin,
+            v.scroll_offset,
         ),
     }
 }
@@ -105,96 +106,122 @@ fn settings_display<D: DrawTarget<Color = Rgb565>>(t: &mut D) -> Result<(), D::E
     )
 }
 
-/// The Security sub-page: the three credential PINs (device and FIDO labelled by whether
-/// that PIN is set, PIV a drill-in), the scramble toggle, the audit log and the backup
-/// status, above the danger-styled Factory reset. Every row reuses the Root list geometry;
-/// the title-bar back chevron returns to the Root list.
+/// The Security sub-page: five large rows at a time, with swipe and footer-button scrolling
+/// for the final entries. The danger-styled Factory reset remains at the end of the list.
 fn settings_security<D: DrawTarget<Color = Rgb565>>(
     t: &mut D,
     device_pin_set: bool,
     fido_pin_set: bool,
     backup_sealed: bool,
     scramble_pin: bool,
+    scroll_offset: u8,
 ) -> Result<(), D::Error> {
     status_bar(t)?;
     title_bar(t, "Security", theme::ACCENT, true)?;
-    // Row order here must match [`crate::security_row_entry`] — the paint and the tap-dispatch
-    // share `settings_row_rect(i)` but not a single table, so the danger Factory reset stays
-    // last on both. Two independent PINs: the device PIN (lock glyph) gates the on-device UI;
-    // the FIDO clientPIN (key glyph) is WebAuthn's. Each row sets or changes only its own.
-    components::rect_card(t, settings_row_rect(0))?;
-    components::rect_row(
+    let offset = u16::from(scroll_offset).min(SECURITY_ROWS - SECURITY_VISIBLE_ROWS);
+    for slot in 0..SECURITY_VISIBLE_ROWS {
+        let index = slot + offset;
+        let rect = settings_row_rect(slot);
+        components::rect_card(t, rect)?;
+        match security_row_entry(index) {
+            SecurityEntry::DevicePin => components::rect_row(
+                t,
+                rect,
+                Glyph::Lock,
+                if device_pin_set {
+                    "Change device PIN"
+                } else {
+                    "Set device PIN"
+                },
+                None,
+                true,
+            )?,
+            SecurityEntry::FidoPin => components::rect_row(
+                t,
+                rect,
+                Glyph::Key,
+                if fido_pin_set {
+                    "Change FIDO PIN"
+                } else {
+                    "Set FIDO PIN"
+                },
+                None,
+                true,
+            )?,
+            SecurityEntry::PivPin => {
+                components::rect_row(t, rect, Glyph::Lock, "PIV PIN", None, true)?
+            }
+            SecurityEntry::ScramblePin => components::rect_row(
+                t,
+                rect,
+                Glyph::Rotate,
+                "Scramble PIN pad",
+                Some(if scramble_pin {
+                    ("On", theme::OK)
+                } else {
+                    ("Off", theme::MUTED)
+                }),
+                false,
+            )?,
+            SecurityEntry::AuditLog => {
+                components::rect_row(t, rect, Glyph::Clock, "Audit log", None, true)?
+            }
+            SecurityEntry::Backup => components::rect_row(
+                t,
+                rect,
+                Glyph::Lifebuoy,
+                "Backup",
+                Some(if backup_sealed {
+                    ("Sealed", theme::OK)
+                } else {
+                    ("Review", theme::WARN)
+                }),
+                true,
+            )?,
+            SecurityEntry::FactoryReset => danger_row(t, rect, "Factory reset")?,
+        }
+    }
+
+    let max_offset = SECURITY_ROWS - SECURITY_VISIBLE_ROWS;
+    if offset > 0 {
+        components::rect_card(t, SECURITY_SCROLL_PREV_RECT)?;
+        text(
+            t,
+            "Top",
+            EgPoint::new(
+                (SECURITY_SCROLL_PREV_RECT.x + SECURITY_SCROLL_PREV_RECT.w / 2) as i32,
+                (SECURITY_SCROLL_PREV_RECT.y + SECURITY_SCROLL_PREV_RECT.h / 2) as i32,
+            ),
+            Role::MonoSmall,
+            theme::ACCENT,
+        )?;
+    }
+    let page_label = match offset {
+        0 => "1 / 3",
+        1 => "2 / 3",
+        _ => "3 / 3",
+    };
+    text(
         t,
-        settings_row_rect(0),
-        Glyph::Lock,
-        if device_pin_set {
-            "Change device PIN"
-        } else {
-            "Set device PIN"
-        },
-        None,
-        true,
+        page_label,
+        EgPoint::new(MIDX, PANEL_H as i32 - 14),
+        Role::MonoSmall,
+        theme::CAPTION,
     )?;
-    components::rect_card(t, settings_row_rect(1))?;
-    components::rect_row(
-        t,
-        settings_row_rect(1),
-        Glyph::Key,
-        if fido_pin_set {
-            "Change FIDO PIN"
-        } else {
-            "Set FIDO PIN"
-        },
-        None,
-        true,
-    )?;
-    // The PIV applet's own PIN/PUK — a drill-in to its sub-menu ([`render_piv_pin_menu`]),
-    // grouped with the other two credential PINs above the audit/backup/reset rows.
-    components::rect_card(t, settings_row_rect(2))?;
-    components::rect_row(t, settings_row_rect(2), Glyph::Lock, "PIV PIN", None, true)?;
-    // A toggle, not a drill-in: no chevron, and the trailing word IS the state. Scrambling
-    // costs muscle memory against a three-per-power-cycle mismatch limit, so it is off
-    // until the owner asks for it. `Rotate` (re-order), not `Apps` (a grid): the grid is
-    // the nav bar's Apps tab, and an icon means one thing per UI or it means nothing.
-    components::rect_card(t, settings_row_rect(3))?;
-    components::rect_row(
-        t,
-        settings_row_rect(3),
-        Glyph::Rotate,
-        "Scramble PIN pad",
-        Some(if scramble_pin {
-            ("On", theme::OK)
-        } else {
-            ("Off", theme::MUTED)
-        }),
-        false,
-    )?;
-    components::rect_card(t, settings_row_rect(4))?;
-    components::rect_row(
-        t,
-        settings_row_rect(4),
-        Glyph::Clock,
-        "Audit log",
-        None,
-        true,
-    )?;
-    // The row shows the cheap export-*window* bit only ("Sealed" / "Review"); the full
-    // 4-way state (no-seed / restore-only / sealed / review) lives on the Backup page, which
-    // also reads `has_seed` + the build profile. The row deliberately skips that extra lookup.
-    components::rect_card(t, settings_row_rect(5))?;
-    components::rect_row(
-        t,
-        settings_row_rect(5),
-        Glyph::Lifebuoy,
-        "Backup",
-        Some(if backup_sealed {
-            ("Sealed", theme::OK)
-        } else {
-            ("Review", theme::WARN)
-        }),
-        true,
-    )?;
-    danger_row(t, settings_row_rect(6), "Factory reset")
+    if offset < max_offset {
+        components::rect_card(t, SECURITY_SCROLL_NEXT_RECT)?;
+        text(
+            t,
+            "More",
+            EgPoint::new(
+                (SECURITY_SCROLL_NEXT_RECT.x + SECURITY_SCROLL_NEXT_RECT.w / 2) as i32,
+                (SECURITY_SCROLL_NEXT_RECT.y + SECURITY_SCROLL_NEXT_RECT.h / 2) as i32,
+            ),
+            Role::MonoSmall,
+            theme::ACCENT,
+        )?;
+    }
+    Ok(())
 }
 
 /// A destructive option row: a red-tinted rounded card with a warning glyph, label,

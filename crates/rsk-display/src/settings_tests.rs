@@ -184,7 +184,7 @@ fn the_scramble_row_toggles_in_place_and_persists() {
     let row = rsk_ui::settings_row_rect(3);
     let tap = rsk_ui::Point::new(row.x + row.w / 2, row.y + row.h / 2);
     assert!(matches!(
-        ui.settings_security(tap, &mut last, &mut dirty),
+        ui.settings_security(tap, &mut last, &mut dirty, 0),
         Nav::Stay
     ));
     assert!(ui.scramble_pin, "the tap did not flip it");
@@ -206,7 +206,7 @@ fn the_scramble_row_toggles_in_place_and_persists() {
 
     // And back off again — a toggle that only travels one way is a trap.
     assert!(matches!(
-        ui.settings_security(tap, &mut last, &mut dirty),
+        ui.settings_security(tap, &mut last, &mut dirty, 0),
         Nav::Stay
     ));
     assert!(!ui.scramble_pin);

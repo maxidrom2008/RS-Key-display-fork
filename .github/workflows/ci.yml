@@ -241,6 +241,10 @@ jobs:
           - name: display
             args: "--features display"
             env: "LED_KIND=none FLASH_SIZE=16M"
+          # Waveshare RP2350-Touch-AMOLED-1.8: SH8601 QSPI + CST820.
+          - name: amoled
+            args: "--features amoled-display"
+            env: "LED_KIND=none FLASH_SIZE=16M"
           # Flash-geometry siblings of the default image (default features, RS-Key
           # identity). 2mb shrinks KVMAIN so the image still fits ≥1 MiB of code;
           # smoke-building it here catches a link/fit regression in PR CI rather

@@ -211,11 +211,15 @@ fn settings_root_rows_map_in_order() {
         assert_eq!(hit_settings_root(c), Some(e));
         assert_eq!(settings_row_entry(i as u16), e);
     }
-    // The gap between two rows selects nothing.
+    // The expanded touch target absorbs the small visual gap between adjacent cards.
     let r0 = settings_row_rect(0);
     assert_eq!(
         hit_settings_root(Point::new(r0.x + r0.w / 2, r0.y + r0.h + 1)),
-        None
+        Some(RootEntry::Display)
+    );
+    assert_eq!(
+        hit_settings_root(Point::new(r0.x + r0.w / 2, r0.y + r0.h + 2)),
+        Some(RootEntry::Security)
     );
     // Above the list (header area) selects nothing.
     assert_eq!(hit_settings_root(Point::new(PANEL_W / 2, 10)), None);
@@ -235,11 +239,15 @@ fn display_rows_map_in_order() {
         assert_eq!(hit_display(c), Some(e));
         assert_eq!(display_row_entry(i as u16), e);
     }
-    // The gap between two rows selects nothing.
+    // The expanded touch target absorbs the small visual gap between adjacent cards.
     let r0 = settings_row_rect(0);
     assert_eq!(
         hit_display(Point::new(r0.x + r0.w / 2, r0.y + r0.h + 1)),
-        None
+        Some(DisplayEntry::Brightness)
+    );
+    assert_eq!(
+        hit_display(Point::new(r0.x + r0.w / 2, r0.y + r0.h + 2)),
+        Some(DisplayEntry::Sleep)
     );
 }
 
@@ -254,17 +262,44 @@ fn security_rows_map_in_order() {
         SecurityEntry::Backup,
         SecurityEntry::FactoryReset,
     ];
-    for (i, &e) in want.iter().enumerate() {
-        let r = settings_row_rect(i as u16);
+    for i in 0..SECURITY_VISIBLE_ROWS {
+        let r = settings_row_rect(i);
         let c = Point::new(r.x + r.w / 2, r.y + r.h / 2);
-        assert_eq!(hit_security(c), Some(e));
-        assert_eq!(security_row_entry(i as u16), e);
+        assert_eq!(hit_security_scrolled(c, 0), Some(want[i as usize]));
+        assert_eq!(security_row_entry(i), want[i as usize]);
     }
-    // A tap past the Security rows (a later Root slot) selects no Security entry.
-    let beyond = settings_row_rect(SECURITY_ROWS);
+    // Two scroll steps reveal Factory reset in the final visible slot.
+    let first = settings_row_rect(0);
+    let first_center = Point::new(first.x + first.w / 2, first.y + first.h / 2);
     assert_eq!(
-        hit_security(Point::new(beyond.x + beyond.w / 2, beyond.y + beyond.h / 2)),
-        None
+        hit_security_scrolled(first_center, 0),
+        Some(SecurityEntry::DevicePin)
+    );
+    let last = settings_row_rect(SECURITY_VISIBLE_ROWS - 1);
+    let last_center = Point::new(last.x + last.w / 2, last.y + last.h / 2);
+    assert_eq!(
+        hit_security_scrolled(last_center, 2),
+        Some(SecurityEntry::FactoryReset)
+    );
+    // A tap in the footer and outside the visible rows is not an action.
+    let beyond = Point::new(PANEL_W / 2, PANEL_H - 8);
+    assert_eq!(hit_security_scrolled(beyond, 0), None);
+}
+
+#[test]
+fn security_scroll_buttons_map_only_when_enabled() {
+    let max_offset = (SECURITY_ROWS - SECURITY_VISIBLE_ROWS) as u8;
+    let prev = ctr(SECURITY_SCROLL_PREV_RECT);
+    let next = ctr(SECURITY_SCROLL_NEXT_RECT);
+
+    assert_eq!(hit_security_scroll(next, 0), Some(PagerKey::Next));
+    assert_eq!(hit_security_scroll(prev, 0), None);
+    assert_eq!(hit_security_scroll(next, max_offset), None);
+    assert_eq!(hit_security_scroll(prev, max_offset), Some(PagerKey::Prev));
+    assert_eq!(
+        hit_security_scroll(Point::new(PANEL_W / 2, SECURITY_SCROLL_NEXT_RECT.y + 2), 0),
+        None,
+        "the page indicator is not a scroll control"
     );
 }
 
@@ -479,6 +514,21 @@ fn pager_hits_and_page_count() {
     assert_eq!(page_count(PK_ROWS_MAX as u16), 1);
     assert_eq!(page_count(PK_ROWS_MAX as u16 + 1), 2);
     assert_eq!(page_count(62), 13);
+}
+
+#[test]
+fn vertical_swipes_map_to_pages_but_taps_do_not() {
+    let start = Point::new(120, 180);
+    assert_eq!(
+        swipe_to_page(start, Point::new(122, 150)),
+        Some(PagerKey::Next)
+    );
+    assert_eq!(
+        swipe_to_page(start, Point::new(118, 212)),
+        Some(PagerKey::Prev)
+    );
+    assert_eq!(swipe_to_page(start, Point::new(145, 178)), None);
+    assert_eq!(swipe_to_page(start, Point::new(120, 165)), None);
 }
 
 #[test]

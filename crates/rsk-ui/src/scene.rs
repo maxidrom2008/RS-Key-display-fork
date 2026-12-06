@@ -1174,6 +1174,11 @@ pub trait FrameTarget: DrawTarget<Color = Rgb565> {
         }
         true
     }
+
+    /// Update a panel-owned brightness controller (`0..=255`). Boards with a
+    /// separate PWM backlight keep using `Hooks::set_backlight`; panels such as
+    /// SH8601 route this directly to their DCS brightness register.
+    fn set_brightness(&mut self, _duty: u16) {}
 }
 
 /// A draw target that records one frame and presents it when the value drops.

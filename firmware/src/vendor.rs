@@ -58,7 +58,7 @@ pub fn request_reboot(bootsel: bool) {
 /// it must stop busy-waiting and yield so the worker (same thread-mode executor) gets
 /// scheduled to scrub the live secrets and reset. Display-only: the standard key never
 /// queues a reboot off-transport (the worker services those inline after the SW_OK).
-#[cfg(feature = "display")]
+#[cfg(any(feature = "display", feature = "amoled-display"))]
 pub fn reboot_pending() -> bool {
     REBOOT.load(Ordering::Relaxed) != 0
 }

@@ -87,7 +87,12 @@ where
             }
             if let Some(p) = self.touch.read() {
                 last = Instant::now();
-                if let Some(k) = rsk_ui::hit_pager(p) {
+                let swipe = if p.y >= rsk_ui::PK_LIST_TOP && p.y < rsk_ui::NAV_TOP {
+                    self.touch.page_swipe(p, last, Duration::from_millis(500))
+                } else {
+                    None
+                };
+                if let Some(k) = swipe.or_else(|| rsk_ui::hit_pager(p)) {
                     let next_page = paged(page, total, k);
                     if next_page != page {
                         let previous_rows = rows;
@@ -205,7 +210,12 @@ where
                         NavTab::Settings => ServiceResult::Leave(Some(NavTab::Settings)),
                     };
                 }
-                if let Some(k) = rsk_ui::hit_pager(p) {
+                let swipe = if p.y >= rsk_ui::PK_LIST_TOP && p.y < rsk_ui::NAV_TOP {
+                    self.touch.page_swipe(p, last, Duration::from_millis(500))
+                } else {
+                    None
+                };
+                if let Some(k) = swipe.or_else(|| rsk_ui::hit_pager(p)) {
                     let next_page = paged(view.page, view.total, k);
                     if next_page != view.page {
                         let previous_accounts = view.accts;
@@ -755,7 +765,12 @@ where
                 if rsk_ui::hit_title_back(p) {
                     break;
                 }
-                if let Some(k) = rsk_ui::hit_pager(p) {
+                let swipe = if p.y >= rsk_ui::PK_LIST_TOP && p.y < rsk_ui::NAV_TOP {
+                    self.touch.page_swipe(p, last, Duration::from_millis(500))
+                } else {
+                    None
+                };
+                if let Some(k) = swipe.or_else(|| rsk_ui::hit_pager(p)) {
                     let next_page = paged(page, total, k);
                     if next_page != page {
                         page = next_page;
@@ -1008,7 +1023,12 @@ where
                 if rsk_ui::hit_title_back(p) {
                     break None;
                 }
-                if let Some(k) = rsk_ui::hit_pager(p) {
+                let swipe = if p.y >= rsk_ui::PK_LIST_TOP && p.y < rsk_ui::NAV_TOP {
+                    self.touch.page_swipe(p, last, Duration::from_millis(500))
+                } else {
+                    None
+                };
+                if let Some(k) = swipe.or_else(|| rsk_ui::hit_pager(p)) {
                     let next_page = paged(page, total, k);
                     if next_page != page {
                         page = next_page;
@@ -1227,7 +1247,12 @@ where
                 if rsk_ui::hit_title_back(p) {
                     return;
                 }
-                if let Some(k) = rsk_ui::hit_pager(p) {
+                let swipe = if p.y >= rsk_ui::PK_LIST_TOP && p.y < rsk_ui::NAV_TOP {
+                    self.touch.page_swipe(p, last, Duration::from_millis(500))
+                } else {
+                    None
+                };
+                if let Some(k) = swipe.or_else(|| rsk_ui::hit_pager(p)) {
                     let next_page = paged(page, total, k);
                     if next_page != page {
                         page = next_page;

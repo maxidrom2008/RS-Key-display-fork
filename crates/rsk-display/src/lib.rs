@@ -482,6 +482,7 @@ where
         // Backlight up to the saved level only now there is something to show (the
         // caller brings the panel up dark, so there is no white flash through init).
         hooks.set_backlight(level_duty(brightness));
+        panel.set_brightness(level_duty(brightness));
 
         // Boot locked when a device PIN is set: a security key should come up requiring
         // the PIN to reach its on-device UI, not open. Without a PIN there is nothing to

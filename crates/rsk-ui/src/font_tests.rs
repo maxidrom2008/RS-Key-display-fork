@@ -141,10 +141,10 @@ fn width_includes_the_last_glyph_overhang() {
     assert!(glyph.left as i16 + glyph.width as i16 > glyph.advance as i16);
     assert_eq!(
         width("Ag", Role::Heading),
-        Some(
+        Some(scale_extent(
             u32::from(font.glyphs[glyph_index('A')].advance)
                 + (glyph.left as u32 + u32::from(glyph.width))
-        )
+        ))
     );
 }
 
@@ -168,18 +168,22 @@ fn split_background_uses_each_surface() {
 
 fn sparse_left(target: &mut Rec, text: &str, at: EgPoint, role: Role, color: Rgb565, bg: Rgb565) {
     let font = font(role);
-    let baseline = at.y + (i32::from(font.ascent) - i32::from(font.descent)) / 2;
-    let mut pen_x = at.x;
+    let baseline =
+        at.y + (scale_metric(i32::from(font.ascent)) - scale_metric(i32::from(font.descent))) / 2;
+    let mut pen_x = 0i32;
     for char in text.chars() {
         let glyph = font.glyphs[glyph_index(char)];
-        let x = pen_x + i32::from(glyph.left);
-        let y = baseline + i32::from(glyph.top);
-        let width = usize::from(glyph.width);
-        let height = usize::from(glyph.height);
+        let x = at.x + scale_metric(pen_x + i32::from(glyph.left));
+        let y = baseline + scale_metric(i32::from(glyph.top));
+        let source_width = usize::from(glyph.width);
+        let width = scale_extent(u32::from(glyph.width)) as usize;
+        let height = scale_extent(u32::from(glyph.height)) as usize;
         target
             .draw_iter((0..height).flat_map(|row| {
                 (0..width).filter_map(move |column| {
-                    let alpha = coverage(font, glyph, row * width + column);
+                    let source_x = column * FONT_SCALE_DEN as usize / FONT_SCALE_NUM as usize;
+                    let source_y = row * FONT_SCALE_DEN as usize / FONT_SCALE_NUM as usize;
+                    let alpha = coverage(font, glyph, source_y * source_width + source_x);
                     (alpha > 0).then(|| {
                         Pixel(
                             EgPoint::new(x + column as i32, y + row as i32),

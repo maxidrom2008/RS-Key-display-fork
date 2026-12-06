@@ -512,6 +512,9 @@ run "rustdoc (emu)"            env RUSTDOCFLAGS="-D warnings" cargo doc --manife
 # to prevent. The flag overrides `doc = false`; `--all-targets` is not a `doc` flag.
 run "rustdoc (fuzz)"           env RUSTDOCFLAGS="-D warnings" cargo doc --manifest-path fuzz/Cargo.toml --bins --no-deps --target "$HOST"
 run_tests "test (host)"              cargo test --workspace --exclude firmware --exclude rsk-wipe --target "$HOST"
+# The AMOLED profile scales the existing UI bitmap font at runtime; test every
+# renderer and text-metric invariant with that feature enabled, not just its build.
+run_tests "test (AMOLED UI)"          cargo test -p rsk-ui --features amoled-ui --target "$HOST"
 # The PQC-advertisement opt-in changes the getInfo shape — test both forms.
 run_tests "test (advertise-pqc)"     cargo test -p rsk-fido --features advertise-pqc --target "$HOST" getinfo
 # fido-conformance suppresses the default EdDSA (-8) advertisement (the
@@ -565,6 +568,9 @@ run "clippy (display firmware)" env LED_KIND=none cargo clippy -p firmware --fea
 # The trusted-display PIN pad's trivial-PIN reject is display+strong-pin-gated, so the
 # plain display clippy above never compiles it — lint the combination explicitly.
 run "clippy (display strong-pin)" env LED_KIND=none cargo clippy -p firmware --features display,strong-pin -- -D warnings
+# The AMOLED transport and its panel-owned brightness path are a separate target:
+# lint the exact SH8601/CST820 profile, with the same flash geometry as its UF2.
+run "clippy (AMOLED firmware)" env LED_KIND=none FLASH_SIZE=16M cargo clippy -p firmware --features amoled-display -- -D warnings
 # The `display` feature of the WIRING adds the CCID secure-PIN gate
 # (`pin_ref_ready`) and the chaining reset the on-pad VERIFY needs. Neither is
 # compiled by any run above, and the gate is the one that decides whether the
@@ -622,6 +628,9 @@ run "partition table fences the store (16M)" partition_table_fences_the_store
 # produced at 4 MB.
 run "build firmware (display)" env LED_KIND=none FLASH_SIZE=16M cargo build --release -p firmware --features display
 run "firmware stack floor (display)" display_stack_floor
+# Same release geometry and stack guard for the SH8601/CST820 trusted-display flavor.
+run "build firmware (AMOLED)" env LED_KIND=none FLASH_SIZE=16M cargo build --release -p firmware --features amoled-display
+run "firmware stack floor (AMOLED)" display_stack_floor
 # Machine-checked "no size cost for keys without a screen": the display UI crate
 # and its driver stack must be absent from the DEFAULT firmware dependency tree, so
 # a standard key can not pull any of the screen code in.
