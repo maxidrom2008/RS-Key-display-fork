@@ -513,9 +513,8 @@ version = "0.8.0"
 criteria = "safe-to-deploy"
 
 [[exemptions.heapless]]
-version = "0.9.4"
+version = "0.9.3"
 criteria = "safe-to-deploy"
-notes = "Patched upstream release for RUSTSEC-2026-0574..0582. Explicit version-scoped exemption pending an independent full-crate audit; not a claim that the crate has been fully audited."
 
 [[exemptions.hkdf]]
 version = "0.12.4"
@@ -706,9 +705,8 @@ version = "0.5.0"
 criteria = "safe-to-deploy"
 
 [[exemptions.pin-project-lite]]
-version = "0.2.19"
+version = "0.2.17"
 criteria = "safe-to-deploy"
-notes = "Latest non-yanked compatible release; explicit cargo-vet exemption pending an independent review of the crate update."
 
 [[exemptions.pio]]
 version = "0.3.0"
@@ -1015,9 +1013,8 @@ version = "0.61.2"
 criteria = "safe-to-deploy"
 
 [[exemptions.wnaf]]
-version = "0.14.1"
+version = "0.14.0"
 criteria = "safe-to-deploy"
-notes = "Non-yanked compatible patch release replacing yanked 0.14.0; explicit cargo-vet exemption pending an independent review of the crate update."
 
 [[exemptions.x25519-dalek]]
 version = "2.0.1"
