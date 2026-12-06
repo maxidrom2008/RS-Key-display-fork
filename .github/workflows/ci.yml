@@ -322,9 +322,15 @@ jobs:
               target/thumbv8m.main-none-eabihf/release/firmware \
               firmware-${{ matrix.name }}.elf
           fi
-          nix develop -c picotool uf2 convert \
-            firmware-${{ matrix.name }}.elf -t elf \
-            firmware-${{ matrix.name }}.uf2
+          if [ "${{ matrix.name }}" = "amoled" ]; then
+            nix develop -c picotool uf2 convert \
+              firmware-${{ matrix.name }}.elf -t elf \
+              firmware-${{ matrix.name }}.uf2 --abs-block
+          else
+            nix develop -c picotool uf2 convert \
+              firmware-${{ matrix.name }}.elf -t elf \
+              firmware-${{ matrix.name }}.uf2
+          fi
           sha256sum firmware-${{ matrix.name }}.uf2
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
