@@ -118,13 +118,26 @@ fn detail_card<D: DrawTarget<Color = Rgb565>>(
             theme::MUTED,
             theme::SURFACE,
         )?;
-        font::right(
+        // Keep dynamic PIV metadata inside its own column. Values originate in
+        // host-provided labels and may be LABEL_MAX bytes long; drawing them at
+        // their full width can exhaust the retained scene command buffer.
+        const VALUE_X: i32 = 138;
+        const VALUE_RIGHT: i32 = (X + W) as i32 - 12;
+        let value_clip = Rect::new(
+            VALUE_X as u16,
+            row_top as u16,
+            (VALUE_RIGHT - VALUE_X) as u16,
+            RH as u16,
+        );
+        super::text_left_ellipsized_on(
             t,
             value,
-            EgPoint::new((X + W) as i32 - 12, cy),
+            EgPoint::new(VALUE_X, cy),
             Role::Mono,
             *color,
             theme::SURFACE,
+            value_clip,
+            false,
         )?;
     }
     Ok(())
