@@ -711,8 +711,9 @@ version = "0.5.0"
 criteria = "safe-to-deploy"
 
 [[exemptions.pin-project-lite]]
-version = "0.2.17"
+version = "0.2.19"
 criteria = "safe-to-deploy"
+notes = "Latest non-yanked compatible release; explicit cargo-vet exemption pending an independent review of the crate update."
 
 [[exemptions.pio]]
 version = "0.3.0"
@@ -1019,8 +1020,9 @@ version = "0.61.2"
 criteria = "safe-to-deploy"
 
 [[exemptions.wnaf]]
-version = "0.14.0"
+version = "0.14.1"
 criteria = "safe-to-deploy"
+notes = "Non-yanked compatible patch release replacing yanked 0.14.0; explicit cargo-vet exemption pending an independent review of the crate update."
 
 [[exemptions.x25519-dalek]]
 version = "2.0.1"
