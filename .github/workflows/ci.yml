@@ -313,9 +313,15 @@ jobs:
 
       - name: package firmware-${{ matrix.name }}.uf2
         run: |
-          nix develop -c ./scripts/pt.sh \
-            target/thumbv8m.main-none-eabihf/release/firmware \
-            firmware-${{ matrix.name }}.elf
+          if [ "${{ matrix.name }}" = "amoled" ]; then
+            nix develop -c ./scripts/pt.sh \
+              target/thumbv8m.main-none-eabihf/release/firmware \
+              firmware-${{ matrix.name }}.elf --abs-block
+          else
+            nix develop -c ./scripts/pt.sh \
+              target/thumbv8m.main-none-eabihf/release/firmware \
+              firmware-${{ matrix.name }}.elf
+          fi
           nix develop -c picotool uf2 convert \
             firmware-${{ matrix.name }}.elf -t elf \
             firmware-${{ matrix.name }}.uf2
