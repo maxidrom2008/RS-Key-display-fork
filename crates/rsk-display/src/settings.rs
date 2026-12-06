@@ -262,18 +262,18 @@ where
             }
             if let Some(p) = self.touch.read() {
                 last = Instant::now();
-                let action = self.settings_touch(
+                let repaint = match self.settings_touch(
                     p,
                     &mut page,
                     &mut last,
                     &mut display_dirty,
                     &mut presence_dirty,
                     &mut security_scroll,
-                );
-                if let MenuAction::Leave(next) = action {
-                    break next;
-                }
-                let repaint = matches!(action, MenuAction::Repaint);
+                ) {
+                    MenuAction::Leave(next) => break next,
+                    MenuAction::Idle => false,
+                    MenuAction::Repaint => true,
+                };
                 // A sub-modal (e.g. the audit log) may have slept + locked via the power
                 // button; if so, unwind without repainting over the now-blanked panel —
                 // status_task owns the asleep/Locked state from here.
