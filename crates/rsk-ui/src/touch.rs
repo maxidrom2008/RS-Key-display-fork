@@ -104,20 +104,12 @@ pub fn parse_ft3168(report: &[u8], panel_width: u16, panel_height: u16) -> Optio
     Some(Point::new(x, y))
 }
 
-/// Map CST820's 360x440 full-glass coordinates to the shared 240x320 UI.
-///
-/// The AMOLED renderer occupies physical x=16..352 (exclusive) and y=0..448
-/// on the 368x448 panel. Touch samples are first mapped endpoint-to-endpoint
-/// onto the physical glass; samples in the two black side margins are rejected
-/// rather than activating controls that are not drawn beneath them. The 7:5
-/// inverse then matches the renderer's nearest-neighbour pixel replication.
+/// Map CST820's 360x440 coordinates to the complete 240x320 logical UI.
 pub fn map_cst820_to_ui(point: Point) -> Option<Point> {
     const TOUCH_MIN_X: u32 = 2;
     const TOUCH_MAX_X: u32 = 359;
     const TOUCH_MIN_Y: u32 = 1;
     const TOUCH_MAX_Y: u32 = 439;
-    const PANEL_MAX_X: u32 = 367;
-    const PANEL_MAX_Y: u32 = 447;
 
     let raw_x = u32::from(point.x);
     let raw_y = u32::from(point.y);
@@ -127,55 +119,36 @@ pub fn map_cst820_to_ui(point: Point) -> Option<Point> {
         return None;
     }
 
-    // Calibrate both axes against the corner samples observed on the physical
-    // unit. Stretch the measured sensor rectangle over the full glass before
-    // applying the centred 336x448 content transform.
-    let physical_x = ((raw_x - TOUCH_MIN_X) * PANEL_MAX_X + (TOUCH_MAX_X - TOUCH_MIN_X) / 2)
+    // Endpoint-to-endpoint sensor calibration, then exact inverse of the
+    // renderer's independent 368/240 and 448/320 rational scales.
+    let physical_x = ((raw_x - TOUCH_MIN_X) * 367
+        + (TOUCH_MAX_X - TOUCH_MIN_X) / 2)
         / (TOUCH_MAX_X - TOUCH_MIN_X);
-    let physical_y = ((raw_y - TOUCH_MIN_Y) * PANEL_MAX_Y + (TOUCH_MAX_Y - TOUCH_MIN_Y) / 2)
+    let physical_y = ((raw_y - TOUCH_MIN_Y) * 447
+        + (TOUCH_MAX_Y - TOUCH_MIN_Y) / 2)
         / (TOUCH_MAX_Y - TOUCH_MIN_Y);
-
-    let physical = Point::new(
-        u16::try_from(physical_x).ok()?,
-        u16::try_from(physical_y).ok()?,
-    );
-    map_rp2350_amoled_to_ui(physical)
+    map_rp2350_amoled_to_ui(Point::new(physical_x as u16, physical_y as u16))
 }
 
-/// Convert a physical pixel on the 368x448 AMOLED glass into the shared
-/// 240x320 logical UI coordinate space. Pixels in the 16-pixel side margins
-/// are outside the rendered content and are rejected.
+/// Inverse-map a physical 368x448 pixel to the 240x320 logical UI.
 pub fn map_rp2350_amoled_to_ui(point: Point) -> Option<Point> {
-    const CONTENT_LEFT: u16 = 16;
-    const CONTENT_RIGHT: u16 = 351;
-    const PHYSICAL_HEIGHT: u16 = 448;
-
-    if !(CONTENT_LEFT..=CONTENT_RIGHT).contains(&point.x) || point.y >= PHYSICAL_HEIGHT {
+    if point.x >= 368 || point.y >= 448 {
         return None;
     }
-
-    let logical_x = (u32::from(point.x - CONTENT_LEFT) * 5 / 7) as u16;
-    let logical_y = (u32::from(point.y) * 5 / 7) as u16;
-    if logical_x >= PANEL_W || logical_y >= PANEL_H {
-        return None;
-    }
+    let logical_x = (u32::from(point.x) * 240 / 368) as u16;
+    let logical_y = (u32::from(point.y) * 320 / 448) as u16;
     Some(Point::new(logical_x, logical_y))
 }
 
-/// Map a logical 240x320 UI rectangle to the physical AMOLED rectangle used
-/// by the planned 336x448 centred rendering area. This is a renderer helper;
-/// touch calibration remains a separate hardware validation step.
+/// Map a logical UI rectangle to the complete 368x448 physical panel.
+/// Each axis uses its exact independent rational scale; no guessed offset or
+/// unused side gutter remains.
 pub fn map_ui_rect_to_rp2350_amoled(rect: Rect) -> Option<Rect> {
-    const X_OFFSET: u32 = 16;
-    const SCALE_NUMERATOR: u32 = 7;
-    const SCALE_DENOMINATOR: u32 = 5;
     const PHYSICAL_WIDTH: u32 = 368;
     const PHYSICAL_HEIGHT: u32 = 448;
-
     if rect.w == 0 || rect.h == 0 {
         return None;
     }
-
     let x0 = u32::from(rect.x);
     let y0 = u32::from(rect.y);
     let x1 = x0.checked_add(u32::from(rect.w))?;
@@ -183,24 +156,18 @@ pub fn map_ui_rect_to_rp2350_amoled(rect: Rect) -> Option<Rect> {
     if x1 > u32::from(PANEL_W) || y1 > u32::from(PANEL_H) {
         return None;
     }
-
-    // ceil(a * 7 / 5) gives the first physical pixel whose inverse-mapped
-    // logical coordinate is >= a.
-    let scale_edge = |value: u32| -> Option<u32> {
-        value
-            .checked_mul(SCALE_NUMERATOR)?
-            .checked_add(SCALE_DENOMINATOR - 1)
-            .map(|v| v / SCALE_DENOMINATOR)
+    let ceil_scale = |value: u32, numerator: u32, denominator: u32| -> Option<u32> {
+        value.checked_mul(numerator)?
+            .checked_add(denominator - 1)
+            .map(|v| v / denominator)
     };
-
-    let px0 = X_OFFSET.checked_add(scale_edge(x0)?)?;
-    let px1 = X_OFFSET.checked_add(scale_edge(x1)?)?;
-    let py0 = scale_edge(y0)?;
-    let py1 = scale_edge(y1)?;
+    let px0 = ceil_scale(x0, PHYSICAL_WIDTH, u32::from(PANEL_W))?;
+    let px1 = ceil_scale(x1, PHYSICAL_WIDTH, u32::from(PANEL_W))?;
+    let py0 = ceil_scale(y0, PHYSICAL_HEIGHT, u32::from(PANEL_H))?;
+    let py1 = ceil_scale(y1, PHYSICAL_HEIGHT, u32::from(PANEL_H))?;
     if px1 > PHYSICAL_WIDTH || py1 > PHYSICAL_HEIGHT || px0 >= px1 || py0 >= py1 {
         return None;
     }
-
     Some(Rect::new(
         u16::try_from(px0).ok()?,
         u16::try_from(py0).ok()?,
