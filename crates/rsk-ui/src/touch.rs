@@ -106,27 +106,19 @@ pub fn parse_ft3168(report: &[u8], panel_width: u16, panel_height: u16) -> Optio
 
 /// Map CST820's 360x440 coordinates to the complete 240x320 logical UI.
 pub fn map_cst820_to_ui(point: Point) -> Option<Point> {
-    const TOUCH_MIN_X: u32 = 2;
-    const TOUCH_MAX_X: u32 = 359;
-    const TOUCH_MIN_Y: u32 = 1;
-    const TOUCH_MAX_Y: u32 = 439;
+    const TOUCH_MAX_X: u32 = 359; // 360 coordinate values: 0..=359.
+    const TOUCH_MAX_Y: u32 = 439; // 440 coordinate values: 0..=439.
 
     let raw_x = u32::from(point.x);
     let raw_y = u32::from(point.y);
-    if !(TOUCH_MIN_X..=TOUCH_MAX_X).contains(&raw_x)
-        || !(TOUCH_MIN_Y..=TOUCH_MAX_Y).contains(&raw_y)
-    {
+    if raw_x > TOUCH_MAX_X || raw_y > TOUCH_MAX_Y {
         return None;
     }
 
-    // Endpoint-to-endpoint sensor calibration, then exact inverse of the
-    // renderer's independent 368/240 and 448/320 rational scales.
-    let physical_x = ((raw_x - TOUCH_MIN_X) * 367
-        + (TOUCH_MAX_X - TOUCH_MIN_X) / 2)
-        / (TOUCH_MAX_X - TOUCH_MIN_X);
-    let physical_y = ((raw_y - TOUCH_MIN_Y) * 447
-        + (TOUCH_MAX_Y - TOUCH_MIN_Y) / 2)
-        / (TOUCH_MAX_Y - TOUCH_MIN_Y);
+    // Map the complete sensor coordinate range endpoint-to-endpoint onto the
+    // complete glass, rounding to the nearest physical pixel.
+    let physical_x = (raw_x * 367 + TOUCH_MAX_X / 2) / TOUCH_MAX_X;
+    let physical_y = (raw_y * 447 + TOUCH_MAX_Y / 2) / TOUCH_MAX_Y;
     map_rp2350_amoled_to_ui(Point::new(physical_x as u16, physical_y as u16))
 }
 
