@@ -91,13 +91,19 @@ fn cst820_no_points_is_none() {
 fn cst820_lift_event_is_not_a_pressed_contact() {
     // XPOS_H[7:6] = 01 is LIFT_UP. The report can still contain the last
     // coordinates and a non-zero point count, but it must release the touch.
-    assert_eq!(parse_cst820(&[0, 1, 0x41, 0x23, 0x01, 0xB7], 360, 440), None);
+    assert_eq!(
+        parse_cst820(&[0, 1, 0x41, 0x23, 0x01, 0xB7], 360, 440),
+        None
+    );
 }
 
 #[test]
 fn cst820_no_event_is_not_a_pressed_contact() {
     // XPOS_H[7:6] = 11 is EVENT_NONE.
-    assert_eq!(parse_cst820(&[0, 1, 0xC1, 0x23, 0x01, 0xB7], 360, 440), None);
+    assert_eq!(
+        parse_cst820(&[0, 1, 0xC1, 0x23, 0x01, 0xB7], 360, 440),
+        None
+    );
 }
 
 #[test]
@@ -158,7 +164,10 @@ fn ft3168_short_report_or_zero_panel_is_none() {
 
 #[test]
 fn amoled_transform_maps_all_four_panel_corners() {
-    assert_eq!(map_rp2350_amoled_to_ui(Point::new(0, 0)), Some(Point::new(0, 0)));
+    assert_eq!(
+        map_rp2350_amoled_to_ui(Point::new(0, 0)),
+        Some(Point::new(0, 0))
+    );
     assert_eq!(
         map_rp2350_amoled_to_ui(Point::new(367, 447)),
         Some(Point::new(239, 319))
