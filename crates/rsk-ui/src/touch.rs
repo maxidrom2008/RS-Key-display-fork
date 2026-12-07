@@ -149,7 +149,8 @@ pub fn map_ui_rect_to_rp2350_amoled(rect: Rect) -> Option<Rect> {
         return None;
     }
     let ceil_scale = |value: u32, numerator: u32, denominator: u32| -> Option<u32> {
-        value.checked_mul(numerator)?
+        value
+            .checked_mul(numerator)?
             .checked_add(denominator - 1)
             .map(|v| v / denominator)
     };
