@@ -65,6 +65,18 @@ pub fn parse_cst820(report: &[u8], touch_width: u16, touch_height: u16) -> Optio
     if report.len() < 6 || report[1] & 0x0F == 0 || touch_width == 0 || touch_height == 0 {
         return None;
     }
+
+    // CST8xx encodes the contact event in XPOS_H[7:6]. A lift report still
+    // carries the last coordinates and may still have a non-zero point count;
+    // treating it as a press breaks the shared TouchPad release/debounce logic.
+    const EVENT_SHIFT: u8 = 6;
+    const EVENT_PRESS_DOWN: u8 = 0;
+    const EVENT_CONTACT: u8 = 2;
+    let event = report[2] >> EVENT_SHIFT;
+    if event != EVENT_PRESS_DOWN && event != EVENT_CONTACT {
+        return None;
+    }
+
     let x = (u16::from(report[2] & 0x0F) << 8) | u16::from(report[3]);
     let y = (u16::from(report[4] & 0x0F) << 8) | u16::from(report[5]);
     if x >= touch_width || y >= touch_height {
