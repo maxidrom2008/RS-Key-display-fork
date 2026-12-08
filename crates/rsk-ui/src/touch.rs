@@ -125,10 +125,7 @@ pub fn map_cst820_to_ui(point: Point) -> Option<Point> {
 pub fn map_rp2350_amoled_to_ui(point: Point) -> Option<Point> {
     const VIEW_X: u32 = 16;
     const VIEW_RIGHT: u32 = 352;
-    if u32::from(point.x) < VIEW_X
-        || u32::from(point.x) >= VIEW_RIGHT
-        || point.y >= 448
-    {
+    if u32::from(point.x) < VIEW_X || u32::from(point.x) >= VIEW_RIGHT || point.y >= 448 {
         return None;
     }
     let logical_x = ((u32::from(point.x) - VIEW_X) * 5 / 7) as u16;
@@ -155,9 +152,8 @@ pub fn map_ui_rect_to_rp2350_amoled(rect: Rect) -> Option<Rect> {
     if x1 > u32::from(PANEL_W) || y1 > u32::from(PANEL_H) {
         return None;
     }
-    let scale_edge = |value: u32| -> Option<u32> {
-        value.checked_mul(7)?.checked_add(4).map(|v| v / 5)
-    };
+    let scale_edge =
+        |value: u32| -> Option<u32> { value.checked_mul(7)?.checked_add(4).map(|v| v / 5) };
     let px0 = VIEW_X.checked_add(scale_edge(x0)?)?;
     let px1 = VIEW_X.checked_add(scale_edge(x1)?)?;
     let py0 = scale_edge(y0)?;
