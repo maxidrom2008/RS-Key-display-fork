@@ -104,10 +104,10 @@ pub fn parse_ft3168(report: &[u8], panel_width: u16, panel_height: u16) -> Optio
     Some(Point::new(x, y))
 }
 
-/// Map CST820's 360x440 coordinates to the complete 240x320 logical UI.
+/// Map CST820's 360x440 coordinates to the aspect-preserving UI image.
 pub fn map_cst820_to_ui(point: Point) -> Option<Point> {
-    const TOUCH_MAX_X: u32 = 359; // 360 coordinate values: 0..=359.
-    const TOUCH_MAX_Y: u32 = 439; // 440 coordinate values: 0..=439.
+    const TOUCH_MAX_X: u32 = 359;
+    const TOUCH_MAX_Y: u32 = 439;
 
     let raw_x = u32::from(point.x);
     let raw_y = u32::from(point.y);
@@ -115,27 +115,34 @@ pub fn map_cst820_to_ui(point: Point) -> Option<Point> {
         return None;
     }
 
-    // Map the complete sensor coordinate range endpoint-to-endpoint onto the
-    // complete glass, rounding to the nearest physical pixel.
     let physical_x = (raw_x * 367 + TOUCH_MAX_X / 2) / TOUCH_MAX_X;
     let physical_y = (raw_y * 447 + TOUCH_MAX_Y / 2) / TOUCH_MAX_Y;
     map_rp2350_amoled_to_ui(Point::new(physical_x as u16, physical_y as u16))
 }
 
-/// Inverse-map a physical 368x448 pixel to the 240x320 logical UI.
+/// Map physical panel coordinates back through the centered 336x448
+/// aspect-preserving viewport (uniform 7:5 scale, 16 px horizontal gutters).
 pub fn map_rp2350_amoled_to_ui(point: Point) -> Option<Point> {
-    if point.x >= 368 || point.y >= 448 {
+    const VIEW_X: u32 = 16;
+    const VIEW_RIGHT: u32 = 352;
+    if u32::from(point.x) < VIEW_X
+        || u32::from(point.x) >= VIEW_RIGHT
+        || point.y >= 448
+    {
         return None;
     }
-    let logical_x = (u32::from(point.x) * 240 / 368) as u16;
-    let logical_y = (u32::from(point.y) * 320 / 448) as u16;
+    let logical_x = ((u32::from(point.x) - VIEW_X) * 5 / 7) as u16;
+    let logical_y = (u32::from(point.y) * 5 / 7) as u16;
+    if logical_x >= PANEL_W || logical_y >= PANEL_H {
+        return None;
+    }
     Some(Point::new(logical_x, logical_y))
 }
 
-/// Map a logical UI rectangle to the complete 368x448 physical panel.
-/// Each axis uses its exact independent rational scale; no guessed offset or
-/// unused side gutter remains.
+/// Map a logical UI rectangle to the centered, aspect-preserving 336x448
+/// viewport on the 368x448 panel. Both axes use the exact same 7:5 scale.
 pub fn map_ui_rect_to_rp2350_amoled(rect: Rect) -> Option<Rect> {
+    const VIEW_X: u32 = 16;
     const PHYSICAL_WIDTH: u32 = 368;
     const PHYSICAL_HEIGHT: u32 = 448;
     if rect.w == 0 || rect.h == 0 {
@@ -148,16 +155,13 @@ pub fn map_ui_rect_to_rp2350_amoled(rect: Rect) -> Option<Rect> {
     if x1 > u32::from(PANEL_W) || y1 > u32::from(PANEL_H) {
         return None;
     }
-    let ceil_scale = |value: u32, numerator: u32, denominator: u32| -> Option<u32> {
-        value
-            .checked_mul(numerator)?
-            .checked_add(denominator - 1)
-            .map(|v| v / denominator)
+    let scale_edge = |value: u32| -> Option<u32> {
+        value.checked_mul(7)?.checked_add(4).map(|v| v / 5)
     };
-    let px0 = ceil_scale(x0, PHYSICAL_WIDTH, u32::from(PANEL_W))?;
-    let px1 = ceil_scale(x1, PHYSICAL_WIDTH, u32::from(PANEL_W))?;
-    let py0 = ceil_scale(y0, PHYSICAL_HEIGHT, u32::from(PANEL_H))?;
-    let py1 = ceil_scale(y1, PHYSICAL_HEIGHT, u32::from(PANEL_H))?;
+    let px0 = VIEW_X.checked_add(scale_edge(x0)?)?;
+    let px1 = VIEW_X.checked_add(scale_edge(x1)?)?;
+    let py0 = scale_edge(y0)?;
+    let py1 = scale_edge(y1)?;
     if px1 > PHYSICAL_WIDTH || py1 > PHYSICAL_HEIGHT || px0 >= px1 || py0 >= py1 {
         return None;
     }
