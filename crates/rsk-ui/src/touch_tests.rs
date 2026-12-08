@@ -120,12 +120,14 @@ fn cst820_rejects_short_reports_and_zero_dimensions() {
 }
 
 #[test]
-fn cst820_coordinates_map_to_full_ui_area() {
-    assert_eq!(map_cst820_to_ui(Point::new(0, 0)), Some(Point::new(0, 0)));
+fn cst820_coordinates_map_to_aspect_preserving_viewport() {
+    assert_eq!(map_cst820_to_ui(Point::new(16, 0)), Some(Point::new(0, 0)));
     assert_eq!(
-        map_cst820_to_ui(Point::new(359, 439)),
+        map_cst820_to_ui(Point::new(343, 439)),
         Some(Point::new(239, 319))
     );
+    assert_eq!(map_cst820_to_ui(Point::new(0, 0)), None);
+    assert_eq!(map_cst820_to_ui(Point::new(359, 439)), None);
     assert_eq!(map_cst820_to_ui(Point::new(360, 0)), None);
     assert_eq!(map_cst820_to_ui(Point::new(0, 440)), None);
 }
@@ -163,31 +165,30 @@ fn ft3168_short_report_or_zero_panel_is_none() {
 }
 
 #[test]
-fn amoled_transform_maps_all_four_panel_corners() {
+fn amoled_transform_maps_aspect_preserving_viewport() {
+    assert_eq!(map_rp2350_amoled_to_ui(Point::new(16, 0)), Some(Point::new(0, 0)));
     assert_eq!(
-        map_rp2350_amoled_to_ui(Point::new(0, 0)),
-        Some(Point::new(0, 0))
-    );
-    assert_eq!(
-        map_rp2350_amoled_to_ui(Point::new(367, 447)),
+        map_rp2350_amoled_to_ui(Point::new(351, 447)),
         Some(Point::new(239, 319))
     );
+    assert_eq!(map_rp2350_amoled_to_ui(Point::new(15, 0)), None);
+    assert_eq!(map_rp2350_amoled_to_ui(Point::new(352, 0)), None);
     assert_eq!(map_rp2350_amoled_to_ui(Point::new(368, 0)), None);
-    assert_eq!(map_rp2350_amoled_to_ui(Point::new(0, 448)), None);
+    assert_eq!(map_rp2350_amoled_to_ui(Point::new(16, 448)), None);
 }
 
 #[test]
-fn amoled_rect_transform_covers_full_panel() {
+fn amoled_rect_transform_covers_centered_viewport() {
     assert_eq!(
         map_ui_rect_to_rp2350_amoled(Rect::new(0, 0, PANEL_W, PANEL_H)),
-        Some(Rect::new(0, 0, 368, 448))
+        Some(Rect::new(16, 0, 336, 448))
     );
 }
 
 #[test]
 fn amoled_rect_transform_matches_inverse_pixel_mapping() {
     for y in 0..448 {
-        for x in 0..368 {
+        for x in 16..352 {
             let point = map_rp2350_amoled_to_ui(Point::new(x, y)).unwrap();
             let rect = map_ui_rect_to_rp2350_amoled(Rect::new(point.x, point.y, 1, 1))
                 .expect("mapped logical pixel must have a physical rectangle");
