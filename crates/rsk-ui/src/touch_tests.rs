@@ -166,7 +166,10 @@ fn ft3168_short_report_or_zero_panel_is_none() {
 
 #[test]
 fn amoled_transform_maps_aspect_preserving_viewport() {
-    assert_eq!(map_rp2350_amoled_to_ui(Point::new(16, 0)), Some(Point::new(0, 0)));
+    assert_eq!(
+        map_rp2350_amoled_to_ui(Point::new(16, 0)),
+        Some(Point::new(0, 0))
+    );
     assert_eq!(
         map_rp2350_amoled_to_ui(Point::new(351, 447)),
         Some(Point::new(239, 319))
