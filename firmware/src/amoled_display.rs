@@ -50,8 +50,8 @@ const LOGICAL_WIDTH: u16 = rsk_ui::PANEL_W;
 const LOGICAL_HEIGHT: u16 = rsk_ui::PANEL_H;
 const OUTPUT_ROW_BYTES: usize = PHYSICAL_WIDTH as usize * 2;
 
-/// The shared UI remains 240x320; each axis is scaled independently to fill
-/// the complete 368x448 AMOLED panel.
+/// The shared UI remains 240x320; it is uniformly scaled 7:5 to 336x448
+/// and centered with 16-pixel side gutters on the 368x448 AMOLED panel.
 pub(crate) struct Panel {
     hardware: Sh8601Panel,
     damage_key: rsk_ui::scene::DamageKey,
@@ -139,11 +139,11 @@ impl Panel {
 }
 
 fn scale_x_edge(value: u16) -> u16 {
-    ((u32::from(value) * 368).div_ceil(240)) as u16
+    16 + ((u32::from(value) * 7).div_ceil(5)) as u16
 }
 
 fn scale_y_edge(value: u16) -> u16 {
-    ((u32::from(value) * 448).div_ceil(320)) as u16
+    ((u32::from(value) * 7).div_ceil(5)) as u16
 }
 
 impl OriginDimensions for Panel {
