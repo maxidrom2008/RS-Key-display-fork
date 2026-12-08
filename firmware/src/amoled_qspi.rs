@@ -63,11 +63,11 @@ impl PioQspiTx {
         config.shift_out.direction = ShiftDirection::Left;
         config.shift_out.threshold = 8;
         config.fifo_join = FifoJoin::TxOnly;
-        config.clock_divider = 1u8.into();
+        config.clock_divider = 2u8.into();
 
-        // Match the vendor transport: one 4-bit transfer every two system-clock
-        // cycles. At the standard 150 MHz RP2350 clock this produces a 75 MHz
-        // QSPI clock; do not silently overclock the MCU to match the old LCD path.
+        // Keep the QSPI clock below the panel's 50 MHz recommendation.
+        // Each QSPI bit is clocked over two PIO cycles, so at 150 MHz sysclk
+        // a divider of 2 yields a 37.5 MHz QSPI clock.
         assert_eq!(
             embassy_rp::clocks::clk_sys_freq(),
             150_000_000,
