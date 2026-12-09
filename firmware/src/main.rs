@@ -929,7 +929,7 @@ async fn main(spawner: Spawner) {
     core1::spawn(p.CORE1);
 
     // Standard key: BOOTSEL by default, or a dedicated `PRESENCE_PIN` GPIO button.
-    // Display build: the touchscreen is the presence source (a `PRESENCE_PIN` is
+    // AMOLED V2 build: the touchscreen is the presence source (a `PRESENCE_PIN` is
     // rejected at compile time — see the `BUILD_PRESENCE_IS_GPIO` assert above).
     #[cfg(not(feature = "amoled-display"))]
     let presence_ref = {
@@ -940,7 +940,7 @@ async fn main(spawner: Spawner) {
         };
         PRESENCE.init(RefCell::new(presence))
     };
-        #[cfg(feature = "amoled-display")]
+    #[cfg(feature = "amoled-display")]
     let presence_ref = PRESENCE.init(RefCell::new(amoled_display::TouchPresence::new(amoled_ui)));
     let platform_ref = RESCUE_PLATFORM.init(RefCell::new(rescue_platform::RescuePlatform));
     let hooks_ref = DEVICE_HOOKS.init(RefCell::new(handler::DeviceHooks));

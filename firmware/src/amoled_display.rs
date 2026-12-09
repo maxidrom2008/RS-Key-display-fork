@@ -400,10 +400,7 @@ impl Touch {
         i2c.blocking_write(CST820_ADDRESS, &[0xFA, 0x60])
             .expect("CST820 point-mode write failed");
 
-        Self {
-            i2c,
-            _reset: reset,
-        }
+        Self { i2c, _reset: reset }
     }
 }
 
@@ -417,8 +414,7 @@ impl TouchPad for Touch {
         {
             return None;
         }
-        let point =
-            rsk_ui::touch::parse_cst820(&report, CST820_TOUCH_WIDTH, CST820_TOUCH_HEIGHT)?;
+        let point = rsk_ui::touch::parse_cst820(&report, CST820_TOUCH_WIDTH, CST820_TOUCH_HEIGHT)?;
         rsk_ui::touch::map_cst820_to_ui(point)
     }
 }
