@@ -28,7 +28,7 @@
 #   flavors — every feature combination of the firmware (no-touch ×
 #             advertise-pqc × fips-profile), the strong-pin / always-uv /
 #             strict-up behavior flavors (each with a pqc pair), and the
-#             trusted-display build, each packaged as a downloadable
+#             AMOLED V2 build, each packaged as a downloadable
 #             firmware-<flavor>.uf2 artifact.
 #   knob-builds — build smokes for the compile-time env knobs (docs/build.md),
 #             five parallel rows over `scripts/ci-knobs.sh`: all VIDPID presets,
@@ -44,7 +44,7 @@ name: ci
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/rp2350-amoled-18]
   pull_request:
 
 permissions:

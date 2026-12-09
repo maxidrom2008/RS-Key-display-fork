@@ -46,6 +46,7 @@ use rsk_fs::Fs;
 use rsk_usb::ccid::{ATR_RSKEY, ATR_YUBIKEY, Ccid};
 use rsk_usb::ctaphid::{CtapHid, FIDO_REPORT_DESCRIPTOR};
 
+// The only panel backend in this fork is Waveshare CO5300AF-05 + CST820 (AMOLED V2).
 #[cfg(feature = "amoled-display")]
 mod amoled_display;
 #[cfg(feature = "amoled-transport")]
