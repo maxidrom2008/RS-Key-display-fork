@@ -298,36 +298,9 @@ in
       name = "firmware-pico";
       vidpid = "Pico";
     };
-    # Trusted-display flavor for the Waveshare RP2350-Touch-LCD-2.8: 16 MB flash,
-    # and the ST7789 panel is the status indicator instead of an addressable LED
-    # (LED_KIND=none), which also frees GPIO16 for the backlight. Experimental;
-    # the panel is HW-verified (Phase 1), so it now ships in the signed release.
-    firmware-display = mkFirmware {
-      name = "firmware-display";
-      flashSize = "16M";
-      ledKind = "none";
-      cargoFlags = [
-        "--features"
-        "display"
-      ];
-    };
-    # The same trusted-display build for the **V2 revision** of that board, whose
-    # touch controller is a CST3530 rather than the V1's CST328. Only the touch
-    # driver changes: with the wrong one the panel draws and nothing responds, so
-    # the two can not share an image.
-    firmware-display-v2 = mkFirmware {
-      name = "firmware-display-v2";
-      flashSize = "16M";
-      ledKind = "none";
-      tpChip = "cst3530";
-      cargoFlags = [
-        "--features"
-        "display"
-      ];
-    };
-    # Waveshare RP2350-Touch-AMOLED-1.8: SH8601 QSPI panel, CST820 touch.
+    # Waveshare RP2350-Touch-AMOLED-1.8: CO5300AF-05 QSPI panel, CST820 touch.
     # This selects the integrated trusted-display backend, not the experimental
-    # transport-only feature and not the ST7789 display flavor.
+    # transport-only feature and is the only supported display flavor.
     firmware-amoled = mkFirmware {
       name = "firmware-amoled";
       flashSize = "16M";

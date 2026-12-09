@@ -27,11 +27,7 @@ use embassy_rp::pio::InterruptHandler as PioIrq;
 // from the phy record (PicoForge); a `none` build pulls in none of them. DMA_CH0
 // and the PIO0/DMA IRQs stay bound unconditionally (the type is used by
 // `bind_interrupts!` below — harmless when no backend uses it).
-#[cfg(any(
-    feature = "display",
-    feature = "amoled-display",
-    not(led_kind = "none")
-))]
+#[cfg(any(feature = "amoled-display", not(led_kind = "none")))]
 use embassy_rp::pio::Pio;
 #[cfg(not(led_kind = "none"))]
 use embassy_rp::pio_programs::ws2812::{PioWs2812, PioWs2812Program};
@@ -59,8 +55,6 @@ mod amoled_panel;
 #[allow(dead_code)]
 mod amoled_qspi;
 mod core1;
-#[cfg(feature = "display")]
-mod display;
 mod flash_storage;
 mod handler;
 mod led;
@@ -73,27 +67,14 @@ mod usb_attach;
 mod vendor;
 mod worker;
 
-// The `display` build turns the ST7789 panel into the status indicator, and its
-// backlight sits on GPIO16 — the default addressable-LED pin. So the panel and the
-// LED can't coexist: the flavor must be built `LED_KIND=none` (which also frees
-// GPIO16). Fail loudly at compile time rather than silently double-claim the pin.
-#[cfg(all(feature = "display", not(led_kind = "none")))]
-compile_error!(
-    "the `display` build requires LED_KIND=none (the ST7789 panel replaces the LED \
-     and its backlight uses GPIO16); build with `LED_KIND=none ... --features \
-     display` — the `firmware-display` nix flavor sets this for you"
-);
-
 #[cfg(all(feature = "amoled-display", not(led_kind = "none")))]
 compile_error!(
     "the `amoled-display` build requires LED_KIND=none (GPIO 9-17 are used by the panel and touch controller)"
 );
-#[cfg(all(feature = "display", feature = "amoled-display"))]
-compile_error!("choose exactly one display backend: `display` or `amoled-display`");
 
 use flash_storage::FLASH_SIZE;
 use handler::{FidoRng, Store};
-#[cfg(not(any(feature = "display", feature = "amoled-display")))]
+#[cfg(not(feature = "amoled-display"))]
 use presence::ButtonPresence;
 use worker::{ClientCcid, ClientCtap, Worker};
 
@@ -192,14 +173,11 @@ const BUILD_LED_POWER_ENABLED: bool = env_u16(env!("PK_LED_POWER_ENABLED")) != 0
 #[cfg(not(led_kind = "none"))]
 const BUILD_LED_POWER_PIN: u8 = env_u16(env!("PK_LED_POWER_PIN")) as u8;
 const BUILD_PRESENCE_IS_GPIO: bool = env_u16(env!("PK_PRESENCE_IS_GPIO")) != 0;
-#[cfg(not(feature = "display"))]
 const BUILD_PRESENCE_PIN: u8 = env_u16(env!("PK_PRESENCE_PIN")) as u8;
-#[cfg(not(feature = "display"))]
 const BUILD_PRESENCE_ACTIVE_HIGH: bool = env_u16(env!("PK_PRESENCE_ACTIVE_HIGH")) != 0;
 
 // Active-high polarity only applies to a GPIO presence button (BOOTSEL has a fixed
 // sense); flag a stray `PRESENCE_ACTIVE_HIGH` set without a GPIO `PRESENCE_PIN`.
-#[cfg(not(feature = "display"))]
 const _: () = assert!(
     !BUILD_PRESENCE_ACTIVE_HIGH || BUILD_PRESENCE_IS_GPIO,
     "PRESENCE_ACTIVE_HIGH only applies with a GPIO PRESENCE_PIN"
@@ -207,164 +185,11 @@ const _: () = assert!(
 
 // Touchscreen builds take user presence from the panel, not a GPIO button, so a
 // `PRESENCE_PIN` would be silently ignored — fail the build loudly instead.
-#[cfg(any(feature = "display", feature = "amoled-display"))]
+#[cfg(feature = "amoled-display")]
 const _: () = assert!(
     !BUILD_PRESENCE_IS_GPIO,
     "PRESENCE_PIN has no effect on a `display` build (presence is the touchscreen); \
      drop PRESENCE_PIN, or build without --features display"
-);
-
-// Display-sleep wake button (the `display` build only): build.rs bakes the GPIO
-// (default 25 = the BAT_PWR / KEY_BAT button on the Waveshare RP2350-Touch-LCD-2.8),
-// whether it is enabled (`WAKE_PIN=none` disables it for touch-only wake) and its
-// polarity. `main` claims the pin and hands an `Input` to `display::Ui::build`.
-#[cfg(feature = "display")]
-const BUILD_WAKE_ENABLED: bool = env_u16(env!("PK_WAKE_ENABLED")) != 0;
-#[cfg(feature = "display")]
-const BUILD_WAKE_PIN: u8 = env_u16(env!("PK_WAKE_PIN")) as u8;
-#[cfg(feature = "display")]
-const BUILD_WAKE_ACTIVE_HIGH: bool = env_u16(env!("PK_WAKE_ACTIVE_HIGH")) != 0;
-
-// The wake button must not collide with the LCD/touch GPIOs (10..=18) the display build
-// already drives — catch a bad `WAKE_PIN` at compile time rather than double-claim a pad.
-#[cfg(feature = "display")]
-const _: () = assert!(
-    !BUILD_WAKE_ENABLED || BUILD_WAKE_PIN < 10 || BUILD_WAKE_PIN > 18,
-    "WAKE_PIN collides with an LCD/touch GPIO (10..=18) owned by the display build"
-);
-// Display GPIOs — defaults for the Waveshare RP2350-Touch-LCD-2.8.
-// Override via BOARD=<name> or individual PK_DISPLAY_* env vars.
-#[cfg(feature = "display")]
-const BUILD_DISPLAY_SPI_FREQ_HZ: u32 = env_u32(env!("PK_DISPLAY_SPI_FREQ_HZ"));
-/// The display build's system clock. The panel's PIO program spends two instructions
-/// per serial bit, so `clk_sys` has to be exactly twice `display.spi_freq_hz` for the
-/// divider to be 1 — which is what puts this above the RP2350's rated 150 MHz. The
-/// trade is written down in docs/limitations.md; the const assert below is what stops
-/// a board file from moving one half of it without the other.
-#[cfg(feature = "display")]
-const BUILD_DISPLAY_SYS_CLOCK_HZ: u32 = 160_000_000;
-
-#[cfg(feature = "display")]
-const _: () = assert!(
-    BUILD_DISPLAY_SYS_CLOCK_HZ == BUILD_DISPLAY_SPI_FREQ_HZ * 2,
-    "display.spi_freq_hz must be exactly half the system clock: the PIO emits one bit \
-     per two cycles, and any other ratio needs a divider the transport does not set"
-);
-#[cfg(feature = "display")]
-const BUILD_DISPLAY_CS: u8 = env_u16(env!("PK_DISPLAY_CS")) as u8;
-#[cfg(feature = "display")]
-const BUILD_DISPLAY_DC: u8 = env_u16(env!("PK_DISPLAY_DC")) as u8;
-#[cfg(feature = "display")]
-const BUILD_DISPLAY_RST: u8 = env_u16(env!("PK_DISPLAY_RST")) as u8;
-#[cfg(feature = "display")]
-const BUILD_DISPLAY_BL_PIN: u8 = env_u16(env!("PK_DISPLAY_BL_PIN")) as u8;
-#[cfg(feature = "display")]
-const BUILD_DISPLAY_BL_PWM_SLICE: u8 = env_u16(env!("PK_DISPLAY_BL_PWM_SLICE")) as u8;
-#[cfg(feature = "display")]
-const BUILD_DISPLAY_BL_PWM_CHANNEL: u8 = env_u16(env!("PK_DISPLAY_BL_PWM_CHANNEL")) as u8;
-#[cfg(feature = "display")]
-const BUILD_DISPLAY_TP_RST: u8 = env_u16(env!("PK_DISPLAY_TP_RST")) as u8;
-#[cfg(feature = "display")]
-const BUILD_DISPLAY_I2C_FREQ_HZ: u32 = env_u32(env!("PK_DISPLAY_I2C_FREQ_HZ"));
-#[cfg(feature = "display")]
-pub(crate) const BUILD_DISPLAY_INVERT_COLORS: bool = env_u16(env!("PK_DISPLAY_INVERT_COLORS")) != 0;
-#[cfg(feature = "display")]
-pub(crate) const BUILD_DISPLAY_COLOR_ORDER: u8 = env_u16(env!("PK_DISPLAY_COLOR_ORDER")) as u8;
-
-// Display control GPIOs are board-configurable and claimed via AnyPin::steal
-// (CS/DC/RST/TP_RST) or Pwm::new_output_* (BL); PIO owns 10/11 and I2C1 owns 6/7.
-// Reject a pad owned by two drivers at compile time (no runtime guard).
-#[cfg(feature = "display")]
-const _: () = {
-    const DISPLAY_CTLS: &[u8] = &[
-        BUILD_DISPLAY_CS,
-        BUILD_DISPLAY_DC,
-        BUILD_DISPLAY_RST,
-        BUILD_DISPLAY_TP_RST,
-        BUILD_DISPLAY_BL_PIN,
-    ];
-    // Pins the panel's hard-wired PIO serial link (10/11) and I2C1 (6/7) own.
-    const HW_PINS: &[u8] = &[10, 11, 6, 7];
-
-    const fn contains(hay: &[u8], needle: u8) -> bool {
-        let mut i = 0;
-        while i < hay.len() {
-            if hay[i] == needle {
-                return true;
-            }
-            i += 1;
-        }
-        false
-    }
-
-    let mut i = 0;
-    while i < DISPLAY_CTLS.len() {
-        let mut j = i + 1;
-        while j < DISPLAY_CTLS.len() {
-            assert!(DISPLAY_CTLS[i] != DISPLAY_CTLS[j], "duplicate panel GPIO");
-            j += 1;
-        }
-        i += 1;
-    }
-
-    let mut i = 0;
-    while i < DISPLAY_CTLS.len() {
-        assert!(
-            !contains(HW_PINS, DISPLAY_CTLS[i]),
-            "panel control GPIO overlaps hard-wired PIO/I2C1 pin 6/7/10/11"
-        );
-        i += 1;
-    }
-
-    if BUILD_WAKE_ENABLED {
-        let mut i = 0;
-        while i < DISPLAY_CTLS.len() {
-            assert!(
-                DISPLAY_CTLS[i] != BUILD_WAKE_PIN,
-                "panel control GPIO overlaps WAKE_PIN"
-            );
-            i += 1;
-        }
-    }
-
-    #[cfg(not(led_kind = "none"))]
-    {
-        let mut i = 0;
-        while i < DISPLAY_CTLS.len() {
-            assert!(
-                DISPLAY_CTLS[i] != BUILD_LED_PIN,
-                "panel control GPIO overlaps LED_PIN"
-            );
-            i += 1;
-        }
-        if BUILD_LED_POWER_ENABLED {
-            let mut i = 0;
-            while i < DISPLAY_CTLS.len() {
-                assert!(
-                    DISPLAY_CTLS[i] != BUILD_LED_POWER_PIN,
-                    "panel control GPIO overlaps LED_POWER_PIN"
-                );
-                i += 1;
-            }
-        }
-    }
-};
-
-// Backlight PWM: the only valid (pin, slice, channel) combos on the RP2350.
-// Build.rs bakes the values; catch an unsupported combo at compile time so the
-// runtime `_ => unreachable!(...)` arm below is reachable only on a typo'd build.
-#[cfg(feature = "display")]
-const _: () = assert!(
-    matches!(
-        (
-            BUILD_DISPLAY_BL_PIN,
-            BUILD_DISPLAY_BL_PWM_SLICE,
-            BUILD_DISPLAY_BL_PWM_CHANNEL
-        ),
-        (16, 0, 0) | (17, 0, 1) | (18, 1, 0) | (19, 1, 1) | (20, 2, 0) | (21, 2, 1)
-    ),
-    "unsupported backlight PWM config (BL_PIN, SLICE, CHANNEL) — \
-     see the Pwm::new_output_* match in main.rs for the supported set"
 );
 
 // Optional nuisance user/status LED to hold OFF at boot (`USR_LED_PIN`): a plain
@@ -378,7 +203,6 @@ const BUILD_USR_LED_ACTIVE_HIGH: bool = env_u16(env!("PK_USR_LED_ACTIVE_HIGH")) 
 
 // USR_LED_PIN must own its pad — reject a build that aims it at any pin another
 // driver already claims, each check gated to where that pin exists.
-#[cfg(not(feature = "display"))]
 const _: () = assert!(
     !(BUILD_USR_LED_ENABLED && BUILD_PRESENCE_IS_GPIO && BUILD_USR_LED_PIN == BUILD_PRESENCE_PIN),
     "USR_LED_PIN must not equal a GPIO PRESENCE_PIN"
@@ -395,7 +219,7 @@ const _: () = assert!(
 );
 // Touchscreen builds have no onboard nuisance LED to silence; the panel owns
 // its GPIO bank, so refuse a user LED that could double-claim a panel pad.
-#[cfg(any(feature = "display", feature = "amoled-display"))]
+#[cfg(feature = "amoled-display")]
 const _: () = assert!(
     !BUILD_USR_LED_ENABLED,
     "USR_LED_PIN is not supported on a display build (the panel replaces the onboard LED)"
@@ -467,8 +291,6 @@ static PHY_MANUFACTURER: StaticCell<[u8; 64]> = StaticCell::new();
 /// the `TouchPresence` backend (the confirm prompt). Both run on the THREAD executor;
 /// `TouchPresence::request` is synchronous, so they never race. Same RefCell
 /// invariant as FS/RNG above — borrows never span `.await`.
-#[cfg(feature = "display")]
-static UI: StaticCell<RefCell<display::Ui>> = StaticCell::new();
 #[cfg(feature = "amoled-display")]
 static AMOLED_UI: StaticCell<RefCell<amoled_display::Ui>> = StaticCell::new();
 
@@ -543,11 +365,6 @@ async fn main(spawner: Spawner) {
     arm_stack_limit();
 
     let mut config = embassy_rp::config::Config::default();
-    #[cfg(feature = "display")]
-    {
-        config.clocks = embassy_rp::clocks::ClockConfig::system_freq(BUILD_DISPLAY_SYS_CLOCK_HZ)
-            .expect("the display system clock must have valid PLL parameters");
-    }
     #[cfg(feature = "amoled-display")]
     {
         config.clocks = embassy_rp::clocks::ClockConfig::system_freq(150_000_000)
@@ -799,8 +616,8 @@ async fn main(spawner: Spawner) {
 
     // Advertise CCID secure PIN entry (bPINSupport = VERIFY) only on a trusted
     // touchscreen build; a button-only build has no pad and leaves it off. Both
-    // ST7789 and AMOLED profiles use the same on-device PIN UI.
-    let ccid_pin_support: u8 = if cfg!(any(feature = "display", feature = "amoled-display")) {
+    // AMOLED profile use the same on-device PIN UI.
+    let ccid_pin_support: u8 = if cfg!(feature = "amoled-display") {
         0x01
     } else {
         0x00
@@ -1052,126 +869,6 @@ async fn main(spawner: Spawner) {
         }
     }
 
-    // Trusted display (the `display` build — always `LED_KIND=none` per the guard
-    // above, so the LED block compiled out and PIO0/I2C1/GPIO16 are free). Build the
-    // panel + touch here, after the USB task is spawned, so its ~370 ms reset runs
-    // while the interrupt executor enumerates — never delaying it. `status_task`
-    // mirrors the device status; the `TouchPresence` backend (the `presence::Presence`
-    // below) paints the confirm prompt. Both share the panel via the `UI` cell on the
-    // thread executor.
-    #[cfg(feature = "display")]
-    let display_ui = {
-        use embassy_rp::gpio::{Level, Output};
-        use embassy_rp::i2c::{Config as I2cConfig, I2c};
-        use embassy_rp::pwm::Pwm;
-
-        let Pio {
-            mut common, sm0, ..
-        } = Pio::new(p.PIO0, Irqs);
-        let spi = display::PioDisplayTx::new(
-            &mut common,
-            sm0,
-            p.PIN_10,
-            p.PIN_11,
-            p.DMA_CH0,
-            Irqs,
-            BUILD_DISPLAY_SPI_FREQ_HZ,
-        );
-
-        let mut i2c_cfg = I2cConfig::default();
-        i2c_cfg.frequency = BUILD_DISPLAY_I2C_FREQ_HZ;
-        let i2c = I2c::new_blocking(p.I2C1, p.PIN_7, p.PIN_6, i2c_cfg);
-
-        let cs = Output::new(
-            unsafe { embassy_rp::gpio::AnyPin::steal(BUILD_DISPLAY_CS) },
-            Level::High,
-        );
-        let dc = Output::new(
-            unsafe { embassy_rp::gpio::AnyPin::steal(BUILD_DISPLAY_DC) },
-            Level::Low,
-        );
-        let rst = Output::new(
-            unsafe { embassy_rp::gpio::AnyPin::steal(BUILD_DISPLAY_RST) },
-            Level::High,
-        );
-        // Display-sleep wake button (default the BAT_PWR / KEY_BAT button on GPIO25).
-        // Active-low with an internal pull-up by default (`WAKE_ACTIVE_HIGH` flips it);
-        // `WAKE_PIN=none` leaves it unwired so only a touch wakes. Stealing the pin is
-        // sound: it is never handed to another driver, and a compile-time assert rejects
-        // a `WAKE_PIN` in the LCD/touch range.
-        let wake_btn = if BUILD_WAKE_ENABLED {
-            use embassy_rp::gpio::{Input, Pull};
-            let pull = if BUILD_WAKE_ACTIVE_HIGH {
-                Pull::Down
-            } else {
-                Pull::Up
-            };
-            Some((
-                Input::new(
-                    unsafe { embassy_rp::gpio::AnyPin::steal(BUILD_WAKE_PIN) },
-                    pull,
-                ),
-                BUILD_WAKE_ACTIVE_HIGH,
-            ))
-        } else {
-            None
-        };
-        // Backlight PWM — pin, slice, and channel from the board config.
-        let bl = {
-            let cfg = display::backlight_cfg(0);
-            match (
-                BUILD_DISPLAY_BL_PIN,
-                BUILD_DISPLAY_BL_PWM_SLICE,
-                BUILD_DISPLAY_BL_PWM_CHANNEL,
-            ) {
-                (16, 0, 0) => Pwm::new_output_a(p.PWM_SLICE0, p.PIN_16, cfg),
-                (17, 0, 1) => Pwm::new_output_b(p.PWM_SLICE0, p.PIN_17, cfg),
-                (18, 1, 0) => Pwm::new_output_a(p.PWM_SLICE1, p.PIN_18, cfg),
-                (19, 1, 1) => Pwm::new_output_b(p.PWM_SLICE1, p.PIN_19, cfg),
-                (20, 2, 0) => Pwm::new_output_a(p.PWM_SLICE2, p.PIN_20, cfg),
-                (21, 2, 1) => Pwm::new_output_b(p.PWM_SLICE2, p.PIN_21, cfg),
-                _ => {
-                    // Guarded by the const assert below — unreachable at runtime,
-                    // kept so the match stays exhaustive over (pin, slice, channel).
-                    unreachable!("unsupported backlight PWM config")
-                }
-            }
-        };
-        let tp_rst = Output::new(
-            unsafe { embassy_rp::gpio::AnyPin::steal(BUILD_DISPLAY_TP_RST) },
-            Level::High,
-        );
-
-        let panel = display::PanelHw {
-            spi,
-            cs,
-            dc,
-            rst,
-            bl,
-        };
-        let touch = display::TouchHw { i2c, rst: tp_rst };
-        let info = display::DeviceInfo {
-            version: device_release,
-            chipid: u64::from_le_bytes(serial_id),
-        };
-        // The device key material the read-only Passkeys tab needs to unbox the
-        // resident-credential seed on demand (the same identity the worker's `Ctx`
-        // carries). Copied — these are all `Copy`, so the worker below still gets them.
-        let keys = display::DeviceKeys {
-            serial_id,
-            serial_hash,
-            mkek_source,
-        };
-        // Reborrow the `&'static mut` from the cell as a shared `&'static` so both
-        // `status_task` and the `TouchPresence` backend can hold it (a shared
-        // reference is `Copy`; the `RefCell` provides the interior mutability). The
-        // panel also shares the worker's `fs_ref` to enumerate resident credentials.
-        let ui: &'static RefCell<display::Ui> = UI.init(RefCell::new(display::build(
-            panel, touch, info, fs_ref, keys, rng_ref, wake_btn,
-        )));
-        spawner.spawn(display::status_task(ui).unwrap());
-        ui
-    };
     // Waveshare RP2350-Touch-AMOLED-1.8 V2: CO5300AF-05 QSPI panel + CST820 I2C1
     // touch. The board has no separate backlight; panel brightness is DCS 0x51.
     // Bring it up after USB enumeration starts so the reset delays never block USB.
@@ -1233,7 +930,7 @@ async fn main(spawner: Spawner) {
     // Standard key: BOOTSEL by default, or a dedicated `PRESENCE_PIN` GPIO button.
     // Display build: the touchscreen is the presence source (a `PRESENCE_PIN` is
     // rejected at compile time — see the `BUILD_PRESENCE_IS_GPIO` assert above).
-    #[cfg(not(any(feature = "display", feature = "amoled-display")))]
+    #[cfg(not(feature = "amoled-display"))]
     let presence_ref = {
         let presence = if BUILD_PRESENCE_IS_GPIO {
             ButtonPresence::new_gpio(BUILD_PRESENCE_PIN, BUILD_PRESENCE_ACTIVE_HIGH)
@@ -1242,9 +939,7 @@ async fn main(spawner: Spawner) {
         };
         PRESENCE.init(RefCell::new(presence))
     };
-    #[cfg(feature = "display")]
-    let presence_ref = PRESENCE.init(RefCell::new(display::TouchPresence::new(display_ui)));
-    #[cfg(feature = "amoled-display")]
+        #[cfg(feature = "amoled-display")]
     let presence_ref = PRESENCE.init(RefCell::new(amoled_display::TouchPresence::new(amoled_ui)));
     let platform_ref = RESCUE_PLATFORM.init(RefCell::new(rescue_platform::RescuePlatform));
     let hooks_ref = DEVICE_HOOKS.init(RefCell::new(handler::DeviceHooks));

@@ -234,14 +234,7 @@ jobs:
             args: "--features no-touch,fips-profile"
           - name: no-touch-fips-pqc
             args: "--features no-touch,fips-profile,advertise-pqc"
-          # The trusted-display flavor: the panel takes the addressable-LED pin
-          # (LED_KIND=none, compile-time-guarded) and the UI assets want the
-          # larger flash (docs/guides/display.md). `env` is empty for every other
-          # row, so only this one carries the extra knobs.
-          - name: display
-            args: "--features display"
-            env: "LED_KIND=none FLASH_SIZE=16M"
-          # Waveshare RP2350-Touch-AMOLED-1.8: SH8601 QSPI + CST820.
+          # Waveshare RP2350-Touch-AMOLED-1.8 V2: CO5300AF-05 QSPI + CST820.
           - name: amoled
             args: "--features amoled-display"
             env: "LED_KIND=none FLASH_SIZE=16M"
@@ -267,9 +260,6 @@ jobs:
           - name: board-seeed-xiao
             args: ""
             env: "BOARD=seeed-xiao"
-          - name: board-waveshare-touch-lcd
-            args: "--features display"
-            env: "BOARD=waveshare-touch-lcd"
           - name: board-abrobot-4m
             args: ""
             env: "BOARD=abrobot-4m"

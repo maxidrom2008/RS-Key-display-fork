@@ -40,11 +40,7 @@ rsk-device = { workspace = true }
 # The store backend; this crate supplies the flash handle and the cache sizes.
 rsk-store = { workspace = true }
 rsk-led = { workspace = true }
-# The trusted-display UI model (screens, untrusted-string sanitizing, button
-# hit-testing) + its ST7789 panel driver stack. All optional — pulled in only by
-# the `display` feature, so a standard key without a screen never compiles any of
-# it. mipidsi supplies panel options; embedded-graphics is the shared
-# `DrawTarget` vocabulary. The firmware owns the PIO panel transport.
+# Shared trusted-display UI model (also used by the AMOLED backend).
 rsk-ui = { workspace = true, optional = true }
 # The trusted display's flow; the board's panel/touch/hooks are in `display.rs`.
 rsk-display = { workspace = true, optional = true }
@@ -53,7 +49,6 @@ rsk-display = { workspace = true, optional = true }
 rsk-bip39 = { workspace = true, optional = true }
 # On-device SLIP-39 Shamir-share encode for the recovery reveal — display-only, like rsk-bip39.
 rsk-slip39 = { workspace = true, optional = true }
-mipidsi = { workspace = true, optional = true }
 embedded-graphics = { workspace = true, optional = true }
 rp-pac = { workspace = true }
 rsk-crypto = { workspace = true }
@@ -164,19 +159,10 @@ largeblob-ext = ["rsk-fido/largeblob-ext"]
 # runtime flash flag EF_HARDENED. Build the strict image `--features
 # strict-config`; ship it as the `firmware-strict-config` release flavor.
 strict-config = ["rsk-mgmt/strict-config", "rsk-fido/strict-config", "rsk-otp/strict-config", "rsk-vendor/strict-config", "rsk-device/strict-config", "rsk-display?/strict-config"]
-# Trusted-display build for a screen+touch board (Waveshare RP2350-Touch-LCD-2.8):
-# on-screen Approve/Deny showing the relying party, on-device PIN entry, lock, and
-# settings. OFF by default and entirely `dep:`-gated, so a standard key without a
-# screen compiles NONE of it — the shipped image is byte-identical (the gate
-# asserts `rsk-ui` is absent from the default firmware dependency tree). Build the
-# display flavor with `LED_KIND=none FLASH_SIZE=16M cargo build --release -p
-# firmware --features display` (the panel is the status indicator, so there is no
-# addressable LED, which also frees GPIO16 for the backlight).
-display = ["rsk-device/display", "dep:rsk-display", "dep:rsk-ui", "dep:rsk-bip39", "dep:rsk-slip39", "dep:mipidsi", "dep:embedded-graphics"]
-# Standalone SH8601 transport helpers; used by the AMOLED trusted-display flavor.
+# Standalone QSPI transport helpers used by the AMOLED trusted-display flavor.
 amoled-transport = ["dep:rsk-ui"]
-# Full trusted display for Waveshare RP2350-Touch-AMOLED-1.8 (SH8601 + CST820).
-# Keeps the shared approval/PIN flow and the ST7789 build remains separate.
+# Full trusted display for Waveshare RP2350-Touch-AMOLED-1.8 V2 (CO5300AF-05 + CST820).
+# Keeps the shared approval/PIN flow on the CO5300AF-05 panel.
 amoled-display = ["amoled-transport", "rsk-device/display", "rsk-ui/amoled-ui", "dep:rsk-display", "dep:rsk-ui", "dep:rsk-bip39", "dep:rsk-slip39", "dep:embedded-graphics"]
 
 [[bin]]
