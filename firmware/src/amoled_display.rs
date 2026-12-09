@@ -156,7 +156,6 @@ impl DrawTarget for Panel {
         &mut self,
         pixels: I,
     ) -> Result<(), Self::Error> {
-        self.tags_valid = false;
         let mut source = [0u8; LOGICAL_WIDTH as usize * 2];
         let mut start = EgPoint::new(0, 0);
         let mut previous = EgPoint::new(-2, -2);
@@ -220,7 +219,6 @@ impl DrawTarget for Panel {
     }
 
     fn fill_solid(&mut self, area: &Rectangle, color: Rgb565) -> Result<(), Self::Error> {
-        self.tags_valid = false;
         let left = area.top_left.x.max(0).min(i32::from(LOGICAL_WIDTH));
         let top = area.top_left.y.max(0).min(i32::from(LOGICAL_HEIGHT));
         let right = area
@@ -259,7 +257,6 @@ impl DrawTarget for Panel {
     }
 
     fn clear(&mut self, color: Rgb565) -> Result<(), Self::Error> {
-        self.tags_valid = false;
         let mut row = [0u8; PHYSICAL_WIDTH as usize * 2];
         self.hardware.clear(color.into_storage(), &mut row);
         Ok(())
