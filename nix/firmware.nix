@@ -79,6 +79,7 @@ let
     {
       name,
       cargoFlags ? [ ],
+      absBlock ? false,
       vidpid ? envOr "VIDPID" null, # VIDPID preset (Yubikey5, Pico, Nitro3, …)
       usbVid ? envOr "USB_VID" null, # 0xHHHH raw VID override
       usbPid ? envOr "USB_PID" null, # 0xHHHH raw PID override
@@ -93,6 +94,7 @@ let
       fakeDevk ? envOr "FAKE_DEVK" null, # 64 hex — TEST builds only
     }:
     let
+      absBlockArg = if absBlock then "--abs-block" else "";
       # Non-null knobs become build-time env vars build.rs reads; each is part
       # of the derivation, so changing one rebuilds (just that crate).
       knobEnv = lib.filterAttrs (_: v: v != null) {
@@ -166,8 +168,8 @@ let
           # handed. Signing after this covers the table (a byte flipped in it
           # fails hash *and* signature), which is what turns the fence from
           # friction into something an attacker can not reflash around.
-          bash scripts/pt.sh "target/${target}/release/firmware" "$out/${name}.elf"
-          picotool uf2 convert "$out/${name}.elf" -t elf "$out/${name}.uf2"
+          bash scripts/pt.sh "target/${target}/release/firmware" "$out/${name}.elf" ${absBlockArg}
+          picotool uf2 convert "$out/${name}.elf" -t elf "$out/${name}.uf2" ${absBlockArg}
           runHook postInstall
         '';
         doCheck = false;
@@ -303,6 +305,7 @@ in
       name = "firmware-amoled";
       flashSize = "16M";
       ledKind = "none";
+      absBlock = true;
       cargoFlags = [
         "--features"
         "amoled-display"
