@@ -10,7 +10,7 @@
 //! applet's `UserPresence` trait; a touch is required by default, and the opt-in
 //! `no-touch` feature makes `request` confirm instantly (for the automated suites,
 //! which cannot press a button). The `display` build takes presence from the
-//! touchscreen (`crate::display::TouchPresence`) instead, so the button backend
+//! touchscreen (`crate::amoled_display::TouchPresence`) instead, so the button backend
 //! below is compiled out there.
 //!
 //! The arbitration itself — which transport owns the wait, whose cancel may end
@@ -20,29 +20,29 @@
 //! board half: the button sample, the embassy clock, the LED indicator, and the
 //! one `static` the transport and worker executors share.
 
-#[cfg(not(any(feature = "display", feature = "amoled-display")))]
+#[cfg(not(feature = "amoled-display"))]
 use embassy_rp::Peri;
-#[cfg(not(any(feature = "display", feature = "amoled-display")))]
+#[cfg(not(feature = "amoled-display"))]
 use embassy_rp::gpio::{AnyPin, Input, Pull};
-#[cfg(not(any(feature = "display", feature = "amoled-display")))]
+#[cfg(not(feature = "amoled-display"))]
 use embassy_rp::peripherals::BOOTSEL;
 
 #[cfg(all(
     not(feature = "no-touch"),
-    not(any(feature = "display", feature = "amoled-display"))
+    not(feature = "amoled-display")
 ))]
 use embassy_rp::bootsel::is_bootsel_pressed;
 #[cfg(all(
     not(feature = "no-touch"),
-    not(any(feature = "display", feature = "amoled-display"))
+    not(feature = "amoled-display")
 ))]
 use embassy_time::{Duration, Instant, block_for};
 
-#[cfg(not(any(feature = "display", feature = "amoled-display")))]
+#[cfg(not(feature = "amoled-display"))]
 use rsk_device::presence::ButtonWait;
 #[cfg(all(
     not(feature = "no-touch"),
-    not(any(feature = "display", feature = "amoled-display"))
+    not(feature = "amoled-display")
 ))]
 use rsk_device::presence::{Board, Outcome};
 
@@ -56,7 +56,7 @@ pub use rsk_device::presence::{SCOPE_CCID, SCOPE_FIDO, SCOPE_NONE, SCOPE_OTP};
 /// "is a touch pending", while the worker runs the wait on the thread executor.
 static ARBITER: Arbiter = Arbiter::new();
 
-#[cfg(any(feature = "display", feature = "amoled-display"))]
+#[cfg(feature = "amoled-display")]
 const _: () = assert!(MIN_TIMEOUT_SECS as u16 == rsk_ui::TIMEOUT_CHOICES[0]);
 
 /// Mark which transport the worker is dispatching for. Set around every dispatch,
@@ -106,7 +106,7 @@ pub fn set_timeout_secs(secs: u8) {
 }
 
 /// User presence via BOOTSEL (default) or a dedicated GPIO button.
-#[cfg(not(any(feature = "display", feature = "amoled-display")))]
+#[cfg(not(feature = "amoled-display"))]
 pub struct ButtonPresence {
     #[cfg_attr(feature = "no-touch", allow(dead_code))]
     button: Button,
@@ -116,7 +116,7 @@ pub struct ButtonPresence {
 
 /// The presence source: the BOOTSEL hardware button, or a GPIO button (the bool is
 /// `active_high` — `true` reads a press as logic high, `false` as logic low).
-#[cfg(not(any(feature = "display", feature = "amoled-display")))]
+#[cfg(not(feature = "amoled-display"))]
 #[cfg_attr(feature = "no-touch", allow(dead_code))]
 enum Button {
     Bootsel(Peri<'static, BOOTSEL>),
@@ -125,7 +125,7 @@ enum Button {
 
 #[cfg(all(
     not(feature = "no-touch"),
-    not(any(feature = "display", feature = "amoled-display"))
+    not(feature = "amoled-display")
 ))]
 impl Button {
     fn sample(&mut self) -> bool {
@@ -147,7 +147,7 @@ impl Button {
 // used to make while a tick *is* a microsecond. Pin it rather than comment it.
 #[cfg(all(
     not(feature = "no-touch"),
-    not(any(feature = "display", feature = "amoled-display"))
+    not(feature = "amoled-display")
 ))]
 const _: () = assert!(embassy_time::TICK_HZ == 1_000_000);
 
@@ -156,7 +156,7 @@ const _: () = assert!(embassy_time::TICK_HZ == 1_000_000);
 /// briefly masks them.
 #[cfg(all(
     not(feature = "no-touch"),
-    not(any(feature = "display", feature = "amoled-display"))
+    not(feature = "amoled-display")
 ))]
 impl Board for Button {
     fn pressed(&mut self) -> bool {
@@ -175,17 +175,15 @@ impl Board for Button {
 /// The presence backend the [`crate::worker::Worker`] owns, selected at build
 /// time so the worker wiring stays backend-agnostic. The standard key confirms
 /// with the BOOTSEL button (or a `PRESENCE_PIN` GPIO); the `display` build swaps
-/// this alias to the `crate::display::TouchPresence` that renders on-screen
-/// Approve/Deny and returns a real `Declined`. Both satisfy the one
+/// the AMOLED V2 alias to `crate::amoled_display::TouchPresence`, which renders
+/// on-screen Approve/Deny and returns a real `Declined`. Both satisfy the one
 /// `rsk_sdk::UserPresence` every applet asks through, so only this alias changes.
-#[cfg(not(any(feature = "display", feature = "amoled-display")))]
+#[cfg(not(feature = "amoled-display"))]
 pub type Presence = ButtonPresence;
-#[cfg(feature = "display")]
-pub type Presence = crate::display::TouchPresence;
 #[cfg(feature = "amoled-display")]
 pub type Presence = crate::amoled_display::TouchPresence;
 
-#[cfg(not(any(feature = "display", feature = "amoled-display")))]
+#[cfg(not(feature = "amoled-display"))]
 impl ButtonPresence {
     /// Build the default BOOTSEL-backed presence source.
     pub fn new_bootsel(bootsel: Peri<'static, BOOTSEL>) -> Self {
@@ -241,7 +239,7 @@ impl ButtonPresence {
     }
 }
 
-#[cfg(not(any(feature = "display", feature = "amoled-display")))]
+#[cfg(not(feature = "amoled-display"))]
 impl rsk_sdk::UserPresence for ButtonPresence {
     /// A smartcard touch policy (OpenPGP UIF, a PIV slot, OATH/OTP, management,
     /// rescue, vendor). Those applets are reached over CCID, which carries no
@@ -280,23 +278,23 @@ impl rsk_sdk::UserPresence for ButtonPresence {
 
 // Accessors for the trusted display, which reaches these through
 // `rsk_display::Hooks` rather than naming the arbiter across a crate boundary.
-#[cfg(any(feature = "display", feature = "amoled-display"))]
+#[cfg(feature = "amoled-display")]
 pub fn set_up_pending(pending: bool) {
     ARBITER.set_up_pending(pending);
 }
-#[cfg(any(feature = "display", feature = "amoled-display"))]
+#[cfg(feature = "amoled-display")]
 pub fn set_cancel_requested(requested: bool) {
     ARBITER.set_cancel_requested(requested);
 }
-#[cfg(any(feature = "display", feature = "amoled-display"))]
+#[cfg(feature = "amoled-display")]
 pub fn cancel_requested() -> bool {
     ARBITER.cancel_requested()
 }
-#[cfg(any(feature = "display", feature = "amoled-display"))]
+#[cfg(feature = "amoled-display")]
 pub fn presence_timeout_ms() -> u32 {
     ARBITER.timeout_ms()
 }
-#[cfg(any(feature = "display", feature = "amoled-display"))]
+#[cfg(feature = "amoled-display")]
 pub fn set_presence_timeout_ms(ms: u32) {
     ARBITER.set_timeout_ms(ms);
 }

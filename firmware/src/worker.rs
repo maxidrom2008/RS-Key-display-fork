@@ -106,7 +106,7 @@ static MSG_DESELECT: core::sync::atomic::AtomicBool = core::sync::atomic::Atomic
 /// **Every host-request source [`Worker::run`] races belongs here**, not only the
 /// transports': `rsk_display::tests::every_worker_wake_source_is_classified` holds
 /// the two lists together. The INIT deselect is an atomic; the tick is our own.
-#[cfg(any(feature = "display", feature = "amoled-display"))]
+#[cfg(feature = "amoled-display")]
 pub(crate) fn host_request_pending() -> bool {
     REQ.signaled() || otp_kbd::OTP_REQ.signaled()
 }
@@ -119,7 +119,7 @@ pub(crate) fn host_request_pending() -> bool {
 /// so an unprivileged process looping an ungated `authenticatorGetInfo` denies the
 /// owner the entire on-device browse and menu layer (audit run-35). The floor was
 /// written for exactly that and had been applied at 2 of 26 sites.
-#[cfg(any(feature = "display", feature = "amoled-display"))]
+#[cfg(feature = "amoled-display")]
 pub(crate) fn host_request_pending_after(since: embassy_time::Instant) -> bool {
     host_request_pending()
         && since.elapsed() >= embassy_time::Duration::from_millis(rsk_display::UI_YIELD_FLOOR_MS)
@@ -263,7 +263,7 @@ impl ApduHandler for ClientCcid {
 /// is the universal floor of 6 for every reference — never higher than the
 /// shortest PIN a user could have set, so the pad can't lock out a valid PIN; the
 /// applet enforces its own real minimum and reports a wrong/blocked status word.
-#[cfg(any(feature = "display", feature = "amoled-display"))]
+#[cfg(feature = "amoled-display")]
 fn secure_pin_meta(p2: u8) -> Option<(&'static str, usize)> {
     // No generic "Enter PIN" fallback: a reference no applet here implements gets
     // refused rather than painted under a label that names nothing (audit run-36).
@@ -554,7 +554,7 @@ impl<'a> Worker<'a> {
     /// `P2`) must be read into locals *before* `collect_pin`, never inside it — a
     /// re-borrow would panic. `collect_pin` touches only the panel's own `RefCell`,
     /// so it is borrow-disjoint from `self.ccid`/`fs`.
-    #[cfg(any(feature = "display", feature = "amoled-display"))]
+    #[cfg(feature = "amoled-display")]
     fn handle_secure_req(&mut self, ex: &mut Exchange) {
         use rsk_sdk::UserPresence as _;
         use rsk_usb::ccid::{SECURE_ERR_CANCELLED, SECURE_ERR_TIMEOUT, SECURE_STATUS_FAILED};
@@ -632,7 +632,7 @@ impl<'a> Worker<'a> {
 
     /// No on-device pad on a button build — `bPINSupport` is 0, so the host never
     /// sends `PC_to_RDR_Secure`; a stray one is reported as a failed command.
-    #[cfg(not(any(feature = "display", feature = "amoled-display")))]
+    #[cfg(not(feature = "amoled-display"))]
     fn handle_secure_req(&mut self, ex: &mut Exchange) {
         ex.resp_len = 0;
         ex.sec_status = rsk_usb::ccid::SECURE_STATUS_FAILED;
