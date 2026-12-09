@@ -2,9 +2,11 @@
 
 # Waveshare RP2350-Touch-AMOLED-1.8 V2 port
 
-**Status:** the CO5300AF-05 and CST820 backends are integrated. CI validation is
-running; physical panel and touch bring-up is still required. No hardware test
-or successful flash is claimed.
+**Status:** the CO5300AF-05 and CST820 backends are integrated. A previous CI
+attempt stopped before tests because the check script lost its executable bit;
+that mode is restored in the current branch and fresh CI validation is pending.
+Physical panel and touch bring-up is still required. No hardware test or
+successful flash is claimed.
 
 This note describes the only display hardware profile retained by this fork:
 Waveshare RP2350-Touch-AMOLED-1.8 V2, with a CO5300AF-05 QSPI panel and CST820

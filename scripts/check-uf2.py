@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
 """Verify the RP2350 family blocks required by the Waveshare AMOLED V2 UF2."""
 
 from __future__ import annotations

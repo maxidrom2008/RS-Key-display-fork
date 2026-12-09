@@ -326,6 +326,10 @@ jobs:
           fi
           sha256sum firmware-${{ matrix.name }}.uf2
 
+      - name: verify hermetic AMOLED Nix package
+        if: matrix.name == 'amoled'
+        run: nix build .#firmware-amoled
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: firmware-${{ matrix.name }}-${{ github.sha }}
