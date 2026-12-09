@@ -95,6 +95,7 @@ let
     }:
     let
       absBlockArg = if absBlock then "--abs-block" else "";
+      absBlockCheck = lib.optionalString absBlock ''python3 scripts/check-uf2.py "$out/${name}.uf2"'';
       # Non-null knobs become build-time env vars build.rs reads; each is part
       # of the derivation, so changing one rebuilds (just that crate).
       knobEnv = lib.filterAttrs (_: v: v != null) {
@@ -138,7 +139,7 @@ let
           pkgs.gcc-arm-embedded # arm-none-eabi-gcc for rsk-rsa's C+asm
           pkgs.picotool # ELF -> UF2
           pkgs.flip-link # .cargo/config.toml's linker (stack guard)
-        ];
+        ] ++ lib.optionals absBlock [ pkgs.python3 ];
         buildPhase = ''
           runHook preBuild
           # flip-link shells out to `rust-lld`, which sits in the rustc sysroot
@@ -170,6 +171,7 @@ let
           # friction into something an attacker can not reflash around.
           bash scripts/pt.sh "target/${target}/release/firmware" "$out/${name}.elf" ${absBlockArg}
           picotool uf2 convert "$out/${name}.elf" -t elf "$out/${name}.uf2" ${absBlockArg}
+          ${absBlockCheck}
           runHook postInstall
         '';
         doCheck = false;
