@@ -70,21 +70,21 @@ fn cst820_reconstructs_coordinates() {
     // x=0x123, y=0x1B7 (439); upper nibbles carry controller metadata.
     let report = [0x00, 0x01, 0xA1, 0x23, 0xB1, 0xB7];
     assert_eq!(
-        parse_cst820(&report, 360, 440),
+        parse_cst820(&report, 368, 448),
         Some(Point::new(0x123, 0x1B7))
     );
 }
 
 #[test]
 fn cst820_accepts_last_observed_touch_coordinate() {
-    // x=359, y=439 in the nominal 360x440 touch space.
-    let report = [0x00, 0x01, 0x01, 0x67, 0x01, 0xB7];
-    assert_eq!(parse_cst820(&report, 360, 440), Some(Point::new(359, 439)));
+    // x=367, y=447 are the final coordinates in the 368x448 panel space.
+    let report = [0x00, 0x01, 0x01, 0x6F, 0x01, 0xBF];
+    assert_eq!(parse_cst820(&report, 368, 448), Some(Point::new(367, 447)));
 }
 
 #[test]
 fn cst820_no_points_is_none() {
-    assert_eq!(parse_cst820(&[0, 0, 0, 10, 0, 10], 360, 440), None);
+    assert_eq!(parse_cst820(&[0, 0, 0, 10, 0, 10], 368, 448), None);
 }
 
 #[test]
@@ -92,7 +92,7 @@ fn cst820_lift_event_is_not_a_pressed_contact() {
     // XPOS_H[7:6] = 01 is LIFT_UP. The report can still contain the last
     // coordinates and a non-zero point count, but it must release the touch.
     assert_eq!(
-        parse_cst820(&[0, 1, 0x41, 0x23, 0x01, 0xB7], 360, 440),
+        parse_cst820(&[0, 1, 0x41, 0x23, 0x01, 0xB7], 368, 448),
         None
     );
 }
@@ -101,35 +101,33 @@ fn cst820_lift_event_is_not_a_pressed_contact() {
 fn cst820_no_event_is_not_a_pressed_contact() {
     // XPOS_H[7:6] = 11 is EVENT_NONE.
     assert_eq!(
-        parse_cst820(&[0, 1, 0xC1, 0x23, 0x01, 0xB7], 360, 440),
+        parse_cst820(&[0, 1, 0xC1, 0x23, 0x01, 0xB7], 368, 448),
         None
     );
 }
 
 #[test]
 fn cst820_rejects_out_of_range_coordinates() {
-    assert_eq!(parse_cst820(&[0, 1, 1, 0x68, 0, 10], 360, 440), None);
-    assert_eq!(parse_cst820(&[0, 1, 0, 10, 1, 0xB8], 360, 440), None);
+    assert_eq!(parse_cst820(&[0, 1, 1, 0x70, 0, 10], 368, 448), None);
+    assert_eq!(parse_cst820(&[0, 1, 0, 10, 1, 0xC0], 368, 448), None);
 }
 
 #[test]
 fn cst820_rejects_short_reports_and_zero_dimensions() {
     assert_eq!(parse_cst820(&[0, 1, 0, 10, 0], 360, 440), None);
     assert_eq!(parse_cst820(&[0, 1, 0, 10, 0, 10], 0, 440), None);
-    assert_eq!(parse_cst820(&[0, 1, 0, 10, 0, 10], 360, 0), None);
+    assert_eq!(parse_cst820(&[0, 1, 0, 10, 0, 10], 368, 0), None);
 }
 
 #[test]
-fn cst820_coordinates_map_to_aspect_preserving_viewport() {
+fn cst820_native_coordinates_map_directly_to_aspect_preserving_viewport() {
     assert_eq!(map_cst820_to_ui(Point::new(16, 0)), Some(Point::new(0, 0)));
-    assert_eq!(
-        map_cst820_to_ui(Point::new(343, 439)),
-        Some(Point::new(239, 319))
-    );
+    assert_eq!(map_cst820_to_ui(Point::new(351, 447)), Some(Point::new(239, 319)));
     assert_eq!(map_cst820_to_ui(Point::new(0, 0)), None);
     assert_eq!(map_cst820_to_ui(Point::new(359, 439)), None);
-    assert_eq!(map_cst820_to_ui(Point::new(360, 0)), None);
-    assert_eq!(map_cst820_to_ui(Point::new(0, 440)), None);
+    assert_eq!(map_cst820_to_ui(Point::new(367, 447)), None);
+    assert_eq!(map_cst820_to_ui(Point::new(368, 0)), None);
+    assert_eq!(map_cst820_to_ui(Point::new(0, 448)), None);
 }
 
 #[test]
