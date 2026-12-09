@@ -40,10 +40,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ### Added
 
-- **Experimental Waveshare RP2350-Touch-AMOLED-1.8 support.** Adds the
-  SH8601 four-lane QSPI panel backend and probes the board's FT3168/CST820
-  touch-controller variants. The existing ST7789 display flavor remains
-  separate; physical bring-up is still pending.
+- **Experimental Waveshare RP2350-Touch-AMOLED-1.8 V2 support.** Adds the
+  CO5300AF-05 four-lane QSPI panel backend and uses the V2 CST820 touch
+  controller (with an FT3168 compatibility probe retained). The existing
+  ST7789 display flavor remains separate; physical bring-up is still pending.
 - `bcdDevice` moves to **0x09DE** for the new firmware image.
 
 - **The `display` flavor builds for the V2 board's CST3530 touch controller.**
