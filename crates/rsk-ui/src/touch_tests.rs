@@ -122,7 +122,10 @@ fn cst820_rejects_short_reports_and_zero_dimensions() {
 #[test]
 fn cst820_native_coordinates_map_directly_to_aspect_preserving_viewport() {
     assert_eq!(map_cst820_to_ui(Point::new(16, 0)), Some(Point::new(0, 0)));
-    assert_eq!(map_cst820_to_ui(Point::new(351, 447)), Some(Point::new(239, 319)));
+    assert_eq!(
+        map_cst820_to_ui(Point::new(351, 447)),
+        Some(Point::new(239, 319))
+    );
     assert_eq!(map_cst820_to_ui(Point::new(0, 0)), None);
     assert_eq!(map_cst820_to_ui(Point::new(359, 439)), None);
     assert_eq!(map_cst820_to_ui(Point::new(367, 447)), None);
