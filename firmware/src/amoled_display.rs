@@ -276,22 +276,25 @@ impl rsk_ui::scene::FrameTarget for Panel {
     }
 
     fn present_scene(&mut self, scene: &rsk_ui::scene::Scene) -> bool {
-        let mut next_tags = [0; rsk_ui::scene::DAMAGE_TILES];
-        let mut rects = [rsk_ui::Rect::new(0, 0, 0, 0); rsk_ui::scene::DAMAGE_TILES];
-        let len = scene.damage_rects(&self.tile_tags, self.tags_valid, &mut next_tags, &mut rects);
-        for rect in &rects[..len] {
-            self.present_rect(scene, *rect);
-        }
-        self.tile_tags = next_tags;
-        self.tags_valid = true;
+        // Diagnostic mode: bypass tile-diff updates and send one complete frame.
+        // If this removes intermittent glyph corruption, the fault is in damage
+        // rectangle selection/partial-window updates rather than glyph rasterization.
+        self.tags_valid = false;
+        self.present_rect(
+            scene,
+            rsk_ui::Rect::new(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT),
+        );
         true
     }
 
-    fn present_damage(&mut self, scene: &rsk_ui::scene::Scene, rects: &[rsk_ui::Rect]) -> bool {
+    fn present_damage(&mut self, scene: &rsk_ui::scene::Scene, _rects: &[rsk_ui::Rect]) -> bool {
+        // Keep semantic damage updates full-frame as well, so no retained-scene
+        // presentation path can issue a partial QSPI window during this test.
         self.tags_valid = false;
-        for rect in rects {
-            self.present_rect(scene, *rect);
-        }
+        self.present_rect(
+            scene,
+            rsk_ui::Rect::new(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT),
+        );
         true
     }
 
