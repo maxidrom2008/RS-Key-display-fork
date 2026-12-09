@@ -177,16 +177,16 @@ firmware_stack_floor() {
 # matters here: the retained compositor deleted a 4 KiB static pixel buffer and put
 # ~26 KiB on the stack instead, which moves `_stack_start - _stack_end` the RIGHT
 # way while the peak grows. A shared row would have reported an improvement.
-DISPLAY_STACK_FLOOR_KIB=168
-display_stack_floor() {
+AMOLED_STACK_FLOOR_KIB=168
+amoled_stack_floor() {
   local elf="target/thumbv8m.main-none-eabihf/release/firmware"
   local top bot kib
   top=$(arm-none-eabi-nm "$elf" | awk '$3 == "_stack_start" { print $1 }')
   bot=$(arm-none-eabi-nm "$elf" | awk '$3 == "_stack_end" { print $1 }')
   kib=$(( (0x$top - 0x$bot) / 1024 ))
-  echo "display stack ${kib} KiB / ${DISPLAY_STACK_FLOOR_KIB} KiB floor; ML-DSA-65 makeCredential near 114 KiB + a retained frame under 32 KiB"
-  if [ "$kib" -lt "$DISPLAY_STACK_FLOOR_KIB" ]; then
-    echo "FAIL: the display build has only ${kib} KiB of stack, under the ${DISPLAY_STACK_FLOOR_KIB} KiB floor." >&2
+  echo "AMOLED stack ${kib} KiB / ${AMOLED_STACK_FLOOR_KIB} KiB floor; ML-DSA-65 makeCredential near 114 KiB + a retained frame under 32 KiB"
+  if [ "$kib" -lt "$AMOLED_STACK_FLOOR_KIB" ]; then
+    echo "FAIL: the AMOLED build has only ${kib} KiB of stack, under the ${AMOLED_STACK_FLOOR_KIB} KiB floor." >&2
     echo "      It carries a retained frame on top of the crypto peak the default build has." >&2
     exit 1
   fi
@@ -474,7 +474,7 @@ run "fuzz targets alive"       fuzz_targets_are_alive
 # directions and neither run sees the other's half: the default build cannot see
 # a link written INSIDE feature-gated code (rsk-fido's `bench` module hid three),
 # and an all-features build cannot see a link TO an item a feature removes
-# (`--features display` drops `Blinker`/`ButtonPresence`, which the default
+# (`--features amoled-display` drops `Blinker`/`ButtonPresence`, which the default
 # firmware docs link to). `tools/tui` declares no features and `tools/emu`'s two
 # only forward to rsk-fido, which `--no-deps` excludes, so for those a second
 # permutation would re-document the same source.
@@ -503,11 +503,7 @@ run "rustdoc (host private)"   env RUSTDOCFLAGS="-D warnings" cargo doc --worksp
 # turns on `display`, whose compile_error guard demands it. rsk-wipe declares no
 # features, so only the firmware needs the second permutation.
 run "rustdoc (embedded)"       env BOARD=waveshare-one RUSTDOCFLAGS="-D warnings" cargo doc -p firmware -p rsk-wipe --no-deps
-# `firmware` display backends are mutually exclusive: `--all-features` enables
-# both `display` and `amoled-display`, tripping the intentional duplicate
-# `Presence` / exactly-one-backend guards. Document each supported hardware
-# profile separately so both cfg surfaces and their intra-doc links are checked.
-run "rustdoc (firmware display)" env BOARD=waveshare-one LED_KIND=none RUSTDOCFLAGS="-D warnings" cargo doc -p firmware --no-deps --features display
+# The only hardware-specific firmware display profile is Waveshare AMOLED V2.
 run "rustdoc (firmware AMOLED)" env BOARD=waveshare-one LED_KIND=none RUSTDOCFLAGS="-D warnings" cargo doc -p firmware --no-deps --features amoled-display
 run "rustdoc (tui)"            env RUSTDOCFLAGS="-D warnings" cargo doc --manifest-path tools/tui/Cargo.toml --no-deps --target "$HOST"
 run "rustdoc (emu)"            env RUSTDOCFLAGS="-D warnings" cargo doc --manifest-path tools/emu/Cargo.toml --no-deps --target "$HOST"
@@ -567,15 +563,9 @@ run_tests "test (bench)"             cargo test -p rsk-fido --features bench --t
 # Same reason for core1's counter read (INS 0x12): gated out of every build above,
 # so nothing would notice `core1::stats` rotting against the atomics it packs.
 run "clippy (core1-stats fw)"  cargo clippy -p firmware --features core1-stats -- -D warnings
-# The display path (panel driver + touch) is `LED_KIND=none`-only, so the default
-# embedded clippy above never lints it — gate it explicitly, like the fips firmware.
-run "clippy (display firmware)" env LED_KIND=none cargo clippy -p firmware --features display -- -D warnings
-# The trusted-display PIN pad's trivial-PIN reject is display+strong-pin-gated, so the
-# plain display clippy above never compiles it — lint the combination explicitly.
-run "clippy (display strong-pin)" env LED_KIND=none cargo clippy -p firmware --features display,strong-pin -- -D warnings
-# The AMOLED transport and its panel-owned brightness path are a separate target:
-# lint the exact SH8601/CST820 profile, with the same flash geometry as its UF2.
+# The only panel backend is the Waveshare CO5300AF-05 + CST820 AMOLED V2.
 run "clippy (AMOLED firmware)" env LED_KIND=none FLASH_SIZE=16M cargo clippy -p firmware --features amoled-display -- -D warnings
+run "clippy (AMOLED strong-pin)" env LED_KIND=none FLASH_SIZE=16M cargo clippy -p firmware --features amoled-display,strong-pin -- -D warnings
 # The `display` feature of the WIRING adds the CCID secure-PIN gate
 # (`pin_ref_ready`) and the chaining reset the on-pad VERIFY needs. Neither is
 # compiled by any run above, and the gate is the one that decides whether the
@@ -591,7 +581,7 @@ run "no debug vendor command in the image" debug_vendor_commands_absent
 run "partition table fences the store" partition_table_fences_the_store
 run "sealed image retires its unsigned IMAGE_DEF" release_image_retires_its_unsigned_image_def
 # Reads the image the row above just sealed, and it has to be HERE: the 16 MB,
-# display and no-touch builds below overwrite this path, so the same row run with
+# AMOLED and no-touch builds below overwrite this path, so the same row run with
 # the Python gates would audit the no-touch binary and say nothing about the one
 # that ships.
 run "constant-time sites in the image" python scripts/ct_gate.py
@@ -606,7 +596,7 @@ run "image segments and allocator" python scripts/elf_gate.py
 # image (sha cb1830ac…) gives all 47 dispositions and call-site counts of the
 # default image (08dad541…) unchanged, so the earlier claim here that "both
 # answers are profile-specific" was false in the direction it was written for.
-# The display build at line ~600 is what moves them — 17 symbol / 21 inlined /
+# The AMOLED build at line ~600 is what moves them — 17 symbol / 21 inlined /
 # 6 absent — and there this row FALSE-ALARMS: rsk-display links, its two
 # clientpin.rs doors bind, and their `unlinked-crate` rows read as stale
 # exemptions. Recorded rather than handled: the row's window is above that build,
@@ -615,34 +605,19 @@ run "registered owners in the shipped image" python scripts/owner_binding_gate.p
 # The 16 MB geometry is the one that broke: the store used to end at the top of
 # the XIP window, where the bootrom's RP2350-E10 absolute block lives, and
 # `picotool partition create` refuses a table claiming it — a build the release
-# makes (display, 16mb) and the 4 MB gate above never exercised.
+# makes (AMOLED, 16mb) and the 4 MB gate above never exercised.
 run "build firmware (16M)"     env FLASH_SIZE=16M cargo build --release -p firmware
 run "partition table fences the store (16M)" partition_table_fences_the_store
-# The trusted-display flavor must keep building from the same tree. Built
-# `LED_KIND=none` (the panel replaces the addressable LED and its backlight uses
-# GPIO16 — the compile_error guard in main.rs enforces this), and before the
-# no-touch build below, which stays the last `-p firmware` build so target/ keeps
-# the no-touch test image (see docs/build.md).
-#
-# `FLASH_SIZE=16M` because that is what the SHIPPED flavor is: `nix/firmware.nix`
-# gives `firmware-display` `flashSize = "16M"` and `ledKind = "none"` together,
-# and this row used to compile the display feature at the DEFAULT 4 MB geometry —
-# a combination no published package is. The settling question on that matrix
-# column says so in as many words. It does not make the `SEC-DISP-*` rows
-# `covered`: this compiles the shipped image, and their EVIDENCE is still
-# produced at 4 MB.
-run "build firmware (display)" env LED_KIND=none FLASH_SIZE=16M cargo build --release -p firmware --features display
-run "firmware stack floor (display)" display_stack_floor
-# Same release geometry and stack guard for the SH8601/CST820 trusted-display flavor.
+# The Waveshare AMOLED V2 release profile must keep building from the same tree.
 run "build firmware (AMOLED)" env LED_KIND=none FLASH_SIZE=16M cargo build --release -p firmware --features amoled-display
-run "firmware stack floor (AMOLED)" display_stack_floor
+run "firmware stack floor (AMOLED)" amoled_stack_floor
 # Machine-checked "no size cost for keys without a screen": the display UI crate
 # and its driver stack must be absent from the DEFAULT firmware dependency tree, so
 # a standard key can not pull any of the screen code in.
 run "display code absent from default image" sh -c '
   if ! out=$(cargo tree -p firmware -e normal 2>&1); then echo "$out"; exit 1; fi
-  if printf "%s\n" "$out" | grep -qE "rsk-ui|rsk-bip39|rsk-slip39|mipidsi"; then
-    echo "FAIL: display code (rsk-ui/rsk-bip39/rsk-slip39/mipidsi) leaked into the default (no-display) firmware image"; exit 1
+  if printf "%s\n" "$out" | grep -qE "rsk-ui|rsk-bip39|rsk-slip39"; then
+    echo "FAIL: display code (rsk-ui/rsk-bip39/rsk-slip39) leaked into the default (no-display) firmware image"; exit 1
   fi'
 # The test build: no BOOTSEL presence, so the automated suites don't hang on a touch.
 run "build firmware (test, --features no-touch)" cargo build --release -p firmware --features no-touch

@@ -91,7 +91,6 @@ let
       presencePin ? envOr "PRESENCE_PIN" null, # BOOTSEL or GPIO 0..=29
       fakeMkek ? envOr "FAKE_MKEK" null, # 64 hex — TEST builds only
       fakeDevk ? envOr "FAKE_DEVK" null, # 64 hex — TEST builds only
-      tpChip ? envOr "DISPLAY_TP_CHIP" null, # cst328 (V1 board) | cst3530 (V2 board)
     }:
     let
       # Non-null knobs become build-time env vars build.rs reads; each is part
@@ -109,7 +108,6 @@ let
         PRESENCE_PIN = if presencePin == null then null else toString presencePin;
         FAKE_MKEK = fakeMkek;
         FAKE_DEVK = fakeDevk;
-        DISPLAY_TP_CHIP = tpChip;
       };
     in
     pkgs.stdenv.mkDerivation (

@@ -63,21 +63,6 @@ struct BoardConfig {
     usr_led_active_high: Option<bool>,
     flash_size_mb: Option<u32>,
     kvmain_kb: Option<u32>,
-    // display
-    display_spi_freq_hz: Option<u32>,
-    display_cs: Option<u8>,
-    display_dc: Option<u8>,
-    display_rst: Option<u8>,
-    display_bl_pin: Option<u8>,
-    display_bl_pwm_slice: Option<u8>,
-    display_bl_pwm_channel: Option<u8>,
-    display_tp_rst: Option<u8>,
-    display_tp_chip: Option<String>,
-    display_wake_pin: Option<u8>,
-    display_wake_active_high: Option<bool>,
-    display_i2c_freq_hz: Option<u32>,
-    display_invert_colors: Option<bool>,
-    display_color_order: Option<String>,
 }
 
 fn read_board() -> Option<BoardConfig> {
@@ -108,20 +93,6 @@ fn parse_toml(raw: &str) -> BoardConfig {
         usr_led_active_high: None,
         flash_size_mb: None,
         kvmain_kb: None,
-        display_spi_freq_hz: None,
-        display_cs: None,
-        display_dc: None,
-        display_rst: None,
-        display_bl_pin: None,
-        display_bl_pwm_slice: None,
-        display_bl_pwm_channel: None,
-        display_tp_rst: None,
-        display_tp_chip: None,
-        display_wake_pin: None,
-        display_wake_active_high: None,
-        display_i2c_freq_hz: None,
-        display_invert_colors: None,
-        display_color_order: None,
     };
     let mut sec = "";
     fn strip_comment(s: &str) -> &str {
@@ -202,27 +173,6 @@ fn parse_toml(raw: &str) -> BoardConfig {
             ("usr_led", "active_high") => c.usr_led_active_high = Some(b(v)),
             ("flash", "size_mb") => c.flash_size_mb = Some(u32(v)),
             ("flash", "kvmain_kb") => c.kvmain_kb = Some(u32(v)),
-            ("display", "spi_freq_hz") => c.display_spi_freq_hz = Some(u32(v)),
-            ("display", "cs") => c.display_cs = Some(u8(v)),
-            ("display", "dc") => c.display_dc = Some(u8(v)),
-            ("display", "rst") => c.display_rst = Some(u8(v)),
-            ("display", "bl_pin") => c.display_bl_pin = Some(u8(v)),
-            ("display", "bl_pwm_slice") => c.display_bl_pwm_slice = Some(u8(v)),
-            ("display", "bl_pwm_channel") => {
-                let ch = u(v);
-                c.display_bl_pwm_channel = Some(match ch {
-                    "A" | "a" | "0" => 0,
-                    "B" | "b" | "1" => 1,
-                    _ => panic!("bl_pwm_channel: {ch}"),
-                });
-            }
-            ("display", "tp_rst") => c.display_tp_rst = Some(u8(v)),
-            ("display", "tp_chip") => c.display_tp_chip = Some(u(v).to_string()),
-            ("display", "wake_pin") => c.display_wake_pin = Some(u8(v)),
-            ("display", "wake_active_high") => c.display_wake_active_high = Some(b(v)),
-            ("display", "i2c_freq_hz") => c.display_i2c_freq_hz = Some(u32(v)),
-            ("display", "invert_colors") => c.display_invert_colors = Some(b(v)),
-            ("display", "color_order") => c.display_color_order = Some(u(v).to_string()),
             _ => {}
         }
     }
@@ -301,12 +251,6 @@ fn main() {
         }
         if let Some(v) = b.kvmain_kb {
             set("KVMAIN", &format!("{}K", v));
-        }
-        if let Some(v) = b.display_wake_pin {
-            set("WAKE_PIN", &v.to_string());
-        }
-        if let Some(v) = b.display_wake_active_high {
-            set("WAKE_ACTIVE_HIGH", if v { "1" } else { "0" });
         }
     }
 
@@ -407,22 +351,6 @@ fn main() {
     );
     println!("cargo:rerun-if-env-changed=PRESENCE_ACTIVE_HIGH");
 
-    // Display-sleep wake button (the `display` build only): default the BAT_PWR button
-    // (GPIO25), `WAKE_PIN=none` for touch-only wake, or any GPIO. Polarity via
-    // `WAKE_ACTIVE_HIGH` (default active-low). Baked as env consts read in `display.rs`.
-    let (wake_enabled, wake_pin) = resolve_wake_pin();
-    println!(
-        "cargo:rustc-env=PK_WAKE_ENABLED={}",
-        if wake_enabled { 1 } else { 0 }
-    );
-    println!("cargo:rustc-env=PK_WAKE_PIN={wake_pin}");
-    println!("cargo:rerun-if-env-changed=WAKE_PIN");
-    println!(
-        "cargo:rustc-env=PK_WAKE_ACTIVE_HIGH={}",
-        if resolve_wake_active_high() { 1 } else { 0 }
-    );
-    println!("cargo:rerun-if-env-changed=WAKE_ACTIVE_HIGH");
-
     // LED backend (default `ws2812`, the Waveshare RP2350-One). Selected at
     // compile time so only the chosen driver — and its dependencies (PIO, PWM) —
     // is built. `gpio` = a plain on/off indicator, `pimoroni` = a 3-pin PWM RGB
@@ -454,147 +382,6 @@ fn main() {
     // Bake fake OTP keys into the image instead of reading the fuses — exercises
     // the kbase migration + boot path without an irreversible OTP write.
     // TEST BUILDS ONLY; never set for a shipped image.
-    // Display pin defaults (board config or env var or hardcoded).
-    macro_rules! disp {
-        ($key:expr, $val:expr) => {
-            if env::var($key).is_err() {
-                println!("cargo:rustc-env={}={}", $key, $val);
-            }
-        };
-    }
-    // Same range check the LED / presence / wake resolvers apply. The compile-time
-    // collision block in `main.rs` only tests pins against *each other* and against the
-    // hard-wired buses, so without this an out-of-range control pin reaches
-    // `AnyPin::steal` and drives whatever pad it aliases onto.
-    macro_rules! disp_pin {
-        ($key:expr, $val:expr) => {{
-            let v: u8 = $val;
-            assert!(
-                v <= MAX_GPIO,
-                "{} must be a GPIO 0..={}: {}",
-                $key,
-                MAX_GPIO,
-                v
-            );
-            disp!($key, v);
-        }};
-    }
-    let b = board.as_ref();
-    // A board config only counts as a display board once it sets `display_cs` —
-    // the chip-select is the semantic gate pin, so a `[display]` section it
-    // under-specifies is dropped here. The knobs below then fall back to the
-    // Waveshare RP2350-Touch-LCD defaults.
-    let disp_cfg = b.and_then(|b| b.display_cs.map(|_| b));
-    // Half `BUILD_DISPLAY_SYS_CLOCK_HZ`, because the PIO transport spends two
-    // instructions per bit and sets no divider. This fallback mirrors
-    // boards/waveshare-touch-lcd.toml; it kept the pre-PIO 62.5 MHz after that file
-    // moved to 80, which left every display build without an explicit `BOARD=` — the
-    // one check.sh compiles included — asserting itself dead in `PioDisplayTx::new`.
-    disp!(
-        "PK_DISPLAY_SPI_FREQ_HZ",
-        disp_cfg
-            .and_then(|b| b.display_spi_freq_hz)
-            .unwrap_or(80_000_000)
-    );
-    disp_pin!(
-        "PK_DISPLAY_CS",
-        disp_cfg.and_then(|b| b.display_cs).unwrap_or(13)
-    );
-    disp_pin!(
-        "PK_DISPLAY_DC",
-        disp_cfg.and_then(|b| b.display_dc).unwrap_or(14)
-    );
-    disp_pin!(
-        "PK_DISPLAY_RST",
-        disp_cfg.and_then(|b| b.display_rst).unwrap_or(15)
-    );
-    disp_pin!(
-        "PK_DISPLAY_BL_PIN",
-        disp_cfg.and_then(|b| b.display_bl_pin).unwrap_or(16)
-    );
-    disp!(
-        "PK_DISPLAY_BL_PWM_SLICE",
-        disp_cfg.and_then(|b| b.display_bl_pwm_slice).unwrap_or(0)
-    );
-    disp!(
-        "PK_DISPLAY_BL_PWM_CHANNEL",
-        disp_cfg.and_then(|b| b.display_bl_pwm_channel).unwrap_or(0)
-    );
-    disp_pin!(
-        "PK_DISPLAY_TP_RST",
-        disp_cfg.and_then(|b| b.display_tp_rst).unwrap_or(17)
-    );
-    disp!(
-        "PK_DISPLAY_I2C_FREQ_HZ",
-        disp_cfg
-            .and_then(|b| b.display_i2c_freq_hz)
-            .unwrap_or(400_000)
-    );
-    {
-        let v = if disp_cfg
-            .and_then(|b| b.display_invert_colors)
-            .unwrap_or(true)
-        {
-            "1"
-        } else {
-            "0"
-        };
-        if env::var("PK_DISPLAY_INVERT_COLORS").is_err() {
-            println!("cargo:rustc-env=PK_DISPLAY_INVERT_COLORS={}", v);
-        }
-    }
-    {
-        let v = if disp_cfg
-            .and_then(|b| b.display_color_order.as_deref())
-            .unwrap_or("rgb")
-            == "bgr"
-        {
-            "1"
-        } else {
-            "0"
-        };
-        if env::var("PK_DISPLAY_COLOR_ORDER").is_err() {
-            println!("cargo:rustc-env=PK_DISPLAY_COLOR_ORDER={}", v);
-        }
-    }
-    // Which capacitive-touch controller the panel carries. Waveshare shipped two
-    // revisions of the reference board and the difference is the touch part only:
-    // V1 has a CST328 (7-bit 0x1A, 2-byte register addresses), the V2 of
-    // 2026-10-14 replaced it with a CST3530 (7-bit 0x58, 4-byte register
-    // addresses, a different report block). Same glass, same panel pins, so this
-    // is a knob and not a second board file — but it has to be a *compile-time*
-    // knob, because the wrong driver is not a degraded touch screen, it is no
-    // touch at all: every read NAKs and the whole on-screen flow stalls at the
-    // first prompt.
-    {
-        let chip = env::var("DISPLAY_TP_CHIP")
-            .ok()
-            .or_else(|| disp_cfg.and_then(|b| b.display_tp_chip.clone()))
-            .unwrap_or_else(|| "cst328".to_string());
-        match chip.as_str() {
-            "cst328" | "cst3530" => {}
-            other => panic!("DISPLAY_TP_CHIP: {other:?} (want cst328 or cst3530)"),
-        }
-        println!("cargo:rustc-cfg=display_tp=\"{chip}\"");
-        println!("cargo:rustc-check-cfg=cfg(display_tp, values(\"cst328\", \"cst3530\"))");
-    }
-
-    // Display knobs flow from `board.toml`/env var into PK_DISPLAY_*; any change
-    // lets `env!("PK_DISPLAY_*")` go stale and bake the wrong pins into the
-    // firmware image — re-rustc on any of them.
-    println!("cargo:rerun-if-env-changed=PK_DISPLAY_SPI_FREQ_HZ");
-    println!("cargo:rerun-if-env-changed=PK_DISPLAY_CS");
-    println!("cargo:rerun-if-env-changed=PK_DISPLAY_DC");
-    println!("cargo:rerun-if-env-changed=PK_DISPLAY_RST");
-    println!("cargo:rerun-if-env-changed=PK_DISPLAY_BL_PIN");
-    println!("cargo:rerun-if-env-changed=PK_DISPLAY_BL_PWM_SLICE");
-    println!("cargo:rerun-if-env-changed=PK_DISPLAY_BL_PWM_CHANNEL");
-    println!("cargo:rerun-if-env-changed=PK_DISPLAY_TP_RST");
-    println!("cargo:rerun-if-env-changed=DISPLAY_TP_CHIP");
-    println!("cargo:rerun-if-env-changed=PK_DISPLAY_I2C_FREQ_HZ");
-    println!("cargo:rerun-if-env-changed=PK_DISPLAY_INVERT_COLORS");
-    println!("cargo:rerun-if-env-changed=PK_DISPLAY_COLOR_ORDER");
-
     for (env_var, baked) in [("FAKE_MKEK", "PK_FAKE_MKEK"), ("FAKE_DEVK", "PK_FAKE_DEVK")] {
         if let Some(hex) = resolve_fake_key(env_var) {
             println!("cargo:rustc-env={baked}={hex}");
@@ -755,8 +542,7 @@ fn resolve_led_power_pin() -> (bool, u8) {
 /// LED that the firmware drives to its OFF level at boot and holds (the Seeed XIAO
 /// RP2350's USR LED on GP25 is active-low, so it lights by default). Unset / empty /
 /// `none` = no such pin (the default); any `0..=29` selects one. `main` rejects a
-/// collision with the LED data pin, its power pin, a GPIO presence pin, or the
-/// display wake button at compile time. Returns `(enabled, pin)`.
+/// collision with the LED data pin, its power pin, or a GPIO presence pin at compile time. Returns `(enabled, pin)`.
 fn resolve_usr_led_pin() -> (bool, u8) {
     let raw = env::var("USR_LED_PIN").unwrap_or_default();
     let v = raw.trim().to_ascii_lowercase();
@@ -811,41 +597,6 @@ fn resolve_presence_active_high() -> bool {
         "" | "0" | "false" | "no" | "off" => false,
         "1" | "true" | "yes" | "on" => true,
         other => panic!("PRESENCE_ACTIVE_HIGH={other:?} must be a boolean (0/1, true/false)"),
-    }
-}
-
-/// Resolve `WAKE_PIN` — the GPIO of the button that wakes the panel from display
-/// sleep (the trusted-display build only). Default `25` (the board's BAT_PWR /
-/// `KEY_BAT` button on the Waveshare RP2350-Touch-LCD-2.8); `none` disables the
-/// button so only a touch wakes; any `0..=29` selects another GPIO. Returns
-/// `(enabled, pin)`.
-fn resolve_wake_pin() -> (bool, u8) {
-    let raw = env::var("WAKE_PIN").unwrap_or_default();
-    let v = raw.trim().to_ascii_lowercase();
-    if v.is_empty() {
-        return (true, 25); // default: the BAT_PWR button (GPIO25)
-    }
-    if v == "none" {
-        return (false, 0);
-    }
-    let pin = v
-        .parse::<u8>()
-        .unwrap_or_else(|_| panic!("WAKE_PIN={raw:?} must be `none` or a GPIO number 0..=29"));
-    assert!(
-        pin <= MAX_GPIO,
-        "WAKE_PIN={pin} out of range 0..=29 (RP2350A GPIOs)"
-    );
-    (true, pin)
-}
-
-/// Resolve `WAKE_ACTIVE_HIGH` to a bool — default `false` (active-low, button to
-/// ground with internal pull-up). `1`/`true` flips to active-high (pull-down).
-fn resolve_wake_active_high() -> bool {
-    let raw = env::var("WAKE_ACTIVE_HIGH").unwrap_or_default();
-    match raw.trim().to_ascii_lowercase().as_str() {
-        "" | "0" | "false" | "no" | "off" => false,
-        "1" | "true" | "yes" | "on" => true,
-        other => panic!("WAKE_ACTIVE_HIGH={other:?} must be a boolean (0/1, true/false)"),
     }
 }
 
