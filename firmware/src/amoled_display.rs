@@ -3,7 +3,7 @@
 
 //! Waveshare RP2350-Touch-AMOLED-1.8 trusted-display backend.
 //!
-//! The board-specific SH8601 QSPI and touch-controller I2C drivers live here; consent,
+//! The board-specific CO5300AF-05 QSPI and touch-controller I2C drivers live here; consent,
 //! PIN entry, onboarding, and settings remain in the shared rsk-display flow.
 
 use alloc::boxed::Box;
@@ -25,7 +25,7 @@ use embedded_graphics::{
 use rsk_display::TouchPad;
 use rsk_rsa::RsaKey;
 
-use crate::amoled_panel::Sh8601Panel;
+use crate::amoled_panel::Co5300Panel;
 use crate::amoled_qspi::PioQspiTx;
 use crate::flash_storage::FlashStorage;
 use crate::handler::{FidoRng, Store};
@@ -53,14 +53,14 @@ const OUTPUT_ROW_BYTES: usize = PHYSICAL_WIDTH as usize * 2;
 /// The shared UI remains 240x320; it is uniformly scaled 7:5 to 336x448
 /// and centered with 16-pixel side gutters on the 368x448 AMOLED panel.
 pub(crate) struct Panel {
-    hardware: Sh8601Panel,
+    hardware: Co5300Panel,
     damage_key: rsk_ui::scene::DamageKey,
     tile_tags: [rsk_ui::scene::DamageTag; rsk_ui::scene::DAMAGE_TILES],
     tags_valid: bool,
 }
 
 impl Panel {
-    fn new(hardware: Sh8601Panel, damage_key: rsk_ui::scene::DamageKey) -> Self {
+    fn new(hardware: Co5300Panel, damage_key: rsk_ui::scene::DamageKey) -> Self {
         Self {
             hardware,
             damage_key,
@@ -426,7 +426,7 @@ impl TouchPad for Touch {
 }
 
 /// This panel has no separate backlight or wake button: brightness is DCS 0x51
-/// on the SH8601, and touch wakes it. The shared flow supplies all other hooks.
+/// on the CO5300AF-05, and touch wakes it. The shared flow supplies all other hooks.
 pub struct DisplayHooks;
 
 impl rsk_display::Hooks for DisplayHooks {
@@ -521,7 +521,7 @@ pub fn build(
         reset,
         power,
     } = panel;
-    let mut hardware = Sh8601Panel::new(qspi, cs, reset, power);
+    let mut hardware = Co5300Panel::new(qspi, cs, reset, power);
     let mut blank_row = [0u8; PHYSICAL_WIDTH as usize * 2];
     hardware.clear(0, &mut blank_row);
 
