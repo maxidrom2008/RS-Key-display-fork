@@ -46,6 +46,13 @@ on:
   push:
     branches: [main, feature/rp2350-amoled-18]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "Run the full CI matrix, including checks, proofs and firmware flavors"
+        type: boolean
+        required: false
+        default: true
 
 permissions:
   contents: read
@@ -78,6 +85,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.base_ref }}
           BEFORE: ${{ github.event.before }}
+          FORCE_FULL: ${{ inputs.full }}
         run: |
           files=""
           if [ "$EVENT" = "pull_request" ]; then
@@ -89,6 +97,16 @@ jobs:
           # that as "everything", which is the direction a mistake should fail in.
           printf '%s\n' "$files"
           printf '%s\n' "$files" | ./scripts/ci-scope.sh | tee -a "$GITHUB_OUTPUT"
+          # A manual full run deliberately bypasses change scoping. This lets
+          # docs-only fixes be validated against the complete merge gate.
+          if [ "$EVENT" = "workflow_dispatch" ] && [ "$FORCE_FULL" = "true" ]; then
+            {
+              echo "firmware=true"
+              echo "docs_only=false"
+              echo "proofs=true"
+              echo "proofs_state=true"
+            } >> "$GITHUB_OUTPUT"
+          fi
 
   docs:
     runs-on: ubuntu-latest
