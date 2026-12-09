@@ -63,11 +63,10 @@ impl PioQspiTx {
         config.shift_out.direction = ShiftDirection::Left;
         config.shift_out.threshold = 8;
         config.fifo_join = FifoJoin::TxOnly;
-        config.clock_divider = 2u8.into();
+        config.clock_divider = 1u8.into();
 
-        // Keep the QSPI clock below the panel's 50 MHz recommendation.
-        // Each QSPI bit is clocked over two PIO cycles, so at 150 MHz sysclk
-        // a divider of 2 yields a 37.5 MHz QSPI clock.
+        // Match Waveshare's V2 PIO setup: divider 1 and two PIO cycles per
+        // QSPI clock period, yielding 75 MHz at the official 150 MHz sysclk.
         assert_eq!(
             embassy_rp::clocks::clk_sys_freq(),
             150_000_000,
@@ -89,7 +88,7 @@ impl PioQspiTx {
         }
     }
 
-    /// Send one SH8601 command/address byte over DIO0 using the exact four-word
+    /// Send one CO5300AF-05 command/address byte over DIO0 using the exact four-word
     /// expansion used by Waveshare's QSPI command writer.
     pub(crate) fn write_command_byte(&mut self, byte: u8) {
         for word in rsk_ui::qspi::encode_sh8601_command_byte(byte) {
