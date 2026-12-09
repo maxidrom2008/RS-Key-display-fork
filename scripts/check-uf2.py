@@ -13,6 +13,7 @@ MAGIC_START0 = 0x0A324655
 MAGIC_START1 = 0x9E5D5157
 MAGIC_END = 0x0AB16F30
 FLAG_FAMILY_ID_PRESENT = 0x00002000
+FLAG_EXTENSION_TAGS = 0x00008000
 RP2350_ABSOLUTE_FAMILY = 0xE48BFF57
 RP2350_ARM_S_FAMILY = 0xE48BFF59
 
@@ -35,10 +36,8 @@ def main() -> int:
     if not data or len(data) % UF2_BLOCK_SIZE:
         return fail("file size is not a non-zero multiple of 512 bytes")
 
-    block_count = len(data) // UF2_BLOCK_SIZE
-    families: set[int] = set()
-    block_numbers: set[int] = set()
-    declared_count: int | None = None
+    total_blocks = len(data) // UF2_BLOCK_SIZE
+    families: dict[int, list[tuple[int, int, int, int]]] = {}
 
     for offset in range(0, len(data), UF2_BLOCK_SIZE):
         block = data[offset : offset + UF2_BLOCK_SIZE]
@@ -46,7 +45,7 @@ def main() -> int:
             magic0,
             magic1,
             flags,
-            _target_addr,
+            target_addr,
             payload_size,
             block_no,
             num_blocks,
@@ -57,34 +56,37 @@ def main() -> int:
         if magic0 != MAGIC_START0 or magic1 != MAGIC_START1 or magic_end != MAGIC_END:
             return fail(f"invalid UF2 block magic at byte offset {offset}")
         if payload_size > 476:
-            return fail(f"invalid payload size {payload_size} in block {block_no}")
-        if declared_count is None:
-            declared_count = num_blocks
-        elif num_blocks != declared_count:
-            return fail("inconsistent numBlocks fields")
-        if block_no in block_numbers:
-            return fail(f"duplicate block number {block_no}")
-        block_numbers.add(block_no)
+            return fail(f"invalid payload size {payload_size} at byte offset {offset}")
 
         if flags & FLAG_FAMILY_ID_PRESENT:
-            families.add(family_id)
+            families.setdefault(family_id, []).append(
+                (block_no, num_blocks, flags, target_addr)
+            )
 
-    if declared_count != block_count or block_numbers != set(range(block_count)):
+    absolute = families.get(RP2350_ABSOLUTE_FAMILY, [])
+    arm_s = families.get(RP2350_ARM_S_FAMILY, [])
+
+    if not absolute:
+        return fail(f"missing RP2350 ABSOLUTE family ID 0x{RP2350_ABSOLUTE_FAMILY:08X}")
+    if not any(flags & FLAG_EXTENSION_TAGS for _, _, flags, _ in absolute):
+        return fail("RP2350 ABSOLUTE block is missing the UF2 extension-tags flag")
+    if not arm_s:
+        return fail(f"missing RP2350 ARM-S family ID 0x{RP2350_ARM_S_FAMILY:08X}")
+
+    declared_counts = {num_blocks for _, num_blocks, _, _ in arm_s}
+    if len(declared_counts) != 1:
+        return fail("inconsistent numBlocks fields in RP2350 ARM-S payload")
+    declared_count = next(iter(declared_counts))
+    arm_s_numbers = {block_no for block_no, _, _, _ in arm_s}
+    if len(arm_s) != declared_count or arm_s_numbers != set(range(declared_count)):
         return fail(
-            f"block numbering/count mismatch: file has {block_count}, "
-            f"header declares {declared_count}"
+            f"RP2350 ARM-S block numbering/count mismatch: found {len(arm_s)}, "
+            f"headers declare {declared_count}"
         )
 
-    required = {RP2350_ABSOLUTE_FAMILY, RP2350_ARM_S_FAMILY}
-    missing = required - families
-    if missing:
-        formatted = ", ".join(f"0x{family:08X}" for family in sorted(missing))
-        return fail(f"missing RP2350 family ID(s): {formatted}")
-
     print(
-        f"UF2 OK: {block_count} blocks; RP2350 ABSOLUTE "
-        f"0x{RP2350_ABSOLUTE_FAMILY:08X} and ARM-S "
-        f"0x{RP2350_ARM_S_FAMILY:08X} family IDs present"
+        f"UF2 OK: {total_blocks} total blocks; {len(absolute)} RP2350 ABSOLUTE "
+        f"metadata block(s); {len(arm_s)} RP2350 ARM-S payload blocks"
     )
     return 0
 
