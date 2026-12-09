@@ -104,20 +104,13 @@ pub fn parse_ft3168(report: &[u8], panel_width: u16, panel_height: u16) -> Optio
     Some(Point::new(x, y))
 }
 
-/// Map CST820's 360x440 coordinates to the aspect-preserving UI image.
+/// Map CST820's native panel coordinates directly to the displayed UI viewport.
+/// Waveshare's V2 example consumes the raw coordinates without rescaling.
 pub fn map_cst820_to_ui(point: Point) -> Option<Point> {
-    const TOUCH_MAX_X: u32 = 359;
-    const TOUCH_MAX_Y: u32 = 439;
-
-    let raw_x = u32::from(point.x);
-    let raw_y = u32::from(point.y);
-    if raw_x > TOUCH_MAX_X || raw_y > TOUCH_MAX_Y {
+    if point.x >= 368 || point.y >= 448 {
         return None;
     }
-
-    let physical_x = (raw_x * 367 + TOUCH_MAX_X / 2) / TOUCH_MAX_X;
-    let physical_y = (raw_y * 447 + TOUCH_MAX_Y / 2) / TOUCH_MAX_Y;
-    map_rp2350_amoled_to_ui(Point::new(physical_x as u16, physical_y as u16))
+    map_rp2350_amoled_to_ui(point)
 }
 
 /// Map physical panel coordinates back through the centered 336x448
