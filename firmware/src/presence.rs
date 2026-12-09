@@ -27,23 +27,14 @@ use embassy_rp::gpio::{AnyPin, Input, Pull};
 #[cfg(not(feature = "amoled-display"))]
 use embassy_rp::peripherals::BOOTSEL;
 
-#[cfg(all(
-    not(feature = "no-touch"),
-    not(feature = "amoled-display")
-))]
+#[cfg(all(not(feature = "no-touch"), not(feature = "amoled-display")))]
 use embassy_rp::bootsel::is_bootsel_pressed;
-#[cfg(all(
-    not(feature = "no-touch"),
-    not(feature = "amoled-display")
-))]
+#[cfg(all(not(feature = "no-touch"), not(feature = "amoled-display")))]
 use embassy_time::{Duration, Instant, block_for};
 
 #[cfg(not(feature = "amoled-display"))]
 use rsk_device::presence::ButtonWait;
-#[cfg(all(
-    not(feature = "no-touch"),
-    not(feature = "amoled-display")
-))]
+#[cfg(all(not(feature = "no-touch"), not(feature = "amoled-display")))]
 use rsk_device::presence::{Board, Outcome};
 
 use rsk_device::presence::Arbiter;
@@ -123,10 +114,7 @@ enum Button {
     Gpio(Input<'static>, bool),
 }
 
-#[cfg(all(
-    not(feature = "no-touch"),
-    not(feature = "amoled-display")
-))]
+#[cfg(all(not(feature = "no-touch"), not(feature = "amoled-display")))]
 impl Button {
     fn sample(&mut self) -> bool {
         match self {
@@ -145,19 +133,13 @@ impl Button {
 // `Instant::as_micros` floors and `Duration::from_millis` rounds up, so the
 // crate's `now_us - start >= ms * 1000` is only the exact comparison the wait
 // used to make while a tick *is* a microsecond. Pin it rather than comment it.
-#[cfg(all(
-    not(feature = "no-touch"),
-    not(feature = "amoled-display")
-))]
+#[cfg(all(not(feature = "no-touch"), not(feature = "amoled-display")))]
 const _: () = assert!(embassy_time::TICK_HZ == 1_000_000);
 
 /// `block_for` keeps interrupts enabled, so the high-priority executor (USB +
 /// keepalives) runs between polls; only the ~4000-cycle `is_bootsel_pressed` read
 /// briefly masks them.
-#[cfg(all(
-    not(feature = "no-touch"),
-    not(feature = "amoled-display")
-))]
+#[cfg(all(not(feature = "no-touch"), not(feature = "amoled-display")))]
 impl Board for Button {
     fn pressed(&mut self) -> bool {
         self.sample()
