@@ -334,10 +334,9 @@ impl Touch {
         reset.set_high();
         block_for(Duration::from_millis(50));
 
-        // Waveshare currently documents FT3168 for this board, while the
-        // first hardware sample recorded for this port identified CST820 by its
-        // 0xB7 product ID. Probe both so the touch path matches the controller
-        // actually populated on the board rather than relying on the model name.
+        // Waveshare's V2 reference design uses CST820; keep the FT3168 probe as a
+        // compatibility fallback for V1 boards. Select the driver by the
+        // controller's ID rather than relying on the product name.
         let mut ft3168_id = [0u8; 1];
         let ft3168_present = i2c
             .blocking_write(
