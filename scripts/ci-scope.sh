@@ -25,7 +25,7 @@ DOCS_ONLY='^(docs/|assets/|book\.toml$|[^/]*\.md$|\.github/workflows/pages\.yml$
 # that reach a build are in: `flake.lock` and `devshells.nix` pin the toolchain,
 # so a compiler bump changes every image without touching a line of Rust — while
 # `ccid.nix` or `host-tools.nix` cannot change an image at all.
-FIRMWARE='^(firmware/|crates/|Cargo\.(toml|lock)$|rust-toolchain|nix/(firmware|devshells)\.nix$|flake\.(nix|lock)$|third_party/sequential-storage|\.github/workflows/ci\.yml$)'
+FIRMWARE='^(firmware/|crates/|Cargo\.(toml|lock)$|rust-toolchain|scripts/(pt\.sh|check-uf2\.py)$|nix/(firmware|devshells)\.nix$|flake\.(nix|lock)$|third_party/sequential-storage|\.github/workflows/ci\.yml$)'
 
 # What the emulator runs, and what it runs against. `crates/` is in because the
 # emulator IS those crates; `tests/` and `third_party/` are the suites themselves.
@@ -107,6 +107,8 @@ crates/rsk-fido/src/getinfo.rs"                              "firmware=true emul
   # The nix tree is split: what pins the toolchain reaches every image, what
   # packages a host tool reaches none of them.
   check "nix/firmware.nix"     "nix/firmware.nix"            "firmware=true"
+  check "UF2 packager"         "scripts/pt.sh"               "firmware=true docs_only=false"
+  check "UF2 family validator" "scripts/check-uf2.py"         "firmware=true docs_only=false"
   check "nix/ccid.nix"         "nix/ccid.nix"                "firmware=false emulator=true"
   check "nix/host-tools.nix"   "nix/host-tools.nix"          "firmware=false"
   check "this file"            "scripts/ci-scope.sh"         "firmware=false emulator=false docs_only=false"
