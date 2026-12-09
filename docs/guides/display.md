@@ -81,8 +81,8 @@ when a screen changes.
 ## Building and flashing
 
 This fork has one display hardware target: the Waveshare RP2350-Touch-AMOLED-1.8
-V2 with the CO5300AF-05 panel and CST820 touch controller. The panel occupies
-GPIO9–17, so build with `LED_KIND=none` and the board's 16 MB flash geometry:
+V2 with the CO5300AF-05 panel and CST820 touch controller. The panel and touch backend own the board-specific GPIO assignments, so build
+with `LED_KIND=none` and the board's 16 MB flash geometry:
 
 ```sh
 env LED_KIND=none FLASH_SIZE=16M cargo build --release -p firmware --features amoled-display

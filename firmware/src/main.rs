@@ -188,8 +188,8 @@ const _: () = assert!(
 #[cfg(feature = "amoled-display")]
 const _: () = assert!(
     !BUILD_PRESENCE_IS_GPIO,
-    "PRESENCE_PIN has no effect on a `display` build (presence is the touchscreen); \
-     drop PRESENCE_PIN, or build without --features display"
+    "PRESENCE_PIN has no effect on an `amoled-display` build (presence is the touchscreen); \
+     drop PRESENCE_PIN, or build without --features amoled-display"
 );
 
 // Optional nuisance user/status LED to hold OFF at boot (`USR_LED_PIN`): a plain
