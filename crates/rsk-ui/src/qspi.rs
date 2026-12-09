@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 RS-Key contributors
 
-//! SH8601 QSPI wire encoding helpers for the Waveshare RP2350-Touch-AMOLED-1.8.
+//! CO5300AF-05 QSPI wire encoding helpers for the Waveshare RP2350-Touch-AMOLED-1.8.
 //!
-//! The board's vendor PIO program always shifts four output pins. SH8601
+//! The board's vendor PIO program always shifts four output pins. CO5300AF-05
 //! command/address bytes are therefore expanded into eight four-bit transfers
 //! with only DIO0 asserted. Pixel bytes are widened to FIFO words with each
 //! byte in bits 31..24, matching the PIO's left-shift/autopull configuration.
@@ -33,14 +33,14 @@
 //! OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //! THE SOFTWARE.
 
-/// Convert one SH8601 command/address byte to the four FIFO words expected by
+/// Convert one CO5300AF-05 command/address byte to the four FIFO words expected by
 /// Waveshare's four-output PIO program.
 ///
 /// The PIO program uses left-shift, autopull threshold 8 and `out pins, 4`.
 /// Each FIFO word carries one encoded byte in bits 31..24. The high nibble is
 /// clocked first, then the low nibble. In each nibble only DIO0 can be set,
 /// reproducing the byte MSB-first over the command lane.
-pub const fn encode_sh8601_command_byte(byte: u8) -> [u32; 4] {
+pub const fn encode_co5300_command_byte(byte: u8) -> [u32; 4] {
     let mut words = [0u32; 4];
     let mut pair = 0usize;
     while pair < 4 {
@@ -77,15 +77,15 @@ mod tests {
         // 0xA5 = 1,0,1,0,0,1,0,1. Each pair becomes one PIO FIFO word
         // with its odd bit in the high nibble and even bit in the low nibble.
         assert_eq!(
-            encode_sh8601_command_byte(0xA5),
+            encode_co5300_command_byte(0xA5),
             [0x1000_0000, 0x1000_0000, 0x0100_0000, 0x0100_0000]
         );
     }
 
     #[test]
     fn command_encoder_handles_zero_and_all_ones() {
-        assert_eq!(encode_sh8601_command_byte(0x00), [0; 4]);
-        assert_eq!(encode_sh8601_command_byte(0xFF), [0x1100_0000; 4]);
+        assert_eq!(encode_co5300_command_byte(0x00), [0; 4]);
+        assert_eq!(encode_co5300_command_byte(0xFF), [0x1100_0000; 4]);
     }
 
     #[test]
