@@ -287,14 +287,13 @@ impl rsk_ui::scene::FrameTarget for Panel {
         true
     }
 
-    fn present_damage(&mut self, scene: &rsk_ui::scene::Scene, _rects: &[rsk_ui::Rect]) -> bool {
-        // Keep semantic damage updates full-frame as well, so no retained-scene
-        // presentation path can issue a partial QSPI window during this test.
+    fn present_damage(&mut self, scene: &rsk_ui::scene::Scene, rects: &[rsk_ui::Rect]) -> bool {
+        // DamageFrame contains only the semantic repaint, not a complete screen;
+        // it must remain clipped to its recorded rectangles.
         self.tags_valid = false;
-        self.present_rect(
-            scene,
-            rsk_ui::Rect::new(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT),
-        );
+        for rect in rects {
+            self.present_rect(scene, *rect);
+        }
         true
     }
 
