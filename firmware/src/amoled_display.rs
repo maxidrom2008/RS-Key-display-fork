@@ -55,8 +55,6 @@ const OUTPUT_ROW_BYTES: usize = PHYSICAL_WIDTH as usize * 2;
 pub(crate) struct Panel {
     hardware: Co5300Panel,
     damage_key: rsk_ui::scene::DamageKey,
-    tile_tags: [rsk_ui::scene::DamageTag; rsk_ui::scene::DAMAGE_TILES],
-    tags_valid: bool,
 }
 
 impl Panel {
@@ -64,8 +62,6 @@ impl Panel {
         Self {
             hardware,
             damage_key,
-            tile_tags: [0; rsk_ui::scene::DAMAGE_TILES],
-            tags_valid: false,
         }
     }
 
@@ -279,7 +275,6 @@ impl rsk_ui::scene::FrameTarget for Panel {
         // Diagnostic mode: bypass tile-diff updates and send one complete frame.
         // If this removes intermittent glyph corruption, the fault is in damage
         // rectangle selection/partial-window updates rather than glyph rasterization.
-        self.tags_valid = false;
         self.present_rect(
             scene,
             rsk_ui::Rect::new(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT),
@@ -290,7 +285,6 @@ impl rsk_ui::scene::FrameTarget for Panel {
     fn present_damage(&mut self, scene: &rsk_ui::scene::Scene, rects: &[rsk_ui::Rect]) -> bool {
         // DamageFrame contains only the semantic repaint, not a complete screen;
         // it must remain clipped to its recorded rectangles.
-        self.tags_valid = false;
         for rect in rects {
             self.present_rect(scene, *rect);
         }
