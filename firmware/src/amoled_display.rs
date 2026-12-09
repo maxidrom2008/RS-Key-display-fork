@@ -65,35 +65,39 @@ impl Panel {
         }
     }
 
-    /// Present one contiguous logical scanline, scaling it into the physical panel.
-    /// Used for direct DrawTarget paths such as the activity spinner and AA text;
-    /// each contiguous run is one QSPI window, not one transaction per pixel.
-    fn present_direct_row(&mut self, x: u16, y: u16, source: &[u8]) {
-        let width = source.len() / 2;
-        if width == 0 {
+    /// Present one or two adjacent logical scanlines in a single QSPI window.
+    /// Direct DrawTarget output often emits the same horizontal run on adjacent
+    /// rows (notably antialiased glyphs); keeping those rows in one window avoids
+    /// repeatedly restarting the CO5300 pixel stream between scanlines.
+    fn present_direct_rows(&mut self, x: u16, y: u16, first: &[u8], second: Option<&[u8]>) {
+        let width = first.len() / 2;
+        if width == 0 || second.is_some_and(|row| row.len() != first.len()) {
             return;
         }
 
-        let logical = rsk_ui::Rect::new(x, y, width as u16, 1);
+        let logical_height = if second.is_some() { 2 } else { 1 };
+        let logical = rsk_ui::Rect::new(x, y, width as u16, logical_height);
         let Some(physical) = rsk_ui::touch::map_ui_rect_to_rp2350_amoled(logical) else {
             return;
         };
 
         let mut output = [0u8; OUTPUT_ROW_BYTES];
-        let mut used = 0usize;
-        for offset in 0..width {
-            let logical_x = x + offset as u16;
-            let pixel = &source[offset * 2..offset * 2 + 2];
-            for _ in scale_x_edge(logical_x)..scale_x_edge(logical_x + 1) {
-                output[used..used + 2].copy_from_slice(pixel);
-                used += 2;
-            }
-        }
-
         self.hardware
             .begin_stream_window(physical.x, physical.y, physical.w, physical.h);
-        for _ in 0..scale_y_edge(y + 1) - scale_y_edge(y) {
-            self.hardware.write_stream_pixels(&output[..used]);
+        for (row_index, source) in [Some(first), second].into_iter().flatten().enumerate() {
+            let logical_y = y + row_index as u16;
+            let mut used = 0usize;
+            for offset in 0..width {
+                let logical_x = x + offset as u16;
+                let pixel = &source[offset * 2..offset * 2 + 2];
+                for _ in scale_x_edge(logical_x)..scale_x_edge(logical_x + 1) {
+                    output[used..used + 2].copy_from_slice(pixel);
+                    used += 2;
+                }
+            }
+            for _ in scale_y_edge(logical_y + 1) - scale_y_edge(logical_y) {
+                self.hardware.write_stream_pixels(&output[..used]);
+            }
         }
         self.hardware.finish_stream_window();
     }
@@ -157,9 +161,12 @@ impl DrawTarget for Panel {
         pixels: I,
     ) -> Result<(), Self::Error> {
         let mut source = [0u8; LOGICAL_WIDTH as usize * 2];
+        let mut pending = [0u8; LOGICAL_WIDTH as usize * 2];
         let mut start = EgPoint::new(0, 0);
         let mut previous = EgPoint::new(-2, -2);
+        let mut pending_start = EgPoint::new(0, 0);
         let mut used = 0usize;
+        let mut pending_used = 0usize;
 
         for Pixel(point, color) in pixels {
             if point.x < 0
@@ -173,7 +180,31 @@ impl DrawTarget for Panel {
             if used != 0
                 && (point.y != previous.y || point.x != previous.x + 1 || used + 2 > source.len())
             {
-                self.present_direct_row(start.x as u16, start.y as u16, &source[..used]);
+                if pending_used != 0
+                    && start.x == pending_start.x
+                    && used == pending_used
+                    && start.y == pending_start.y + 1
+                {
+                    self.present_direct_rows(
+                        pending_start.x as u16,
+                        pending_start.y as u16,
+                        &pending[..pending_used],
+                        Some(&source[..used]),
+                    );
+                    pending_used = 0;
+                } else {
+                    if pending_used != 0 {
+                        self.present_direct_rows(
+                            pending_start.x as u16,
+                            pending_start.y as u16,
+                            &pending[..pending_used],
+                            None,
+                        );
+                    }
+                    pending[..used].copy_from_slice(&source[..used]);
+                    pending_start = start;
+                    pending_used = used;
+                }
                 used = 0;
             }
             if used == 0 {
@@ -186,7 +217,39 @@ impl DrawTarget for Panel {
         }
 
         if used != 0 {
-            self.present_direct_row(start.x as u16, start.y as u16, &source[..used]);
+            if pending_used != 0
+                && start.x == pending_start.x
+                && used == pending_used
+                && start.y == pending_start.y + 1
+            {
+                self.present_direct_rows(
+                    pending_start.x as u16,
+                    pending_start.y as u16,
+                    &pending[..pending_used],
+                    Some(&source[..used]),
+                );
+                pending_used = 0;
+            } else {
+                if pending_used != 0 {
+                    self.present_direct_rows(
+                        pending_start.x as u16,
+                        pending_start.y as u16,
+                        &pending[..pending_used],
+                        None,
+                    );
+                }
+                pending[..used].copy_from_slice(&source[..used]);
+                pending_start = start;
+                pending_used = used;
+            }
+        }
+        if pending_used != 0 {
+            self.present_direct_rows(
+                pending_start.x as u16,
+                pending_start.y as u16,
+                &pending[..pending_used],
+                None,
+            );
         }
         Ok(())
     }
