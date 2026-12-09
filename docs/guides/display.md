@@ -4,7 +4,7 @@
 # Trusted display
 
 **Experimental.** An RS-Key variant for a screen-and-touch RP2350 board (the
-reference target is the **Waveshare RP2350-Touch-LCD-2.8**). The screen turns the
+reference target is the **Waveshare RP2350-Touch-AMOLED-1.8 V2**). The screen turns the
 key into a *trusted display*: the operations that matter (approving a sign-in,
 typing a PIN) happen on the device's own glass, not on the host. A compromised or
 phishing host cannot fake what you see or capture what you type. Concretely:
@@ -40,14 +40,12 @@ address window stays open for each rectangle. Small animations still use direct
 partial redraws, and there is no antialiasing setting to manage. A scene or SPI
 failure stops UI input before an incomplete prompt can stay active.
 
-The display build runs the RP2350 at 160 MHz. A TX-only PIO program emits one
-serial bit every two cycles, for an 80 MHz panel clock. A complete 240×320
-RGB565 transfer has a 15.36 ms wire-time floor. Both of those numbers are past
-what the parts are rated for — the RP2350 is specified to 150 MHz and this
-project had recorded 62.5 MHz as the ST7789's write ceiling — so what that costs,
-and which of this repo's measurements stop covering this flavor, is written down
-in [limitations.md](../limitations.md). A key without a screen sets no clock and
-is unaffected.
+The AMOLED V2 backend uses the CO5300AF-05 four-lane QSPI interface with the
+clock divider from Waveshare's RP2350 reference implementation. The logical UI
+remains 240×320 and is rendered into the panel's 336×448 content area. Transfer
+timing and signal integrity still require measurement on the physical board;
+software tests do not establish panel timing margins. See
+[limitations.md](../limitations.md) and the [porting note](../porting/rp2350-touch-amoled-1.8.md).
 
 ## Try it without a board
 
@@ -61,7 +59,7 @@ cargo run --manifest-path tools/emu/Cargo.toml --target "$HOST" -- --display
 That is the whole flow, not a viewer. The ambient loop, the Approve/Deny hold,
 the on-screen PIN pad and the Settings menu are the code the board runs
 (`crates/rsk-display`); a mouse held on a button enters it through the same
-`TouchPad` a finger does, and the power button is the space bar. So the ceremony
+`TouchPad` a finger does, and the emulator's power-button shortcut is the space bar. So the ceremony
 this page is about — *a signature cannot be had without a tap on a screen naming
 the true relying party* — can be tried before deciding whether to buy the
 hardware.
@@ -82,62 +80,31 @@ when a screen changes.
 
 ## Building and flashing
 
-The panel takes over the addressable-LED pin, so the display flavor is built
-`LED_KIND=none` (a compile-time guard enforces this) with the larger flash the UI
-assets want:
+This fork has one display hardware target: the Waveshare RP2350-Touch-AMOLED-1.8
+V2 with the CO5300AF-05 panel and CST820 touch controller. The panel occupies
+GPIO9–17, so build with `LED_KIND=none` and the board's 16 MB flash geometry:
 
 ```sh
-env LED_KIND=none FLASH_SIZE=16M cargo build --release -p firmware --features display
-# or the hermetic package:
-nix build .#firmware-display        # → result/firmware.uf2
+env LED_KIND=none FLASH_SIZE=16M cargo build --release -p firmware --features amoled-display
+# Reproducible UF2 package; includes the RP2350 ABSOLUTE family block:
+nix build .#firmware-amoled
 ```
 
-`GPIO16` (the WS2812 pin on a standard board) drives the backlight here.
-`WAKE_PIN` (default `25`, the board's BAT_PWR button) both wakes the panel from
-display sleep and, while awake, sleeps it on demand from *any* screen. A press
-blanks the panel and (when a device PIN is set) locks the on-device UI, aborting
-any host prompt it interrupts. See the full knob table in [build.md](../build.md);
-the `display`-only knobs are `WAKE_PIN` / `WAKE_ACTIVE_HIGH`.
+The Nix package produces `result/firmware-amoled.uf2` and includes the required
+`--abs-block` option in both partition-table and UF2 conversion steps. For a
+manual build, pass `--abs-block` to both `scripts/pt.sh` and
+`picotool uf2 convert`.
 
-### Which touch controller your board has
+The panel has no separate PWM backlight; brightness is controlled through the
+CO5300AF-05 register interface. The only supported touch controller is CST820
+(I2C1, address `0x15`, product ID `0xB7`). There is no build-time controller
+selector. Pin assignments, reset timing, initialization and report format are
+documented in the [AMOLED V2 porting note](../porting/rp2350-touch-amoled-1.8.md).
 
-The reference board exists in two revisions and they differ in exactly one part:
-
-| Board revision | Touch controller | I2C address | Register addresses |
-|---|---|---|---|
-| V1 | CST328 | `0x1A` | 2 bytes (`0xD000`) |
-| V2 (2026-10-14) | CST3530 | `0x58` | 4 bytes (`0xD0070000`) |
-
-Same glass, same panel pins, same reset line — but **a build for the wrong one
-has no touch at all**, not a degraded one: the address NAKs, every read returns
-"no finger", and the on-screen flow stalls at its first prompt while the screen
-itself draws normally. Waveshare lists the chip per revision on the product page
-and the board silkscreen carries the revision; an I2C scan settles it (0x1A is V1,
-0x58 is V2).
-
-Pick the chip at build time — `DISPLAY_TP_CHIP`, which defaults to `cst328`:
-
-```sh
-# V2 board (CST3530)
-env LED_KIND=none FLASH_SIZE=16M DISPLAY_TP_CHIP=cst3530 \
-  cargo build --release -p firmware --features display
-# or, hermetically:
-nix build .#firmware-display-v2      # → result/firmware.uf2
-
-# V1 board (CST328) — the default, and what `firmware-display` ships
-nix build .#firmware-display
-```
-
-Flash it like any other image (BOOTSEL → `picotool load`, [hardware.md](../hardware.md)).
-Two notes:
-
-- The build output is **unsigned**. On a secure-boot device you still
-  `picotool seal --sign` it before loading ([signing-keys.md](../signing-keys.md),
-  [anti-rollback.md](../anti-rollback.md)). The RP2350 boot ROM verifies the
-  signature on boot.
-- You can reach BOOTSEL from the panel itself: **Settings → Firmware → reboot to
-  BOOTSEL** (a deliberate hold). The reboot routes through the worker so live RAM
-  secrets are scrubbed first.
+Flash only after CI passes and the physical smoke test has verified panel
+orientation, colors, partial updates, touch-edge alignment and the trusted
+Approve/Deny flow. The image is unsigned; secure-boot devices still require the
+usual signing step before flashing.
 
 ## What's on screen
 

@@ -24,8 +24,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 > comes up factory-empty: no passkeys, no OpenPGP or PIV keys, no OATH
 > credentials.
 >
-> This affects the 16 MB flavors only — `display` and `16mb`, and the
-> `abrobot-16m` and `waveshare-touch-lcd` board presets. **4 MB and 2 MB keys
+> This affects the 16 MB flavors only — `amoled` and `16mb`, and the
+> `abrobot-16m` board preset. **4 MB and 2 MB keys
 > upgrade in place**: their stores end far below the E10 block and their layouts
 > are byte-identical to 0.4.7.
 >
@@ -40,24 +40,12 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ### Added
 
-- **Experimental Waveshare RP2350-Touch-AMOLED-1.8 V2 support.** Adds the
-  CO5300AF-05 four-lane QSPI panel backend and uses the V2 CST820 touch
-  controller (with an FT3168 compatibility probe retained). The existing
-  ST7789 display flavor remains separate; physical bring-up is still pending.
+- **Waveshare RP2350-Touch-AMOLED-1.8 V2 specialization.** The firmware keeps
+  the CO5300AF-05 four-lane QSPI panel and CST820 touch controller, and removes
+  the unrelated ST7789 driver, LCD board configuration and FT3168 fallback.
+  Physical bring-up remains pending.
 - `bcdDevice` moves to **0x09DE** for the new firmware image.
 
-- **The `display` flavor builds for the V2 board's CST3530 touch controller.**
-  Waveshare's RP2350-Touch-LCD-2.8 moved its touch IC from a CST328 at `0x1A`
-  to a CST3530 at `0x58` in boards shipped after 2026-10-14. The two share the
-  panel, the pins and the reset line, so the old image drew correctly and then
-  ignored every touch. `DISPLAY_TP_CHIP=cst3530` selects the new driver, which
-  differs in three places: the I2C address, four-byte register addressing, and
-  a 9-byte report block at `0xD0070000` where the CST328 had a 7-byte one at
-  `0xD000`. The default stays `cst328`, so an existing board builds the same
-  image as before.
-- `bcdDevice` moves to **0x09DC**: the display flavor gains a second touch
-  driver. Images built without `--features display` are otherwise unchanged,
-  but the counter is shared by every board, so they report the new build too.
 
 ### Fixed
 

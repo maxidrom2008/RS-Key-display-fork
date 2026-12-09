@@ -14,17 +14,19 @@ the short version.
 <td align="center"><img src="images/board-one.jpg" width="160" alt="Waveshare RP2350-One — a blue USB-A stick board"></td>
 <td align="center"><img src="images/board-zero.jpg" width="160" alt="Waveshare RP2350-Zero — a small blue USB-C stick board"></td>
 <td align="center"><img src="images/board-tenstar.jpg" width="160" alt="TenStar RP2350-USB — a black USB-A stick board"></td>
-<td align="center"><img src="images/board-display.jpg" width="160" alt="Waveshare RP2350-Touch-LCD-2.8 — a board with a 2.8-inch touch screen"></td>
 </tr>
 <tr>
 <td align="center"><b>RP2350-One</b><br>reference · USB-A<br>WS2812 on GPIO16</td>
 <td align="center"><b>RP2350-Zero</b><br>mini stick · USB-C</td>
 <td align="center"><b>TenStar RP2350-USB</b><br>USB-A stick<br>WS2812 on GP22</td>
-<td align="center"><b>RP2350-Touch-LCD-2.8</b><br>trusted display · 2.8″ LCD</td>
 </tr>
 </table>
 
-<sub>Board photos: Waveshare (RP2350-One / Zero / Touch-LCD-2.8).</sub>
+**Display target in this fork:** Waveshare RP2350-Touch-AMOLED-1.8 V2
+(CO5300AF-05 + CST820, 16 MB flash), built as `firmware-amoled`.
+
+
+<sub>Board photos: Waveshare (RP2350-One / Zero) and TenStar.</sub>
 
 Any RP2350 board with a USB connector should work. Development and on-device
 testing happen on the **Waveshare RP2350-One**, where the WS2812 status LED on
@@ -97,12 +99,6 @@ designs fit the boards above:
   by Vladimir Varzaru (a remix of Patrick's design). A slimmer USB-stick form.
 - **[Pico 2 Zero FIDO2 case (RP2350)](https://makerworld.com/en/models/2655625-pico-2-zero-fido2-case-rp2350)**
   on MakerWorld. Fits the RP2350-Zero.
-- **[Waveshare RP2350 2.8-inch case](https://makerworld.com/en/models/3204749-waveshare-rp2350-2-8inch-case)**
-  by [@cofob](https://cofob.dev/). Designed for RS-Key and recommended for the
-  RP2350-Touch-LCD-2.8. PETG is the recommended print material.
-- **[Waveshare RP2350 2.8-inch case](https://www.thingiverse.com/thing:7404751)**
-  by Mono. Designed for RS-Key, reliable USB and button performance as well as
-  sturdyness. PETG material recommended.
 
 The two Printables designs as well as the Thingiverse design are licensed
 **CC BY-SA 4.0**: print, sell, and remix them freely, as long as you credit the

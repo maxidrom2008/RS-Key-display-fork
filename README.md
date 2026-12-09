@@ -1,6 +1,6 @@
 # RS-Key
 
-> **About this fork:** This is an independent fork of [RS-Key by TheMaxMur](https://github.com/TheMaxMur/RS-Key), created to adapt the RS-Key firmware for the **Waveshare RP2350-Touch-AMOLED-1.8** board. The goal is to preserve RS-Key's core functionality while developing support for this board's AMOLED display and touchscreen, without dropping support for the original ST7789-based display. **The AMOLED port is a work in progress and is not ready for flashing or production use.**
+> **About this fork:** This is a personal fork of [RS-Key by TheMaxMur](https://github.com/TheMaxMur/RS-Key), specialized for the **Waveshare RP2350-Touch-AMOLED-1.8 V2**. It preserves RS-Key's authenticator features while removing unrelated display hardware paths. The AMOLED port is still under validation and is not yet ready for production use.
 
 [![ci](https://github.com/TheMaxMur/RS-Key/actions/workflows/ci.yml/badge.svg)](https://github.com/TheMaxMur/RS-Key/actions/workflows/ci.yml)
 [![deep-checks](https://github.com/TheMaxMur/RS-Key/actions/workflows/deep-checks.yml/badge.svg)](https://github.com/TheMaxMur/RS-Key/actions/workflows/deep-checks.yml)
@@ -56,9 +56,9 @@ Which file to take:
 | Most RP2350 boards, 4 MB flash | `default` |
 | 2 MB flash (Seeed XIAO RP2350, Waveshare RP2350-Zero-CM) | `2mb` |
 | 16 MB flash (TenStar RP2350-USB) | `16mb` |
-| Waveshare RP2350-Touch-LCD-2.8 | `display` |
+| Waveshare RP2350-Touch-AMOLED-1.8 V2 | `firmware-amoled` (local build) |
 
-The other ten images are behaviour variants (post-quantum algorithms, the FIPS
+The other release images are behaviour variants (post-quantum algorithms, the FIPS
 profile, `alwaysUv`, PIN hardening). Full table, plus how to verify the cosign
 signature and reproduce the build yourself: [docs/releases.md](docs/releases.md).
 
@@ -131,25 +131,24 @@ flowchart TD
 
 Full reasoning: [docs/threat-model.md](docs/threat-model.md).
 
-## Waveshare RP2350-Touch-AMOLED-1.8 port (preview)
+## Waveshare RP2350-Touch-AMOLED-1.8 V2 port (preview)
 
-This fork is being adapted for the **Waveshare RP2350-Touch-AMOLED-1.8**.
-The dedicated AMOLED backend and `firmware-amoled` build target are now wired
-into the firmware; CI compilation and first physical bring-up are still pending,
-so this is **not yet a hardware-verified release target**.
-The existing `display` image is for the separate **RP2350-Touch-LCD-2.8
-(ST7789)** board; it must not be used on the AMOLED board.
+This fork is specialized for the **Waveshare RP2350-Touch-AMOLED-1.8 V2**.
+The CO5300AF-05 QSPI backend and CST820 touch driver are the only display hardware
+paths retained. The ST7789 driver, its board preset and its build flavor have been
+removed. CI and physical bring-up are still pending, so this is **not yet a
+hardware-verified target**.
 
 Current work on [`feature/rp2350-amoled-18`](https://github.com/maxidrom2008/RS-Key-display-fork/tree/feature/rp2350-amoled-18):
 
 - CO5300AF-05 QSPI command/register and pixel streaming backend using RP2350 PIO/DMA, wired into the main firmware.
 - The existing shared trusted-display flow is connected: Home, PIN pad, settings, secure CCID PIN entry, and FIDO/OpenPGP approve/deny screens use the same `rsk-display` UI and hit-testing.
-- V2 CST820 reset/initialization, `0xB7` product-ID verification, six-byte point parsing in 368×448 panel coordinates and host-tested mapping into the 240×320 logical UI. Touches in the 16-pixel black side margins are rejected rather than activating edge controls.
+- CST820-only reset/initialization, `0xB7` product-ID verification, six-byte point parsing in 368×448 panel coordinates and host-tested mapping into the 240×320 logical UI. Touches in the 16-pixel black side margins are rejected rather than activating edge controls.
 - A porting note with the published pin map, controller assumptions, observed device diagnostics and bring-up gates: [RP2350 AMOLED 1.8 porting notes](docs/porting/rp2350-touch-amoled-1.8.md).
 
 **Still pending:** a green CI build and clippy run for the AMOLED flavor, followed by physical verification of panel initialization, colors, partial updates, touch edges, PIN entry and approve/deny. The build target is `nix build .#firmware-amoled`; its output is `result/firmware-amoled.uf2`. The physical unit's stock firmware and Waveshare's official sample identify its touch controller as CST820 (`0x15`, product ID `0xB7`). The exact board/PCB revision is not confirmed.
 
-**Hardware safety gate:** never flash this board with the existing `display` image (it is for the ST7789 LCD board). Do not flash `firmware-amoled.uf2` until the exact flavor builds successfully in CI and the first hardware smoke test confirms display orientation, colors, touch mapping and trusted approval prompts. No UF2 has been written to the board. The exact PCB revision remains unknown; the existing ST7789 target stays separate.
+**Hardware safety gate:** do not flash `firmware-amoled.uf2` until the exact flavor builds successfully in CI and the first hardware smoke test confirms display orientation, colors, touch mapping and trusted approval prompts. No UF2 has been written to the board. The exact PCB revision remains unknown.
 
 ## Hardware
 
