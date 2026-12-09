@@ -1172,7 +1172,7 @@ async fn main(spawner: Spawner) {
         spawner.spawn(display::status_task(ui).unwrap());
         ui
     };
-    // Waveshare RP2350-Touch-AMOLED-1.8: SH8601 QSPI panel + CST820 I2C1
+    // Waveshare RP2350-Touch-AMOLED-1.8 V2: CO5300AF-05 QSPI panel + CST820 I2C1
     // touch. The board has no separate backlight; panel brightness is DCS 0x51.
     // Bring it up after USB enumeration starts so the reset delays never block USB.
     #[cfg(feature = "amoled-display")]
