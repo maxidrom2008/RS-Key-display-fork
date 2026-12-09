@@ -142,9 +142,9 @@ The existing `display` image is for the separate **RP2350-Touch-LCD-2.8
 
 Current work on [`feature/rp2350-amoled-18`](https://github.com/maxidrom2008/RS-Key-display-fork/tree/feature/rp2350-amoled-18):
 
-- SH8601 QSPI command/register and pixel streaming backend using RP2350 PIO/DMA, wired into the main firmware.
+- CO5300AF-05 QSPI command/register and pixel streaming backend using RP2350 PIO/DMA, wired into the main firmware.
 - The existing shared trusted-display flow is connected: Home, PIN pad, settings, secure CCID PIN entry, and FIDO/OpenPGP approve/deny screens use the same `rsk-display` UI and hit-testing.
-- CST820 reset/initialization, `0xB7` product-ID verification, six-byte point parsing and host-tested mapping into the 240×320 logical UI. Touches in the 16-pixel black side margins are rejected rather than activating edge controls.
+- V2 CST820 reset/initialization, `0xB7` product-ID verification, six-byte point parsing in 368×448 panel coordinates and host-tested mapping into the 240×320 logical UI. Touches in the 16-pixel black side margins are rejected rather than activating edge controls.
 - A porting note with the published pin map, controller assumptions, observed device diagnostics and bring-up gates: [RP2350 AMOLED 1.8 porting notes](docs/porting/rp2350-touch-amoled-1.8.md).
 
 **Still pending:** a green CI build and clippy run for the AMOLED flavor, followed by physical verification of panel initialization, colors, partial updates, touch edges, PIN entry and approve/deny. The build target is `nix build .#firmware-amoled`; its output is `result/firmware-amoled.uf2`. The physical unit's stock firmware and Waveshare's official sample identify its touch controller as CST820 (`0x15`, product ID `0xB7`). The exact board/PCB revision is not confirmed.
