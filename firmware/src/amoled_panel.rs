@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 RS-Key contributors
 
-//! SH8601 register and pixel transactions for the Waveshare RP2350 AMOLED panel.
+//! CO5300AF-05 register and pixel transactions for the Waveshare RP2350 AMOLED panel.
 //!
 //! Rendering remains in rsk-ui; this is the hardware-facing command layer.
 //! It deliberately exposes bounded window writes instead of a framebuffer.
@@ -12,8 +12,8 @@ use embassy_time::{Duration, block_for};
 
 use crate::amoled_qspi::PioQspiTx;
 
-/// 368x448 SH8601 panel connection.
-pub(crate) struct Sh8601Panel {
+/// 368x448 CO5300AF-05 panel connection.
+pub(crate) struct Co5300Panel {
     qspi: PioQspiTx,
     cs: Output<'static>,
     // Keep reset and panel power pins claimed for the panel's lifetime.
@@ -21,7 +21,7 @@ pub(crate) struct Sh8601Panel {
     _power: Output<'static>,
 }
 
-impl Sh8601Panel {
+impl Co5300Panel {
     pub(crate) fn new(
         qspi: PioQspiTx,
         cs: Output<'static>,
@@ -50,7 +50,7 @@ impl Sh8601Panel {
         panel
     }
 
-    /// Send one SH8601 register write. The command and 24-bit register address
+    /// Send one CO5300AF-05 register write. The command and 24-bit register address
     /// are serially encoded on DIO0; data bytes use the same command lane.
     fn write_register(&mut self, register: u8, parameters: &[u8]) {
         self.cs.set_low();
@@ -65,17 +65,20 @@ impl Sh8601Panel {
     }
 
     fn initialize(&mut self) {
-        // Waveshare RP2350 SH8601 initialization sequence.
+        // Waveshare RP2350 CO5300AF-05 initialization sequence.
         self.write_register(0x11, &[]); // Sleep out.
         block_for(Duration::from_millis(120));
-        self.write_register(0x44, &[0x01, 0xC5]); // TE scanline.
-        self.write_register(0x35, &[0x00]); // TE output.
-        self.write_register(0x3A, &[0x55]); // RGB565.
         self.write_register(0xC4, &[0x80]);
+        self.write_register(0x44, &[0x01, 0xD7]); // V2 TE scanline.
+        self.write_register(0x35, &[0x00]); // TE output.
         self.write_register(0x53, &[0x20]);
-        self.write_register(0x51, &[0x00]); // Stay dark until saved UI brightness is restored.
+        block_for(Duration::from_millis(10));
         self.write_register(0x29, &[]); // Display on.
         block_for(Duration::from_millis(10));
+        self.write_register(0x51, &[0xA0]); // Waveshare V2 default brightness.
+        self.write_register(0x20, &[]); // Display inversion off.
+        self.write_register(0x36, &[0x00]); // Scan direction.
+        self.write_register(0x3A, &[0x05]); // V2 RGB565 pixel format.
     }
 
     pub(crate) fn set_brightness(&mut self, brightness: u8) {
@@ -87,11 +90,14 @@ impl Sh8601Panel {
         assert!(width != 0 && height != 0);
         assert!(u32::from(x) + u32::from(width) <= 368);
         assert!(u32::from(y) + u32::from(height) <= 448);
-        let x_end = x + width - 1;
+        // CO5300AF-05 has a 384-column address space; the visible 368-column
+        // glass starts at controller column 16 (Waveshare V2 driver).
+        let x_start = x + 16;
+        let x_end = x_start + width - 1;
         let y_end = y + height - 1;
         self.write_register(
             0x2A,
-            &[(x >> 8) as u8, x as u8, (x_end >> 8) as u8, x_end as u8],
+            &[(x_start >> 8) as u8, x_start as u8, (x_end >> 8) as u8, x_end as u8],
         );
         self.write_register(
             0x2B,
