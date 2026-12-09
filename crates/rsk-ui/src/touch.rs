@@ -59,8 +59,8 @@ pub fn parse_cst3530(report: &[u8]) -> Option<Point> {
 /// Waveshare's RP2350-Touch-AMOLED-1.8 driver reads bytes
 /// `[gesture, point-count, X-high, X-low, Y-high, Y-low]`. Each axis is
 /// 12-bit; the upper nibble of each high byte is controller metadata. The
-/// touch controller reports a 360x440 coordinate space on the observed unit,
-/// which is checked before coordinates reach the UI hit-testing path.
+/// the V2 controller's coordinates are consumed in the 368x448 panel space,
+/// matching Waveshare's reference example.
 pub fn parse_cst820(report: &[u8], touch_width: u16, touch_height: u16) -> Option<Point> {
     if report.len() < 6 || report[1] & 0x0F == 0 || touch_width == 0 || touch_height == 0 {
         return None;
