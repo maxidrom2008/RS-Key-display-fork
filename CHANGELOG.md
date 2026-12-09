@@ -49,6 +49,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ### Fixed
 
+- Removed the vulnerable `heapless 0.8.0` dependency path: `rsk-fs` now uses `heapless 0.9`, and the unused Embassy USB `usbd-hid` default feature is disabled while native HID classes remain enabled.
+- The `firmware-amoled` Nix package now passes `--abs-block` to both partition-table and UF2 conversion, preserving the RP2350 ABSOLUTE-family UF2 block.
+
 - `rsk` recognizes PC/SC readers carrying the firmware's `(rs-key-0001)` USB
   serial when Linux's driver-supplied name omits `RS-Key` / `RSK`. Status and
   OTP commands no longer reject those readers; irreversible commands still
