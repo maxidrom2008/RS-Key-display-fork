@@ -97,7 +97,12 @@ impl Co5300Panel {
         let y_end = y + height - 1;
         self.write_register(
             0x2A,
-            &[(x_start >> 8) as u8, x_start as u8, (x_end >> 8) as u8, x_end as u8],
+            &[
+                (x_start >> 8) as u8,
+                x_start as u8,
+                (x_end >> 8) as u8,
+                x_end as u8,
+            ],
         );
         self.write_register(
             0x2B,
