@@ -1202,7 +1202,7 @@ async fn main(spawner: Spawner) {
         let mut i2c_cfg = I2cConfig::default();
         i2c_cfg.frequency = 400_000;
         // Waveshare V2 wiring: SDA=GPIO6, SCL=GPIO7.
-        let i2c = I2c::new_blocking(p.I2C1, p.PIN_6, p.PIN_7, i2c_cfg);
+        let i2c = I2c::new_blocking(p.I2C1, p.PIN_7, p.PIN_6, i2c_cfg);
         let tp_rst = Output::new(p.PIN_5, Level::High);
 
         let panel = amoled_display::PanelHw {
