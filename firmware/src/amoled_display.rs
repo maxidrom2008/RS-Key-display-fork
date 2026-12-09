@@ -95,7 +95,7 @@ impl Panel {
                     used += 2;
                 }
             }
-            for _ in scale_y_edge(logical_y + 1) - scale_y_edge(logical_y) {
+            for _ in 0..(scale_y_edge(logical_y + 1) - scale_y_edge(logical_y)) {
                 self.hardware.write_stream_pixels(&output[..used]);
             }
         }
