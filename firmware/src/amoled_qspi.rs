@@ -4,7 +4,7 @@
 //! Four-lane QSPI transport for the Waveshare RP2350-Touch-AMOLED-1.8.
 //!
 //! This is intentionally separate from `display_panel.rs`: that file is a
-//! one-data-lane ST7789 transport with a D/C pin. The SH8601 has no D/C pin;
+//! one-data-lane ST7789 transport with a D/C pin. The CO5300AF-05 has no D/C pin;
 //! register transactions are encoded on DIO0 and pixel payloads are pushed to
 //! all four data lanes.
 
@@ -91,7 +91,7 @@ impl PioQspiTx {
     /// Send one CO5300AF-05 command/address byte over DIO0 using the exact four-word
     /// expansion used by Waveshare's QSPI command writer.
     pub(crate) fn write_command_byte(&mut self, byte: u8) {
-        for word in rsk_ui::qspi::encode_sh8601_command_byte(byte) {
+        for word in rsk_ui::qspi::encode_co5300_command_byte(byte) {
             while !self.sm.tx().try_push(word) {}
             // Clear an earlier empty-FIFO latch before flush observes this word.
             self.sm.tx().stalled();
