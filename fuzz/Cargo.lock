@@ -444,7 +444,6 @@ dependencies = [
 ]
 
 [[package]]
-[[package]]
 name = "ecdsa"
 version = "0.17.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -479,7 +478,6 @@ dependencies = [
  "zeroize",
 ]
 
-[[package]]
 [[package]]
 name = "elliptic-curve"
 version = "0.14.3"
@@ -1189,7 +1187,6 @@ dependencies = [
  "sha2 0.11.0",
 ]
 
-[[package]]
 [[package]]
 name = "p521"
 version = "0.14.1"
@@ -2017,6 +2014,3 @@ dependencies = [
  "quote",
  "syn",
 ]
-
-
-
