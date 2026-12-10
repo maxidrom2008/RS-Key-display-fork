@@ -1,0 +1,6 @@
+# The only accepted exception is RUSTSEC-2026-0620. It affects the AVX-512
+# backend on x86_64; the firmware is built with stable Rust for RP2350 Cortex-M33,
+# and host tools use the stable toolchain without AVX-512 backend overrides.
+# Reassess this exception if the compiler, target, or backend configuration changes.
+[advisories]
+ignore = ["RUSTSEC-2026-0620"]

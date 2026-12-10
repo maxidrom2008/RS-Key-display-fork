@@ -6,6 +6,8 @@ covers the security boundary. This page covers feature and hardware gaps.
 
 ## Cryptography
 
+- **RUSTSEC-2026-0620 (`curve25519-dalek`) is not applicable to the shipped target.** The advisory is limited to the AVX-512 backend on x86_64; for `curve25519-dalek` 4.1.3 that backend requires a nightly compiler and AVX-512 CPU features. The firmware uses stable Rust and targets the RP2350 Cortex-M33 (`thumbv8m.main-none-eabihf`), and the host tools also use the stable toolchain without an AVX-512 backend override. The single-advisory exception is recorded in [`.cargo/audit.toml`](../.cargo/audit.toml); do not broaden it. If the toolchain or backend configuration changes, reassess and remove the exception or upgrade the compatible Curve25519 stack.
+
 - **brainpoolP512r1 (OpenPGP)**: not offered. brainpoolP256r1 and P384r1 are
   supported (advertised in DO `0xFA`, generate / keytocard / sign / decrypt), but
   no Rust arithmetic for the 512-bit brainpool curve exists yet, so the applet
