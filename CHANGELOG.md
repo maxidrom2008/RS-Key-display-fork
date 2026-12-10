@@ -44,7 +44,7 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
   the CO5300AF-05 four-lane QSPI panel and CST820 touch controller, and removes
   the unrelated ST7789 driver, LCD board configuration and FT3168 fallback.
   Physical bring-up remains pending.
-- `bcdDevice` moves to **0x09DE** for the new firmware image.
+- `bcdDevice` moves to **0x09DF** (`refactor, no behaviour change`).
 
 
 ### Fixed
