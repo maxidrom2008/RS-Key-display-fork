@@ -552,7 +552,7 @@ dependencies = [
  "embedded-io-async 0.7.0",
  "futures-core",
  "futures-sink",
- "heapless 0.9.3",
+ "heapless 0.9.4",
 ]
 
 [[package]]
@@ -585,7 +585,7 @@ version = "0.3.2"
 source = "git+https://github.com/embassy-rs/embassy?branch=main#6c28443489ad5940ab8c1824c090b1f8a7233bf6"
 dependencies = [
  "embassy-executor-timer-queue",
- "heapless 0.9.3",
+ "heapless 0.9.4",
 ]
 
 [[package]]
@@ -600,7 +600,7 @@ dependencies = [
  "embassy-time",
  "embassy-usb-driver",
  "embedded-io-async 0.7.0",
- "heapless 0.9.3",
+ "heapless 0.9.4",
  "ssmarshal",
  "usbd-hid",
 ]
