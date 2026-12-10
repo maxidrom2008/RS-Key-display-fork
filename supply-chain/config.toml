@@ -312,6 +312,11 @@ criteria = "safe-to-run"
 version = "0.17.0"
 criteria = "safe-to-deploy"
 
+# 0.17.1 fixes the deterministic prehash nonce issue (RUSTSEC-2026-0662).
+[[exemptions.ecdsa]]
+version = "0.17.1"
+criteria = "safe-to-deploy"
+
 [[exemptions.ed25519]]
 version = "2.2.3"
 criteria = "safe-to-deploy"
@@ -322,6 +327,11 @@ criteria = "safe-to-deploy"
 
 [[exemptions.elliptic-curve]]
 version = "0.14.1"
+criteria = "safe-to-deploy"
+
+# 0.14.3 is the resolved RustCrypto 0.14 line used by the updated signing stack.
+[[exemptions.elliptic-curve]]
+version = "0.14.3"
 criteria = "safe-to-deploy"
 
 [[exemptions.embassy-embedded-hal]]
@@ -516,6 +526,11 @@ criteria = "safe-to-deploy"
 version = "0.9.3"
 criteria = "safe-to-deploy"
 
+# 0.9.4 contains fixes for the heapless advisories addressed by this dependency bump.
+[[exemptions.heapless]]
+version = "0.9.4"
+criteria = "safe-to-deploy"
+
 [[exemptions.hkdf]]
 version = "0.12.4"
 criteria = "safe-to-deploy"
@@ -674,6 +689,11 @@ criteria = "safe-to-deploy"
 
 [[exemptions.p521]]
 version = "0.14.0"
+criteria = "safe-to-deploy"
+
+# 0.14.1 requires the patched ecdsa 0.17.1 signing implementation.
+[[exemptions.p521]]
+version = "0.14.1"
 criteria = "safe-to-deploy"
 
 [[exemptions.panic-halt]]
