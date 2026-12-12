@@ -159,6 +159,7 @@ jobs:
           python3 scripts/platform_gate.py --write
           git --no-pager diff -- docs/platform-assumptions.md
           git diff --quiet -- docs/platform-assumptions.md || exit 1
+          python3 scripts/platform_gate.py
 
       - name: check.sh — fmt, clippy, host tests, fips flavor, firmware builds, audit, deny, gitleaks
         run: nix develop -c ./scripts/check.sh
