@@ -384,6 +384,15 @@ in
         "display"
       ];
     };
+    # CO5300 QSPI AMOLED + CST820 touch on the RP2350-Touch-AMOLED-1.8 V2.
+    firmware-waveshare-amoled-18 = mkFirmware {
+      name = "firmware-waveshare-amoled-18";
+      board = "waveshare-amoled-18";
+      cargoFlags = [
+        "--features"
+        "display"
+      ];
+    };
     # Default (feature-less, RS-Key identity) images for boards whose physical
     # flash is not the 4 MB default — the geometry siblings of `firmware`. The
     # FLASH_SIZE must match the chip (it is the embassy Flash const generic). A

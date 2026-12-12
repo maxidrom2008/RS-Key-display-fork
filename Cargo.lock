@@ -1992,6 +1992,11 @@ dependencies = [
 ]
 
 [[package]]
+name = "rsk-co5300"
+version = "0.1.0"
+
+
+[[package]]
 name = "rsk-crypto"
 version = "0.1.0"
 dependencies = [

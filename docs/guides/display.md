@@ -96,30 +96,28 @@ behaviour and touch calibration still require the board.
 
 ## Building and flashing
 
-Use the package for your board revision. Both use the same ST7789 display,
-but their touch controllers have different I²C addresses and register maps.
-With the wrong image the screen draws normally and touches do not register.
+Use the package for your board revision. The Touch-LCD revisions share the ST7789 panel but use different touch controllers. The 1.8-inch AMOLED V2 is a separate CO5300 QSPI panel with a CST820 touch controller.
 
 | Board revision | Touch controller | I²C address | Nix package |
 |---|---|---|---|
 | V1 | CST328 | `0x1A` | `firmware-display` |
-| V2 | CST3530 | `0x58` | `firmware-display-v2` |
+| Touch-LCD V2 | CST3530 | `0x58` | `firmware-display-v2` |
+| AMOLED 1.8 V2 | CST820 | `0x15` | `firmware-waveshare-amoled-18` |
 
 Check the board silkscreen or the controller address to identify the revision.
 [Waveshare board specifications](https://www.waveshare.com/wiki/RP2350-Touch-LCD-2.8)
 
 ```sh
 nix build .#firmware-display     # V1 → result/firmware-display.uf2
-nix build .#firmware-display-v2  # V2 → result/firmware-display-v2.uf2
+nix build .#firmware-display-v2  # Touch-LCD V2 → result/firmware-display-v2.uf2
+nix build .#firmware-waveshare-amoled-18  # AMOLED → result/firmware-waveshare-amoled-18.uf2
 
 # Build V2 from source with the TrustZone builder.
 nix develop -c env BOARD=waveshare-touch-lcd DISPLAY_TP_CHIP=cst3530 \
   bash scripts/build.sh --features display
 ```
 
-The source build writes `target/trustzone/combined.uf2`. Omit
-`DISPLAY_TP_CHIP=cst3530` for V1. The board preset selects 16 MiB of flash
-and disables the addressable LED, freeing GPIO16 for the backlight.
+The AMOLED source build uses `BOARD=waveshare-amoled-18`; the board preset selects 16 MiB flash, the CO5300 QSPI pins and CST820 touch. The LCD source build writes the same combined UF2 path; omit `DISPLAY_TP_CHIP=cst3530` for Touch-LCD V1. Both display families disable the addressable LED.
 
 The board's BAT_PWR button (GPIO25 by default) wakes and sleeps the panel.
 Sleeping blanks the screen, locks the on-device UI when a device PIN is set,

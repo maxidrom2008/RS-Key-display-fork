@@ -10,6 +10,9 @@
 #![expect(unsafe_code, reason = "board glue; docs/unsafe.md lists every site")]
 
 use core::cell::RefCell;
+#[cfg(all(feature = "display", display_tp = "cst820"))]
+#[cfg(all(feature = "display", display_tp = "cst820"))]
+use core::sync::atomic::AtomicU8;
 
 use embassy_executor::Spawner;
 use embassy_rp::bind_interrupts;
@@ -34,7 +37,10 @@ use rsk_crypto::{Device, FusedKey};
 use rsk_fs::Fs;
 
 mod core1;
-#[cfg(feature = "display")]
+#[cfg(all(feature = "display", display_tp = "cst820"))]
+#[path = "display_amoled.rs"]
+mod display;
+#[cfg(all(feature = "display", not(display_tp = "cst820")))]
 mod display;
 mod flash_storage;
 mod handler;
@@ -52,14 +58,12 @@ mod usb_fence;
 mod vendor;
 mod worker;
 
-// The `display` build turns the ST7789 panel into the status indicator, and its
-// backlight sits on GPIO16 — the default addressable-LED pin. So the panel and the
-// LED can't coexist: the flavor must be built `LED_KIND=none` (which also frees
-// GPIO16). Fail loudly at compile time rather than silently double-claim the pin.
+// The `display` build turns the trusted panel into the status indicator. The
+// Touch-LCD uses GPIO16 for PWM brightness; the AMOLED uses CO5300 register 0x51.
+// Both replace the addressable LED and therefore require `LED_KIND=none`.
 #[cfg(all(feature = "display", not(led_kind = "none")))]
 compile_error!(
-    "the `display` build requires LED_KIND=none (the ST7789 panel replaces the LED \
-     and its backlight uses GPIO16); build with `LED_KIND=none ... --features \
+    "the `display` build requires LED_KIND=none (the trusted panel replaces the addressable LED); build with `LED_KIND=none ... --features \
      display` — the `firmware-display` nix flavor sets this for you"
 );
 
@@ -238,6 +242,7 @@ const BUILD_WAKE_ACTIVE_HIGH: bool = env_u16(env!("PK_WAKE_ACTIVE_HIGH")) != 0;
 // The wake button must not collide with the LCD/touch GPIOs (10..=18) the display build
 // already drives — catch a bad `WAKE_PIN` at compile time rather than double-claim a pad.
 #[cfg(feature = "display")]
+#[cfg(not(display_tp = "cst820"))]
 const _: () = assert!(
     !BUILD_WAKE_ENABLED || BUILD_WAKE_PIN < 10 || BUILD_WAKE_PIN > 18,
     "WAKE_PIN collides with an LCD/touch GPIO (10..=18) owned by the display build"
@@ -262,29 +267,47 @@ const _: () = assert!(
 );
 #[cfg(feature = "display")]
 const BUILD_DISPLAY_CS: u8 = env_u16(env!("PK_DISPLAY_CS")) as u8;
-#[cfg(feature = "display")]
+#[cfg(all(feature = "display", not(display_tp = "cst820")))]
 const BUILD_DISPLAY_DC: u8 = env_u16(env!("PK_DISPLAY_DC")) as u8;
 #[cfg(feature = "display")]
 const BUILD_DISPLAY_RST: u8 = env_u16(env!("PK_DISPLAY_RST")) as u8;
-#[cfg(feature = "display")]
+#[cfg(all(feature = "display", not(display_tp = "cst820")))]
 const BUILD_DISPLAY_BL_PIN: u8 = env_u16(env!("PK_DISPLAY_BL_PIN")) as u8;
-#[cfg(feature = "display")]
+#[cfg(all(feature = "display", not(display_tp = "cst820")))]
 const BUILD_DISPLAY_BL_PWM_SLICE: u8 = env_u16(env!("PK_DISPLAY_BL_PWM_SLICE")) as u8;
-#[cfg(feature = "display")]
+#[cfg(all(feature = "display", not(display_tp = "cst820")))]
 const BUILD_DISPLAY_BL_PWM_CHANNEL: u8 = env_u16(env!("PK_DISPLAY_BL_PWM_CHANNEL")) as u8;
 #[cfg(feature = "display")]
 const BUILD_DISPLAY_TP_RST: u8 = env_u16(env!("PK_DISPLAY_TP_RST")) as u8;
+#[cfg(all(feature = "display", display_tp = "cst820"))]
+const BUILD_DISPLAY_DSI_PWR_EN: u8 = env_u16(env!("PK_DSI_PWR_EN")) as u8;
+#[cfg(all(feature = "display", display_tp = "cst820"))]
+const BUILD_QSPI_SCLK: u8 = env_u16(env!("PK_QSPI_SCLK")) as u8;
+#[cfg(all(feature = "display", display_tp = "cst820"))]
+const BUILD_QSPI_DIO0: u8 = env_u16(env!("PK_QSPI_DIO0")) as u8;
+#[cfg(all(feature = "display", display_tp = "cst820"))]
+const BUILD_QSPI_DIO1: u8 = env_u16(env!("PK_QSPI_DIO1")) as u8;
+#[cfg(all(feature = "display", display_tp = "cst820"))]
+const BUILD_QSPI_DIO2: u8 = env_u16(env!("PK_QSPI_DIO2")) as u8;
+#[cfg(all(feature = "display", display_tp = "cst820"))]
+const BUILD_QSPI_DIO3: u8 = env_u16(env!("PK_QSPI_DIO3")) as u8;
+#[cfg(all(feature = "display", display_tp = "cst820"))]
+const _: () = assert!(
+    BUILD_QSPI_SCLK == 10 && BUILD_QSPI_DIO0 == 11 && BUILD_QSPI_DIO1 == 12
+        && BUILD_QSPI_DIO2 == 13 && BUILD_QSPI_DIO3 == 14,
+    "CO5300 PIO driver currently requires QSPI GPIO10..14"
+);
 #[cfg(feature = "display")]
 const BUILD_DISPLAY_I2C_FREQ_HZ: u32 = env_u32(env!("PK_DISPLAY_I2C_FREQ_HZ"));
-#[cfg(feature = "display")]
+#[cfg(all(feature = "display", not(display_tp = "cst820")))]
 pub(crate) const BUILD_DISPLAY_INVERT_COLORS: bool = env_u16(env!("PK_DISPLAY_INVERT_COLORS")) != 0;
-#[cfg(feature = "display")]
+#[cfg(all(feature = "display", not(display_tp = "cst820")))]
 pub(crate) const BUILD_DISPLAY_COLOR_ORDER: u8 = env_u16(env!("PK_DISPLAY_COLOR_ORDER")) as u8;
 
 // Display control GPIOs are board-configurable and claimed via AnyPin::steal
 // (CS/DC/RST/TP_RST) or Pwm::new_output_* (BL); PIO owns 10/11 and I2C1 owns 6/7.
 // Reject a pad owned by two drivers at compile time (no runtime guard).
-#[cfg(feature = "display")]
+#[cfg(all(feature = "display", not(display_tp = "cst820")))]
 const _: () = {
     const DISPLAY_CTLS: &[u8] = &[
         BUILD_DISPLAY_CS,
@@ -364,10 +387,59 @@ const _: () = {
     }
 };
 
+
+// CO5300 board ownership: the four QSPI data lines and clock, I2C1, and
+// panel controls are distinct; the wake button must remain on an unclaimed pad.
+#[cfg(all(feature = "display", display_tp = "cst820"))]
+const _: () = {
+    const DISPLAY_CTLS: &[u8] = &[
+        BUILD_DISPLAY_CS,
+        BUILD_DISPLAY_RST,
+        BUILD_DISPLAY_TP_RST,
+        BUILD_DISPLAY_DSI_PWR_EN,
+    ];
+    const HW_PINS: &[u8] = &[10, 11, 12, 13, 14, 6, 7];
+    const fn contains(hay: &[u8], needle: u8) -> bool {
+        let mut i = 0;
+        while i < hay.len() {
+            if hay[i] == needle {
+                return true;
+            }
+            i += 1;
+        }
+        false
+    }
+    assert!(BUILD_DISPLAY_DSI_PWR_EN <= 29, "DSI_PWR_EN must be a GPIO 0..=29");
+    let mut i = 0;
+    while i < DISPLAY_CTLS.len() {
+        let mut j = i + 1;
+        while j < DISPLAY_CTLS.len() {
+            assert!(DISPLAY_CTLS[i] != DISPLAY_CTLS[j], "duplicate AMOLED GPIO");
+            j += 1;
+        }
+        assert!(
+            !contains(HW_PINS, DISPLAY_CTLS[i]),
+            "AMOLED control GPIO overlaps QSPI/I2C1"
+        );
+        i += 1;
+    }
+    if BUILD_WAKE_ENABLED {
+        assert!(!contains(HW_PINS, BUILD_WAKE_PIN), "WAKE_PIN overlaps QSPI/I2C1");
+        let mut i = 0;
+        while i < DISPLAY_CTLS.len() {
+            assert!(
+                DISPLAY_CTLS[i] != BUILD_WAKE_PIN,
+                "AMOLED control GPIO overlaps WAKE_PIN"
+            );
+            i += 1;
+        }
+    }
+};
+
 // Backlight PWM: the only valid (pin, slice, channel) combos on the RP2350.
 // Build.rs bakes the values; catch an unsupported combo at compile time so the
 // runtime `_ => unreachable!(...)` arm below is reachable only on a typo'd build.
-#[cfg(feature = "display")]
+#[cfg(all(feature = "display", not(display_tp = "cst820")))]
 const _: () = assert!(
     matches!(
         (
@@ -482,6 +554,10 @@ static PHY_MANUFACTURER: StaticCell<[u8; 64]> = StaticCell::new();
 /// invariant as FS/RNG above — borrows never span `.await`.
 #[cfg(feature = "display")]
 static UI: StaticCell<RefCell<display::Ui>> = StaticCell::new();
+#[cfg(all(feature = "display", display_tp = "cst820"))]
+static DISPLAY_PWR: StaticCell<embassy_rp::gpio::Output<'static>> = StaticCell::new();
+#[cfg(all(feature = "display", display_tp = "cst820"))]
+static DISPLAY_BRIGHTNESS: StaticCell<AtomicU8> = StaticCell::new();
 /// The device identity the display's own screens unbox the resident-credential seed
 /// with, behind the `'static` reference their [`display::Parked`] cells carry.
 #[cfg(feature = "display")]
@@ -919,7 +995,7 @@ async fn main(spawner: Spawner) {
     let phy = _phy;
     let rng_ref = RNG_CELL.init(RefCell::new(rng));
 
-    let device_release: u16 = 0x0BFA;
+    let device_release: u16 = 0x0BFB;
 
     {
         let (manufacturer, product) = if usb_vid == YUBICO_VID {
@@ -975,7 +1051,6 @@ async fn main(spawner: Spawner) {
     #[cfg(not(led_kind = "none"))]
     {
         use embassy_rp::gpio::{Level, Output};
-        use embassy_rp::pwm::Pwm;
 
         // A build whose default LED pin collides with a GPIO presence pin is a
         // configuration error — reject it at compile time, never at runtime on the
@@ -1165,7 +1240,7 @@ async fn main(spawner: Spawner) {
     // mirrors the device status; the `TouchPresence` backend (the `presence::Presence`
     // below) paints the confirm prompt. Both share the panel via the `UI` cell on the
     // thread executor.
-    #[cfg(feature = "display")]
+    #[cfg(all(feature = "display", not(display_tp = "cst820")))]
     let display_ui = {
         use embassy_rp::gpio::{Level, Output};
         use embassy_rp::i2c::{Config as I2cConfig, I2c};
@@ -1240,11 +1315,7 @@ async fn main(spawner: Spawner) {
                 (19, 1, 1) => Pwm::new_output_b(p.PWM_SLICE1, p.PIN_19, cfg),
                 (20, 2, 0) => Pwm::new_output_a(p.PWM_SLICE2, p.PIN_20, cfg),
                 (21, 2, 1) => Pwm::new_output_b(p.PWM_SLICE2, p.PIN_21, cfg),
-                _ => {
-                    // Guarded by the const assert below — unreachable at runtime,
-                    // kept so the match stays exhaustive over (pin, slice, channel).
-                    unreachable!("unsupported backlight PWM config")
-                }
+                _ => unreachable!("unsupported backlight PWM config"),
             }
         };
         let tp_rst = Output::new(
@@ -1260,6 +1331,104 @@ async fn main(spawner: Spawner) {
             rst,
             bl,
         };
+        let touch = display::TouchHw { i2c, rst: tp_rst };
+        let info = display::DeviceInfo {
+            version: device_release,
+            chipid: u64::from_le_bytes(serial_id),
+        };
+        // The device key material the read-only Passkeys tab needs to unbox the
+        // resident-credential seed on demand (the same identity the worker's `Ctx`
+        // carries). Copied — these are all `Copy`, so the worker below still gets them.
+        let keys: &'static display::DeviceKeys = DISPLAY_KEYS.init(display::DeviceKeys {
+            serial_id,
+            serial_hash,
+            mkek_source,
+        });
+        // The worker's `fs_ref` and `rng_ref`, for the panel's own screens only: the
+        // `TouchPresence` backend below gets the `Ui` alone.
+        let cells = display::Parked::new(fs_ref, keys, rng_ref);
+        // Reborrow the `&'static mut` from the cell as a shared `&'static` so both
+        // `status_task` and the `TouchPresence` backend can hold it (a shared
+        // reference is `Copy`; the `RefCell` provides the interior mutability).
+        let ui: &'static RefCell<display::Ui> = UI.init(RefCell::new(display::build(
+            panel, touch, info, cells, rng_ref, wake_btn,
+        )));
+        spawner.spawn(display::status_task(ui, cells).unwrap());
+        ui
+    };
+    #[cfg(all(feature = "display", display_tp = "cst820"))]
+    let display_ui = {
+        use embassy_rp::gpio::{Level, Output};
+        use embassy_rp::i2c::{Config as I2cConfig, I2c};
+
+        let Pio {
+            mut common, sm0, ..
+        } = Pio::new(p.PIO0, Irqs);
+        let qspi = display::QspiDisplayTx::new(
+            &mut common,
+            sm0,
+            p.PIN_10,
+            p.PIN_11,
+            p.PIN_12,
+            p.PIN_13,
+            p.PIN_14,
+            p.DMA_CH0,
+            Irqs,
+            BUILD_DISPLAY_SPI_FREQ_HZ,
+        );
+
+        let dsi_pwr_en = Output::new(
+            // SAFETY: the board-config AMOLED rail pin is held for the panel lifetime.
+            unsafe { embassy_rp::gpio::AnyPin::steal(BUILD_DISPLAY_DSI_PWR_EN) },
+            Level::High,
+        );
+        DISPLAY_PWR.init(dsi_pwr_en);
+
+        let mut i2c_cfg = I2cConfig::default();
+        i2c_cfg.frequency = BUILD_DISPLAY_I2C_FREQ_HZ;
+        let i2c = I2c::new_blocking(p.I2C1, p.PIN_7, p.PIN_6, i2c_cfg);
+
+        let cs = Output::new(
+            // SAFETY: a board-config panel pin that `main` hands to no other driver.
+            unsafe { embassy_rp::gpio::AnyPin::steal(BUILD_DISPLAY_CS) },
+            Level::High,
+        );
+        let rst = Output::new(
+            // SAFETY: a board-config panel pin that `main` hands to no other driver.
+            unsafe { embassy_rp::gpio::AnyPin::steal(BUILD_DISPLAY_RST) },
+            Level::High,
+        );
+        // Display-sleep wake button (default the BAT_PWR / KEY_BAT button on GPIO25).
+        // Active-low with an internal pull-up by default (`WAKE_ACTIVE_HIGH` flips it);
+        // `WAKE_PIN=none` leaves it unwired so only a touch wakes. Stealing the pin is
+        // sound: it is never handed to another driver — the const asserts above keep it
+        // off the hard-wired QSPI/I2C1 pins and the panel control lines.
+        let wake_btn = if BUILD_WAKE_ENABLED {
+            use embassy_rp::gpio::{Input, Pull};
+            let pull = if BUILD_WAKE_ACTIVE_HIGH {
+                Pull::Down
+            } else {
+                Pull::Up
+            };
+            Some((
+                Input::new(
+                    // SAFETY: sound for the reason given above — no other driver gets it.
+                    unsafe { embassy_rp::gpio::AnyPin::steal(BUILD_WAKE_PIN) },
+                    pull,
+                ),
+                BUILD_WAKE_ACTIVE_HIGH,
+            ))
+        } else {
+            None
+        };
+        let brightness = DISPLAY_BRIGHTNESS.init(AtomicU8::new(0xA0));
+        let tp_rst = Output::new(
+            // SAFETY: a board-config panel pin that `main` hands to no other driver.
+            unsafe { embassy_rp::gpio::AnyPin::steal(BUILD_DISPLAY_TP_RST) },
+            Level::High,
+        );
+
+        let panel = display::PanelHw { qspi, cs, rst, brightness };
         let touch = display::TouchHw { i2c, rst: tp_rst };
         let info = display::DeviceInfo {
             version: device_release,

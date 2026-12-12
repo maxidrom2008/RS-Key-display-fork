@@ -44,13 +44,13 @@ pub use render::{
 };
 pub use settings_store::{CONF_LEN as DISPLAY_CONF_LEN, DisplayConfig};
 
-/// Panel geometry (Waveshare RP2350-Touch-LCD-2.8, ST7789T3, portrait).
+/// UI scene geometry, mapped onto either the 240×320 ST7789 LCD or the
+/// 368×448 CO5300 AMOLED glass by the board-specific panel driver.
 pub const PANEL_W: u16 = 240;
-/// Panel height in pixels.
+/// UI scene height in pixels.
 pub const PANEL_H: u16 = 320;
 
-/// A touch coordinate in panel pixels: the CST328 is configured at the panel
-/// resolution and reports the ST7789's own axes, so nothing rotates or flips it.
+/// A touch coordinate in panel pixels: the selected touch controller reports the panel's own axes, so nothing rotates or flips it.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Point {
     pub x: u16,

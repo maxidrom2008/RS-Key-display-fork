@@ -116,7 +116,7 @@ selected, the build uses the defaults below.
 
 | Variable | Default | Accepted values and effect |
 |---|---|---|
-| `BOARD` | unset | `abrobot-4m`, `abrobot-16m`, `romu`, `seeed-xiao`, `tenstar-usb`, `token2-pico`, `waveshare-one`, `waveshare-touch-lcd`. Use the file stem, without `.toml`. |
+| `BOARD` | unset | `abrobot-4m`, `abrobot-16m`, `romu`, `seeed-xiao`, `tenstar-usb`, `token2-pico`, `waveshare-one`, `waveshare-touch-lcd`, `waveshare-amoled-18`. Use the file stem, without `.toml`. |
 | `VIDPID` | `RSKey` | USB identity preset. `RSKey` is `0x1209:0xF1D2`. Other presets are `Pico`, `Dev`, `Yubikey5`, `YubikeyNeo`, `YubiHSM`, `NitroHSM`, `NitroFIDO2`, `NitroStart`, `NitroPro`, `Nitro3`, `Gnuk` and `GnuPG`. Use vendor presets for local interop. |
 | `USB_VID`, `USB_PID` | from preset | 16-bit IDs in decimal or `0xHHHH` form. Either half can override the preset independently. |
 | `USB_MANUFACTURER`, `USB_PRODUCT` | `RS-Key`, `RS-Key Security Key` for the default identity | Descriptor strings. An effective Yubico VID uses the built-in Yubico reader strings unless `EF_PHY` supplies a string override. |
@@ -209,8 +209,11 @@ nix develop -c bash scripts/build.sh
 # 2 MiB Seeed XIAO RP2350
 nix develop -c env BOARD=seeed-xiao bash scripts/build.sh
 
-# Waveshare touch display
+# Waveshare touch LCD display
 nix develop -c env BOARD=waveshare-touch-lcd bash scripts/build.sh --features display
+
+# Waveshare 1.8-inch AMOLED display (CO5300 + CST820)
+nix develop -c env BOARD=waveshare-amoled-18 bash scripts/build.sh --features display
 
 # YubiKey-compatible identity for local interop
 nix develop -c env VIDPID=Yubikey5 bash scripts/build.sh
