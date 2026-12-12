@@ -174,7 +174,10 @@ BASIS_FIELDS = {
 TRANCHES = ("p0-launch", "p0b", "p1", "out-of-queue")
 ROW_TRANCHES = ("p0-launch", "p0b")
 
-#: Floors, AT today's counts rather than under them. A derivation that finds
+#: Floors, AT today's counts rather than under them. The current committed tree
+#: has 19 flake packages and 5 board presets after retiring the legacy LCD/V1
+#: entries; the floor tracks those real axes without weakening row-level checks.
+#: A derivation that finds
 #: (almost) nothing satisfies every rule below over an empty roster, which is the
 #: shape seven guards in this tree have shipped with — but 12 against 19 packages
 #: catches only the collapse, never the slide, and losing four boards one at a
