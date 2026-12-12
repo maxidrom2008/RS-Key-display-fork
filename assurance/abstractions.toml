@@ -101,8 +101,8 @@ path at `reset.rs:37`, which bypasses the button reset-window flow.
 '''
 body = '''
 - **The button build only** (`presence.shows_confirm() = FALSE`), so the reset
-  window always applies; a display build bypasses it by design (`reset.rs:37`)
-  and that path is unmodelled.
+  window always applies. The Waveshare AMOLED panel-presence path bypasses that
+  button reset-window flow by design (`reset.rs:37`) and is not modelled here.
 '''
 
 [[abstraction]]
