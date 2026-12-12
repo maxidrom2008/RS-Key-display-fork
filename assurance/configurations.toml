@@ -752,21 +752,6 @@ settled_by = "evidence"
 text = "As `firmware-strict-up`, on the combination with `advertise-pqc`."
 
 [[question]]
-column = "firmware-display"
-owner = "contributor"
-settled_by = "evidence"
-text = """
-This is the standalone Cargo feature closure for the shared `rsk-device/display`
-surface, not a complete panel build and not a board preset. The shipped
-`firmware-amoled` package combines it with `amoled-display`, the 16 MB flash
-geometry and `LED_KIND=none`. The display properties `SEC-DISP-001..003` remain
-`gap` here: evidence for the complete CO5300AF-05/CST820 path cannot be inferred
-from compiling this lower-level feature alone. What test or model evidence
-exercises this exact feature closure and its presence semantics, rather than
-only the shared display abstraction?
-"""
-
-[[question]]
 column = "firmware-amoled"
 owner = "contributor"
 settled_by = "evidence"
@@ -780,6 +765,19 @@ touch handling and Allow/Deny semantics satisfy those properties. Which
 repeatable hardware-backed or faithful harness evidence exercises this exact
 image and closes each claim? Until that evidence exists, do not mark these
 cells `covered`.
+"""
+
+[[question]]
+column = "amoled-transport"
+owner = "contributor"
+settled_by = "evidence"
+text = """
+This standalone feature adds `rsk-ui` to the firmware for the AMOLED QSPI
+transport helpers, but does not enable `rsk-device/display`, `rsk-ui/amoled-ui`
+or `rsk-display`. It is not the complete Waveshare panel image. The 40 `gap`
+cells remain undecided: which P0-family statements, if any, can be affected by
+this UI dependency alone, and what test or model evidence exercises this exact
+feature closure?
 """
 
 [[question]]
