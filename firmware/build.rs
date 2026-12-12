@@ -574,7 +574,10 @@ fn main() {
         println!("cargo:rustc-env=PK_QSPI_DIO3={}", qspi_cfg.and_then(|b| b.display_qspi_dio3).unwrap_or(14));
     }
     if env::var("PK_DSI_PWR_EN").is_err() {
-        println!("cargo:rustc-env=PK_DSI_PWR_EN={}", qspi_cfg.and_then(|b| b.display_dsi_pwr_en).unwrap_or(17));
+        println!(
+            "cargo:rustc-env=PK_DSI_PWR_EN={{}}",
+            qspi_cfg.and_then(|b| b.display_dsi_pwr_en).unwrap_or(17)
+        );
     }
     // Half `BUILD_DISPLAY_SYS_CLOCK_HZ`, because the PIO transport spends two
     // instructions per bit and sets no divider. This fallback mirrors
