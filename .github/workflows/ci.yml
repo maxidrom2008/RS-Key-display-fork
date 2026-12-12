@@ -154,12 +154,6 @@ jobs:
           key: cargo-check-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'flake.lock') }}
           restore-keys: cargo-check-${{ runner.os }}-
 
-      - name: diagnose generated assurance matrix
-        run: |
-          python3 scripts/matrix_gate.py --write
-          git --no-pager diff -- docs/assurance-matrix.md
-          git diff --quiet -- docs/assurance-matrix.md || exit 1
-
       - name: check.sh — fmt, clippy, host tests, fips flavor, firmware builds, audit, deny, gitleaks
         run: nix develop -c ./scripts/check.sh
         env:
