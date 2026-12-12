@@ -52,7 +52,10 @@ classify() {
     n=$((n + 1))
     [[ "$f" == "scripts/ci-scope.sh" ]] && scope_changed=true
     [[ "$f" =~ $DOCS_ONLY ]] || docs_only=false
-    [[ "$f" =~ $FIRMWARE ]] && firmware=true
+    if [[ "$f" =~ $FIRMWARE ]]; then
+      firmware=true
+      docs_only=false
+    fi
     [[ "$f" =~ $EMULATOR ]] && emulator=true
     [[ "$f" =~ $PROOFS ]] && proofs=true
     [[ "$f" =~ $PROOFS_STATE ]] && proofs_state=true
