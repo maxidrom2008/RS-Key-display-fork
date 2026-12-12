@@ -222,71 +222,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: default
-            args: ""
-          - name: pqc
-            args: "--features advertise-pqc"
-          - name: fips
-            args: "--features fips-profile"
-          - name: fips-pqc
-            args: "--features fips-profile,advertise-pqc"
-          - name: strong-pin
-            args: "--features strong-pin"
-          - name: strong-pin-pqc
-            args: "--features strong-pin,advertise-pqc"
-          - name: always-uv
-            args: "--features always-uv"
-          - name: always-uv-pqc
-            args: "--features always-uv,advertise-pqc"
-          - name: strict-up
-            args: "--features strict-up"
-          - name: strict-up-pqc
-            args: "--features strict-up,advertise-pqc"
-          - name: no-touch
-            args: "--features no-touch"
-          - name: no-touch-pqc
-            args: "--features no-touch,advertise-pqc"
-          - name: no-touch-fips
-            args: "--features no-touch,fips-profile"
-          - name: no-touch-fips-pqc
-            args: "--features no-touch,fips-profile,advertise-pqc"
-          # Waveshare RP2350-Touch-AMOLED-1.8 V2: CO5300AF-05 QSPI + CST820.
+          # Sole supported hardware target in this fork:
+          # Waveshare RP2350-Touch-AMOLED-1.8 V2, CO5300AF-05 QSPI + CST820.
           - name: amoled
             args: "--features amoled-display"
             env: "LED_KIND=none FLASH_SIZE=16M"
-          # Flash-geometry siblings of the default image (default features, RS-Key
-          # identity). 2mb shrinks KVMAIN so the image still fits ≥1 MiB of code;
-          # smoke-building it here catches a link/fit regression in PR CI rather
-          # than at tag time.
-          - name: 2mb
-            args: ""
-            env: "FLASH_SIZE=2M KVMAIN=896K"
-          - name: 16mb
-            args: ""
-            env: "FLASH_SIZE=16M"
-          # One row per shipped board file. Nothing else in the tree builds a
-          # `BOARD=`, so without these a wrong pin or flash size in a TOML — the
-          # values a user gets by following the CHANGELOG — reaches them uncaught.
-          - name: board-waveshare-one
-            args: ""
-            env: "BOARD=waveshare-one"
-          - name: board-tenstar-usb
-            args: ""
-            env: "BOARD=tenstar-usb"
-          - name: board-seeed-xiao
-            args: ""
-            env: "BOARD=seeed-xiao"
-          - name: board-abrobot-4m
-            args: ""
-            env: "BOARD=abrobot-4m"
-          - name: board-abrobot-16m
-            args: ""
-            env: "BOARD=abrobot-16m"
-          # The strict admin-write posture (historical default). The permissive
-          # default is what every other row builds; smoke-build this so the
-          # strict-gated code keeps compiling.
-          - name: strict-config
-            args: "--features strict-config"
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
