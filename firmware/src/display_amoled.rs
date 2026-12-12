@@ -117,8 +117,7 @@ pub struct DisplayHooks {
 
 impl rsk_display::Hooks for DisplayHooks {
     fn set_backlight(&mut self, duty: u16) {
-        let scaled =
-            (u32::from(duty.min(BL_TOP)) * u32::from(u8::MAX) / u32::from(BL_TOP)) as u8;
+        let scaled = (u32::from(duty.min(BL_TOP)) * u32::from(u8::MAX) / u32::from(BL_TOP)) as u8;
         self.brightness.store(scaled, Ordering::Relaxed);
     }
 
@@ -235,7 +234,12 @@ pub fn build(
     rng: &'static RefCell<FidoRng>,
     wake_btn: Option<(Input<'static>, bool)>,
 ) -> Ui {
-    let PanelHw { qspi, cs, rst, brightness } = panel;
+    let PanelHw {
+        qspi,
+        cs,
+        rst,
+        brightness,
+    } = panel;
     let TouchHw {
         i2c,
         rst: mut tp_rst,
