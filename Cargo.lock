@@ -1025,6 +1025,7 @@ dependencies = [
  "rp-pac",
  "rsk-bench",
  "rsk-bip39",
+ "rsk-co5300",
  "rsk-crypto",
  "rsk-devconf",
  "rsk-device",
