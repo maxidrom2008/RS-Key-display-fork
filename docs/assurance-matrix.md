@@ -22,9 +22,9 @@ These are the **committed** configurations, not the buildable ones. Every `mkFir
 
 ## The axes
 
-- **20 flake packages** (`nix/firmware.nix`), of which **14** are published by `.github/workflows/release-build.yml` — the published set is a named subset of the matrix, never the matrix.
-- **6 orthogonal cargo features** (`firmware/Cargo.toml`) that no flake package expresses.
-- **6 board presets** (`firmware/boards/*.toml`): `BOARD=<name>` sets the same knobs the flake arguments do, and no cargo feature.
+- **19 flake packages** (`nix/firmware.nix`), of which **13** are published by `.github/workflows/release-build.yml` — the published set is a named subset of the matrix, never the matrix.
+- **7 orthogonal cargo features** (`firmware/Cargo.toml`) that no flake package expresses.
+- **5 board presets** (`firmware/boards/*.toml`): `BOARD=<name>` sets the same knobs the flake arguments do, and no cargo feature.
 
 ## Columns
 
@@ -47,70 +47,69 @@ The last cell is DERIVED, not declared: the per-crate cargo-feature closure this
 | 13 | `firmware-strict-up` | package | yes | `strict-up` | — | `firmware` +`strict-up`, `rsk-fido` +`strict-up` |
 | 14 | `firmware-strict-up-pqc` | package | yes | `advertise-pqc`, `strict-up` | — | `firmware` +`advertise-pqc` +`strict-up`, `rsk-fido` +`advertise-pqc` +`strict-up` |
 | 15 | `firmware-pico` | package | no | — | `vidpid=Pico` | — |
-| 16 | `firmware-display` | package | yes | `display` | `flashSize=16M`, `ledKind=none` | `firmware` +`display`, `rsk-bip39` (added), `rsk-device` +`display`, `rsk-display` (added), `rsk-slip39` (added), `rsk-ui` (added) |
-| 17 | `firmware-display-v2` | package | no | `display` | `flashSize=16M`, `ledKind=none`, `tpChip=cst3530` | `firmware` +`display`, `rsk-bip39` (added), `rsk-device` +`display`, `rsk-display` (added), `rsk-slip39` (added), `rsk-ui` (added) |
-| 18 | `firmware-2mb` | package | yes | — | `flashSize=2M`, `kvmain=896K` | — |
-| 19 | `firmware-16mb` | package | yes | — | `flashSize=16M` | — |
-| 20 | `firmware-strict-config` | package | yes | `strict-config` | — | `firmware` +`strict-config`, `rsk-device` +`strict-config`, `rsk-fido` +`strict-config`, `rsk-mgmt` +`strict-config`, `rsk-otp` +`strict-config`, `rsk-vendor` +`strict-config` |
-| 21 | `keygen-bench` | feature | n/a | `keygen-bench` | — | `firmware` +`keygen-bench` |
-| 22 | `core1-stats` | feature | n/a | `core1-stats` | — | `firmware` +`core1-stats` |
-| 23 | `bench` | feature | n/a | `bench` | — | `firmware` +`bench`, `rsk-bench` (added), `rsk-fido` +`bench` |
-| 24 | `fido-conformance` | feature | n/a | `fido-conformance` | — | `firmware` +`fido-conformance`, `rsk-fido` +`fido-conformance` +`strict-up` |
-| 25 | `ea-conformance-rpid` | feature | n/a | `ea-conformance-rpid` | — | `firmware` +`ea-conformance-rpid`, `rsk-fido` +`ea-conformance-rpid` +`fido-conformance` +`strict-up` |
-| 26 | `largeblob-ext` | feature | n/a | `largeblob-ext` | — | `firmware` +`largeblob-ext`, `rsk-fido` +`largeblob-ext` |
+| 16 | `firmware-amoled` | package | no | `amoled-display` | `absBlock=true`, `flashSize=16M`, `ledKind=none` | `firmware` +`amoled-display` +`amoled-transport`, `rsk-bip39` (added), `rsk-device` +`display`, `rsk-display` (added), `rsk-slip39` (added), `rsk-ui` (added) |
+| 17 | `firmware-2mb` | package | yes | — | `flashSize=2M`, `kvmain=896K` | — |
+| 18 | `firmware-16mb` | package | yes | — | `flashSize=16M` | — |
+| 19 | `firmware-strict-config` | package | yes | `strict-config` | — | `firmware` +`strict-config`, `rsk-device` +`strict-config`, `rsk-fido` +`strict-config`, `rsk-mgmt` +`strict-config`, `rsk-otp` +`strict-config`, `rsk-vendor` +`strict-config` |
+| 20 | `keygen-bench` | feature | n/a | `keygen-bench` | — | `firmware` +`keygen-bench` |
+| 21 | `core1-stats` | feature | n/a | `core1-stats` | — | `firmware` +`core1-stats` |
+| 22 | `bench` | feature | n/a | `bench` | — | `firmware` +`bench`, `rsk-bench` (added), `rsk-fido` +`bench` |
+| 23 | `fido-conformance` | feature | n/a | `fido-conformance` | — | `firmware` +`fido-conformance`, `rsk-fido` +`fido-conformance` +`strict-up` |
+| 24 | `ea-conformance-rpid` | feature | n/a | `ea-conformance-rpid` | — | `firmware` +`ea-conformance-rpid`, `rsk-fido` +`ea-conformance-rpid` +`fido-conformance` +`strict-up` |
+| 25 | `largeblob-ext` | feature | n/a | `largeblob-ext` | — | `firmware` +`largeblob-ext`, `rsk-fido` +`largeblob-ext` |
+| 26 | `amoled-transport` | feature | n/a | `amoled-transport` | — | `firmware` +`amoled-transport`, `rsk-ui` (added) |
 | 27 | `abrobot-16m` | board | n/a | — | `flash.kvmain_kb=1408`, `flash.size_mb=16`, `led.kind=ws2812`, `led.max_leds=4`, `led.order=grb`, `led.pin=16`, `presence.active_high=False`, `presence.pin=23`, `presence.source=gpio`, `usb.vidpid=RSKey` | — |
 | 28 | `abrobot-4m` | board | n/a | — | `flash.kvmain_kb=1408`, `flash.size_mb=4`, `led.kind=ws2812`, `led.max_leds=4`, `led.order=grb`, `led.pin=16`, `presence.active_high=False`, `presence.pin=23`, `presence.source=gpio`, `usb.vidpid=RSKey` | — |
 | 29 | `seeed-xiao` | board | n/a | — | `flash.kvmain_kb=896`, `flash.size_mb=2`, `led.kind=ws2812`, `led.order=grb`, `led.pin=22`, `led.power_pin=23`, `presence.source=bootsel`, `usb.vidpid=RSKey`, `usr_led.active_high=False`, `usr_led.pin=25` | — |
 | 30 | `tenstar-usb` | board | n/a | — | `flash.kvmain_kb=1408`, `flash.size_mb=16`, `led.kind=ws2812`, `led.order=grb`, `led.pin=22`, `presence.active_high=False`, `presence.pin=15`, `presence.source=gpio`, `usb.vidpid=RSKey` | — |
 | 31 | `waveshare-one` | board | n/a | — | `flash.kvmain_kb=1408`, `flash.size_mb=4`, `led.kind=ws2812`, `led.order=rgb`, `led.pin=16`, `presence.source=bootsel`, `usb.vidpid=RSKey` | — |
-| 32 | `waveshare-touch-lcd` | board | n/a | — | `display.bl_pin=16`, `display.bl_pwm_channel=A`, `display.bl_pwm_slice=0`, `display.cs=13`, `display.dc=14`, `display.rst=15`, `display.spi_freq_hz=80000000`, `display.tp_rst=17`, `display.wake_active_high=False`, `display.wake_pin=25`, `flash.kvmain_kb=1408`, `flash.size_mb=16`, `led.kind=none`, `presence.source=bootsel`, `usb.vidpid=RSKey` | — |
 
 ## The matrix
 
-40 rows × 32 columns = 1280 cells. Column numbers are the table above.
+40 rows × 31 columns = 1240 cells. Column numbers are the table above.
 
-| Property | 01 | 02 | 03 | 04 | 05 | 06 | 07 | 08 | 09 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `SEC-FIDO-001` | cov | oos | gap | gap | gap | oos | oos | oos | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap |
-| `SEC-FIDO-002` | cov | oos | gap | gap | gap | oos | oos | oos | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap |
-| `SEC-FIDO-003` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | gap |
-| `SEC-FIDO-004` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | gap |
-| `SEC-FIDO-005` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | gap |
-| `SEC-FIDO-006` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | gap |
-| `SEC-FIDO-006A` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | gap |
-| `SEC-FIDO-006B` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | gap |
-| `SEC-FIDO-006C` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | gap |
-| `SEC-FIDO-007` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | gap |
-| `SEC-FIDO-008` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | gap |
-| `SEC-SEAM-001` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | equ | gap | gap | gap | gap | gap | gap | gap | equ | equ | equ | equ | equ | equ |
-| `SEC-SEAM-002` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | equ | gap | gap | gap | gap | gap | gap | gap | equ | equ | equ | equ | equ | equ |
-| `SEC-SEAM-003` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | equ | gap | gap | gap | gap | gap | gap | gap | equ | equ | equ | equ | equ | equ |
-| `SEC-SEAM-006` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | gap |
-| `SEC-STORE-001` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | gap |
-| `SEC-STORE-002` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | gap |
-| `SEC-STORE-003` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | gap |
-| `SEC-STORE-004` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | gap |
-| `SEC-STORE-005` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | gap |
-| `SEC-STORE-006` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | gap |
-| `SEC-LAT-001` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | gap |
-| `SEC-LAT-002` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | gap |
-| `SEC-LAT-003` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | gap |
-| `SEC-POL-001` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | gap |
-| `SEC-POL-002` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | gap |
-| `SEC-POL-003` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | gap |
-| `SEC-POL-004` | cov | oos | gap | gap | gap | oos | oos | oos | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap |
-| `SEC-POL-005` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | gap |
-| `SEC-POL-006` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | gap |
-| `SEC-ADM-002` | cov | oos | gap | gap | gap | oos | oos | oos | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap |
-| `SEC-ADM-004` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | gap |
-| `SEC-DISP-001` | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | gap | gap | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos |
-| `SEC-DISP-002` | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | gap | gap | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos |
-| `SEC-DISP-003` | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | gap | gap | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos |
-| `SEC-BOOT-001` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | gap |
-| `SEC-BOOT-002` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | gap |
-| `SEC-TRANS-001` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | equ | gap | gap | gap | gap | gap | gap | gap | equ | equ | equ | equ | equ | equ |
-| `SEC-TRANS-002` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | equ | gap | gap | gap | gap | gap | gap | gap | equ | equ | equ | equ | equ | equ |
-| `SEC-TRANS-003` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ | equ | gap | gap | gap | gap | gap | gap | gap | equ | equ | equ | equ | equ | equ |
+| Property | 01 | 02 | 03 | 04 | 05 | 06 | 07 | 08 | 09 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `SEC-FIDO-001` | cov | oos | gap | gap | gap | oos | oos | oos | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ |
+| `SEC-FIDO-002` | cov | oos | gap | gap | gap | oos | oos | oos | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ |
+| `SEC-FIDO-003` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ |
+| `SEC-FIDO-004` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ |
+| `SEC-FIDO-005` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ |
+| `SEC-FIDO-006` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ |
+| `SEC-FIDO-006A` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ |
+| `SEC-FIDO-006B` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ |
+| `SEC-FIDO-006C` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ |
+| `SEC-FIDO-007` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ |
+| `SEC-FIDO-008` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ |
+| `SEC-SEAM-001` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | equ | equ | gap | gap | gap | gap | gap | gap | gap | gap | equ | equ | equ | equ | equ |
+| `SEC-SEAM-002` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | equ | equ | gap | gap | gap | gap | gap | gap | gap | gap | equ | equ | equ | equ | equ |
+| `SEC-SEAM-003` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | equ | equ | gap | gap | gap | gap | gap | gap | gap | gap | equ | equ | equ | equ | equ |
+| `SEC-SEAM-006` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ |
+| `SEC-STORE-001` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ |
+| `SEC-STORE-002` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ |
+| `SEC-STORE-003` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ |
+| `SEC-STORE-004` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ |
+| `SEC-STORE-005` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ |
+| `SEC-STORE-006` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ |
+| `SEC-LAT-001` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ |
+| `SEC-LAT-002` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ |
+| `SEC-LAT-003` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ |
+| `SEC-POL-001` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ |
+| `SEC-POL-002` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ |
+| `SEC-POL-003` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ |
+| `SEC-POL-004` | cov | oos | gap | gap | gap | oos | oos | oos | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ |
+| `SEC-POL-005` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ |
+| `SEC-POL-006` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ |
+| `SEC-ADM-002` | cov | oos | gap | gap | gap | oos | oos | oos | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ |
+| `SEC-ADM-004` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ |
+| `SEC-DISP-001` | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | gap | oos | oos | oos | oos | oos | oos | oos | oos | oos | gap | oos | oos | oos | oos | oos |
+| `SEC-DISP-002` | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | gap | oos | oos | oos | oos | oos | oos | oos | oos | oos | gap | oos | oos | oos | oos | oos |
+| `SEC-DISP-003` | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | oos | gap | oos | oos | oos | oos | oos | oos | oos | oos | oos | gap | oos | oos | oos | oos | oos |
+| `SEC-BOOT-001` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ |
+| `SEC-BOOT-002` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | gap | equ |
+| `SEC-TRANS-001` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | equ | equ | gap | gap | gap | gap | gap | gap | gap | gap | equ | equ | equ | equ | equ |
+| `SEC-TRANS-002` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | equ | equ | gap | gap | gap | gap | gap | gap | gap | gap | equ | equ | equ | equ | equ |
+| `SEC-TRANS-003` | cov | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | gap | equ | gap | equ | equ | gap | gap | gap | gap | gap | gap | gap | gap | equ | equ | equ | equ | equ |
 
 ## Dispositions
 
@@ -122,9 +121,9 @@ The last cell is DERIVED, not declared: the per-crate cargo-feature closure this
 
 **out-of-scope** — basis `crate-absent`
 
-- columns: `firmware`, `firmware-no-touch`, `firmware-fips`, `firmware-pqc`, `firmware-fips-pqc`, `firmware-no-touch-pqc`, `firmware-no-touch-fips`, `firmware-no-touch-fips-pqc`, `firmware-strong-pin`, `firmware-strong-pin-pqc`, `firmware-always-uv`, `firmware-always-uv-pqc`, `firmware-strict-up`, `firmware-strict-up-pqc`, `firmware-pico`, `firmware-2mb`, `firmware-16mb`, `firmware-strict-config`, `keygen-bench`, `core1-stats`, `bench`, `fido-conformance`, `ea-conformance-rpid`, `largeblob-ext`, `abrobot-16m`, `abrobot-4m`, `seeed-xiao`, `tenstar-usb`, `waveshare-one`, `waveshare-touch-lcd`
+- columns: `firmware`, `firmware-no-touch`, `firmware-fips`, `firmware-pqc`, `firmware-fips-pqc`, `firmware-no-touch-pqc`, `firmware-no-touch-fips`, `firmware-no-touch-fips-pqc`, `firmware-strong-pin`, `firmware-strong-pin-pqc`, `firmware-always-uv`, `firmware-always-uv-pqc`, `firmware-strict-up`, `firmware-strict-up-pqc`, `firmware-pico`, `firmware-2mb`, `firmware-16mb`, `firmware-strict-config`, `keygen-bench`, `core1-stats`, `bench`, `fido-conformance`, `ea-conformance-rpid`, `largeblob-ext`, `abrobot-16m`, `abrobot-4m`, `seeed-xiao`, `tenstar-usb`, `waveshare-one`
 - properties: `SEC-DISP-001`, `SEC-DISP-002`, `SEC-DISP-003`
-- `rsk-display` owns the ceremony and `rsk-ui` the screen model, and both are `dep:`-gated behind `--features display`. The feature resolution the gate re-runs puts neither crate in any of these builds, so there is no ceremony to make a claim about. Note what this does NOT say: `waveshare-touch-lcd` is the trusted-display BOARD and still lands here, because a board preset sets knobs and never a cargo feature — the panel pins are compiled as inert constants.
+- `rsk-display` owns the ceremony and `rsk-ui` the screen model, and both are `dep:`-gated behind `--features display`. The feature resolution the gate re-runs puts neither crate in any of these builds, so there is no ceremony to make a claim about. Board presets do not enable the trusted-display feature: the Waveshare AMOLED V2 image is represented by the dedicated `firmware-amoled` package, not by a legacy LCD preset.
 
 **equivalent** — basis `same-cargo-features` (`same_as = firmware`; knob delta: `vidpid=Pico`)
 
@@ -176,12 +175,6 @@ Re-decided when `display.spi_freq_hz` moved 62.5 -> 80 MHz with the PIO panel tr
 - properties: `SEC-SEAM-001`, `SEC-SEAM-002`, `SEC-SEAM-003`, `SEC-TRANS-001`, `SEC-TRANS-002`, `SEC-TRANS-003`
 - Identical cargo-feature closure — the gate re-derives it — so the delta is the knobs listed above, all of them flash geometry, LED wiring or the presence pin. These six statements are about in-RAM state only: the applet security status that lives for the duration of a selection, and the CTAPHID reassembly buffer. Neither reads `PK_FLASH_SIZE`/`PK_KVMAIN_LEN`: inside the firmware image `firmware/src/flash_storage.rs` is their only consumer. Not in the tree — `rsk-wipe/src/main.rs` reads `PK_FLASH_SIZE` too, from its own `build.rs`, which is a separate binary and is what the next sentence is about. Every other row on this column stays `gap`, because the store IS what the geometry changes: `check.sh` rebuilds `rsk-wipe` once per board because a change that stopped `BOARD` reaching the wiper once left a 16 MB board's whole KV store standing behind a "successful" wipe. Those rebuilds mean something only because of the row beside them, `check.sh: rsk-wipe refuses an unknown flash size`, which fails a wiper that links with no board at all — it used to fall back to 4 MB at EXIT=0, so the per-board loop passed whether or not `BOARD` was reaching it. Cited with the `check.sh:` prefix because that label carries no parentheses, and the shape rule alone sees 52% of the row namespace.
 
-**equivalent** — basis `same-cargo-features` (`same_as = firmware`; knob delta: `display.bl_pin=16`, `display.bl_pwm_channel=A`, `display.bl_pwm_slice=0`, `display.cs=13`, `display.dc=14`, `display.rst=15`, `display.spi_freq_hz=80000000`, `display.tp_rst=17`, `display.wake_active_high=False`, `display.wake_pin=25`, `flash.kvmain_kb=1408`, `flash.size_mb=16`, `led.kind=none`, `presence.source=bootsel`, `usb.vidpid=RSKey`)
-
-- columns: `waveshare-touch-lcd`
-- properties: `SEC-SEAM-001`, `SEC-SEAM-002`, `SEC-SEAM-003`, `SEC-TRANS-001`, `SEC-TRANS-002`, `SEC-TRANS-003`
-- Identical cargo-feature closure — the gate re-derives it — so the delta is the knobs listed above, all of them flash geometry, LED wiring or the presence pin. These six statements are about in-RAM state only: the applet security status that lives for the duration of a selection, and the CTAPHID reassembly buffer. Neither reads `PK_FLASH_SIZE`/`PK_KVMAIN_LEN`: inside the firmware image `firmware/src/flash_storage.rs` is their only consumer. Not in the tree — `rsk-wipe/src/main.rs` reads `PK_FLASH_SIZE` too, from its own `build.rs`, which is a separate binary and is what the next sentence is about. Every other row on this column stays `gap`, because the store IS what the geometry changes: `check.sh` rebuilds `rsk-wipe` once per board because a change that stopped `BOARD` reaching the wiper once left a 16 MB board's whole KV store standing behind a "successful" wipe. Those rebuilds mean something only because of the row beside them, `check.sh: rsk-wipe refuses an unknown flash size`, which fails a wiper that links with no board at all — it used to fall back to 4 MB at EXIT=0, so the per-board loop passed whether or not `BOARD` was reaching it. Cited with the `check.sh:` prefix because that label carries no parentheses, and the shape rule alone sees 52% of the row namespace.
-
 **out-of-scope** — basis `gate-compiled-out` (`feature = no-touch`; gate: `firmware/src/presence.rs`; hook: `rsk_sdk::UserPresence`)
 
 - columns: `firmware-no-touch`, `firmware-no-touch-pqc`, `firmware-no-touch-fips`, `firmware-no-touch-fips-pqc`
@@ -210,8 +203,16 @@ The two after it are the ledger's, and they are Stage 0's last exit bullet: who 
 | `firmware-always-uv-pqc` | 37 | 11 | contributor | `evidence` | As `firmware-always-uv`, on the combination with `advertise-pqc`. |
 | `firmware-strict-up` | 37 | 11 | contributor | `evidence` | `strict-up` demands a touch on EVERY assertion, dropping the silent `up:false` pre-flight. That strengthens the gate — but `SEC-FIDO-002` is about presence decisions not crossing transports, and this column produces strictly more of them. Is the model's transport arity still the right one? |
 | `firmware-strict-up-pqc` | 37 | 11 | contributor | `evidence` | As `firmware-strict-up`, on the combination with `advertise-pqc`. |
-| `firmware-display` | 40 | 6 | contributor | `evidence` | This column is NOT `default + display`: it also sets `flashSize = 16M` and `ledKind = none`, and it re-routes user presence through the panel's Approve/Deny instead of the button. Each non-display row therefore has to answer three questions, not one — and the flash-geometry half is the same 16 MB question the board axis carries. It reaches the three `SEC-DISP-*` rows too, which is why they are `gap` here and not `covered`: the ceremony's evidence — `formal/Display.cfg`, the `rsk-ui`/`rsk-display` host tests and the `check.sh` rows that compile the feature — was every bit of it produced at the DEFAULT 4 MB geometry. The BUILD half is answered now: `build firmware (display)` sets `FLASH_SIZE=16M` too, so the gate compiles the image this column IS rather than a combination no package ships. The EVIDENCE half is not, and that is what keeps these three at `gap` — `Display.cfg`, the `rsk-ui`/`rsk-display` host tests and the three co-mutants all run at the default geometry, and `BugPadSubstitutesForCard` runs in `rsk-fido` with no display feature at all. Closing it takes evidence produced at this configuration, or a `conditional` saying what the ceremony claim is conditional on. |
-| `firmware-display-v2` | 40 | 6 | contributor | `evidence` | `firmware-display-v2` is `firmware-display` with ONE build knob moved: `DISPLAY_TP_CHIP=cst3530` instead of the default CST328, because the reference board's V2 revision swapped the touch controller (CST3530 at 7-bit 0x58 with four-byte register addresses, where V1's CST328 answers at 0x1A with two). The cargo-feature closure is identical, but it is not the default build's, so `equivalent` is not available here and `evidence` is what is owed: which `check.sh` rows have to be re-run on THIS image to carry the display column's evidence across, and whether any of them reaches a user-presence gesture at all — on this flavor presence is a panel read, so a suite that presses BOOTSEL proves nothing about it. A harness driving CST3530 reports is what a `covered` claim would need, and none exists. |
+| `firmware-amoled` | 40 | 6 | contributor | `evidence` | The only shipped display image in this fork: Waveshare RP2350-Touch-AMOLED-1.8
+V2, CO5300AF-05 over QSPI and CST820 touch, with 16 MB flash and no addressable
+LED. Its touch path supplies trusted user presence, so the three `SEC-DISP-*`
+properties are directly relevant. They remain `gap`: a successful cross-build
+does not establish that the real CST820 reports, coordinate mapping, stale
+touch handling and Allow/Deny semantics satisfy those properties. Which
+repeatable hardware-backed or faithful harness evidence exercises this exact
+image and closes each claim? Until that evidence exists, do not mark these
+cells `covered`.
+ |
 | `firmware-2mb` | 31 | 0 | contributor | `evidence` | 2 MB with `KVMAIN` shrunk to 896 K. Do the store properties' models take the partition size as a parameter, and were they checked at the shrunk one? The scope floors in `formal/floors.txt` are about model constants, not about the device's own capacity. |
 | `firmware-16mb` | 31 | 0 | contributor | `evidence` | 16 MB with the default 1408 K `KVMAIN`. This is the geometry on which a whole KV store survived a wipe the device reported as successful — so for every store and boot row the question is not "does the code differ" (it does not) but "was the evidence ever produced against this partition map". |
 | `firmware-strict-config` | 37 | 15 | contributor | `evidence` | The largest feature delta in the tree: five crates, and it re-imposes the presence/PIN gates on device-config writes that the DEFAULT build leaves ungated. `SEC-ADM-002` and `SEC-ADM-004` are about exactly that surface, so this column is the one where their disposition may be STRONGER than the default's — which the matrix has no way to say until someone measures it. |
@@ -221,11 +222,11 @@ The two after it are the ledger's, and they are Stage 0's last exit bullet: who 
 | `fido-conformance` | 37 | 11 | contributor | `evidence` | Built only for the FIDO Conformance Tool run: it suppresses the EdDSA advertisement. Its "is a conformance-only build in the supported set" half was the same parked ruling the three measurement columns carried and is settled above with them. What is left is narrower AND wider than the sentence used to say, because the closure the page derives names a second feature: `fido-conformance` implies `strict-up`, so this column also demands a touch on EVERY assertion. Two questions then, not one — does any P0-family row depend on the advertised algorithm list, and does `firmware-strict-up`'s transport-arity question apply here too? |
 | `ea-conformance-rpid` | 37 | 11 | contributor | `evidence` | Adds the conformance tool's RPID to the vendor-facilitated enterprise-attestation list, which is an authorization-relevant allowlist. `SEC-FIDO-001` is about gates; is an EA RPID list one of them? |
 | `largeblob-ext` | 37 | 11 | contributor | `evidence` | The sharpest orthogonal feature: it serves the CTAP 2.3 `largeBlob` extension INSTEAD OF the 2.1 `largeBlobKey` + `authenticatorLargeBlobs` pair (the spec forbids both), it carries four `check.sh` rows, and it has zero flake packages — so nothing in the release axis would ever have given it a cell. Does the swapped surface move any credential-management or authorization transition the P0-launch models name? |
+| `amoled-transport` | 40 | 2 |  | `` |  |
 | `abrobot-16m` | 31 | 0 | contributor | `evidence` | The 16 MB geometry question of `firmware-16mb`, plus a GPIO presence source instead of BOOTSEL. |
 | `abrobot-4m` | 4 | 0 | maintainer | `evidence` | The narrowest column with anything open, and it is now one group and one question: does a GPIO button on 23 (active-low) deliver the Confirmed/Cancelled semantics the presence model assumes of BOOTSEL — same debounce, same cancellation, same per-transport arbitration? Only the four rows that quantify over a presence decision are still open on it. The four reset clauses used to be held here as reached-through-a-touch; that is a reachability argument and it is withdrawn in the cell above, where applied evenly it would have taken SEC-FIDO-003 out with them. What is left is genuinely about the button: `crates/rsk-device/src/presence.rs` arbitrates the scope and `firmware/src/presence.rs` holds the latch, and both compile identically here — the one arm that moves is the raw sample. |
 | `seeed-xiao` | 31 | 0 | contributor | `evidence` | 2 MB with `KVMAIN` at 896 K — the `firmware-2mb` question on a board that also gates the LED behind a power pin. |
 | `tenstar-usb` | 31 | 0 | contributor | `evidence` | The 16 MB geometry question, plus a GPIO presence source on 15. |
-| `waveshare-touch-lcd` | 31 | 0 | maintainer | `ruling` | The trusted-display BOARD without the `display` feature: 16 MB geometry, no addressable LED, and panel pins compiled as inert constants. The geometry question is `firmware-16mb`'s. The sharper half is now measured rather than asked: this preset IS buildable without `--features display` — `build.rs` parses the `[display]` keys with no `CARGO_FEATURE_DISPLAY` gate — and nothing in `check.sh` builds `firmware` on it at all. The board loop builds `rsk-wipe`, and both `BOARD=` firmware rows pin `waveshare-one`. So the column is real and WHOLLY UNEXERCISED, and what is left to decide is whether the tree should build it, or whether it should be a knob of `firmware-display` instead. |
 
 ## Property names
 
