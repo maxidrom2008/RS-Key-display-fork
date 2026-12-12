@@ -1,0 +1,22 @@
+name: generate-assurance-matrix
+
+on:
+  push:
+    branches: [feature/rp2350-amoled-18]
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: regenerate matrix
+        run: python3 scripts/matrix_gate.py --write
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: generated-assurance-matrix
+          path: docs/assurance-matrix.md
+          if-no-files-found: error
+          retention-days: 1

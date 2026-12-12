@@ -10,7 +10,7 @@
 #
 # Why the file exists at all: every claim this project makes reads as being about
 # "the firmware", and the firmware is nineteen flake packages, a handful of cargo
-# features no package expresses, and six board presets under both. A property
+# features no package expresses, and five board presets under both. A property
 # proved on the default build is otherwise silently asserted about images where
 # the thing it is about does not exist — the four `no-touch` packages remove the
 # physical-consent gate the P0-launch authorization properties are ABOUT.
@@ -233,7 +233,7 @@ columns = [
   "firmware-2mb", "firmware-16mb", "firmware-strict-config", "keygen-bench",
   "core1-stats", "bench", "fido-conformance", "ea-conformance-rpid",
   "largeblob-ext", "abrobot-16m", "abrobot-4m", "seeed-xiao", "tenstar-usb",
-  "waveshare-one", "waveshare-touch-lcd",
+  "waveshare-one",
 ]
 disposition = "out-of-scope"
 basis = "crate-absent"
@@ -241,9 +241,7 @@ why = """
 `rsk-display` owns the ceremony and `rsk-ui` the screen model, and both are \
 `dep:`-gated behind `--features display`. The feature resolution the gate \
 re-runs puts neither crate in any of these builds, so there is no ceremony to \
-make a claim about. Note what this does NOT say: `waveshare-touch-lcd` is the \
-trusted-display BOARD and still lands here, because a board preset sets knobs \
-and never a cargo feature — the panel pins are compiled as inert constants."""
+make a claim about. Board presets do not enable the trusted-display feature: the Waveshare AMOLED V2 image is represented by the dedicated `firmware-amoled` package, not by a legacy LCD preset."""
 
 [[cell]]
 # A pinned USB identity, and nothing else.
@@ -536,43 +534,6 @@ per-board loop passed whether or not `BOARD` was reaching it. Cited with the \
 rule alone sees 52% of the row namespace."""
 
 [[cell]]
-properties = [
-  "SEC-SEAM-001", "SEC-SEAM-002", "SEC-SEAM-003", "SEC-TRANS-001",
-  "SEC-TRANS-002", "SEC-TRANS-003",
-]
-columns = ["waveshare-touch-lcd"]
-same_as = "firmware"
-knob_delta = [
-  "display.bl_pin=16", "display.bl_pwm_channel=A", "display.bl_pwm_slice=0",
-  "display.cs=13", "display.dc=14", "display.rst=15",
-  "display.spi_freq_hz=80000000", "display.tp_rst=17",
-  "display.wake_active_high=False", "display.wake_pin=25",
-  "flash.kvmain_kb=1408", "flash.size_mb=16", "led.kind=none",
-  "presence.source=bootsel", "usb.vidpid=RSKey",
-]
-disposition = "equivalent"
-basis = "same-cargo-features"
-why = """
-Identical cargo-feature closure — the gate re-derives it — so the delta is the \
-knobs listed above, all of them flash geometry, LED wiring or the presence pin. \
-These six statements are about in-RAM state only: the applet security status \
-that lives for the duration of a selection, and the CTAPHID reassembly buffer. \
-Neither reads `PK_FLASH_SIZE`/`PK_KVMAIN_LEN`: inside the firmware image \
-`firmware/src/flash_storage.rs` is their only consumer. Not in the tree — \
-`rsk-wipe/src/main.rs` reads `PK_FLASH_SIZE` too, from its own `build.rs`, \
-which is a separate binary and is what the next sentence is about. Every other \
-row on this column stays \
-`gap`, because the store IS what the geometry changes: `check.sh` rebuilds \
-`rsk-wipe` once per board because a change that stopped `BOARD` reaching the \
-wiper once left a 16 MB board's whole KV store standing behind a "successful" \
-wipe. Those rebuilds mean something only because of the row beside them, \
-`check.sh: rsk-wipe refuses an unknown flash size`, which fails a wiper that \
-links with no board at all — it used to fall back to 4 MB at EXIT=0, so the \
-per-board loop passed whether or not `BOARD` was reaching it. Cited with the \
-`check.sh:` prefix because that label carries no parentheses, and the shape \
-rule alone sees 52% of the row namespace."""
-
-[[cell]]
 # The four images that remove the gate the statements are about.
 properties = [
   "SEC-FIDO-001", "SEC-FIDO-002", "SEC-POL-004", "SEC-ADM-002",
@@ -793,23 +754,31 @@ column = "firmware-display"
 owner = "contributor"
 settled_by = "evidence"
 text = """
-This column is NOT `default + display`: it also sets `flashSize = 16M` and \
-`ledKind = none`, and it re-routes user presence through the panel's \
-Approve/Deny instead of the button. Each non-display row therefore has to \
-answer three questions, not one — and the flash-geometry half is the same \
-16 MB question the board axis carries. It reaches the three `SEC-DISP-*` rows \
-too, which is why they are `gap` here and not `covered`: the ceremony's \
-evidence — `formal/Display.cfg`, the `rsk-ui`/`rsk-display` host tests and the \
-`check.sh` rows that compile the feature — was every bit of it produced at the \
-DEFAULT 4 MB geometry. The BUILD half is answered now: `build firmware \
-(display)` sets `FLASH_SIZE=16M` too, so the gate compiles the image this \
-column IS rather than a combination no package ships. The EVIDENCE half is \
-not, and that is what keeps these three at `gap` — `Display.cfg`, the \
-`rsk-ui`/`rsk-display` host tests and the three co-mutants all run at the \
-default geometry, and `BugPadSubstitutesForCard` runs in `rsk-fido` with no \
-display feature at all. Closing it takes evidence produced at this \
-configuration, or a `conditional` saying what the ceremony claim is \
-conditional on."""
+This is the standalone Cargo feature closure for the shared `rsk-device/display`
+surface, not a complete panel build and not a board preset. The shipped
+`firmware-amoled` package combines it with `amoled-display`, the 16 MB flash
+geometry and `LED_KIND=none`. The display properties `SEC-DISP-001..003` remain
+`gap` here: evidence for the complete CO5300AF-05/CST820 path cannot be inferred
+from compiling this lower-level feature alone. What test or model evidence
+exercises this exact feature closure and its presence semantics, rather than
+only the shared display abstraction?
+"""
+
+[[question]]
+column = "firmware-amoled"
+owner = "contributor"
+settled_by = "evidence"
+text = """
+The only shipped display image in this fork: Waveshare RP2350-Touch-AMOLED-1.8
+V2, CO5300AF-05 over QSPI and CST820 touch, with 16 MB flash and no addressable
+LED. Its touch path supplies trusted user presence, so the three `SEC-DISP-*`
+properties are directly relevant. They remain `gap`: a successful cross-build
+does not establish that the real CST820 reports, coordinate mapping, stale
+touch handling and Allow/Deny semantics satisfy those properties. Which
+repeatable hardware-backed or faithful harness evidence exercises this exact
+image and closes each claim? Until that evidence exists, do not mark these
+cells `covered`.
+"""
 
 [[question]]
 column = "firmware-2mb"
@@ -960,34 +929,3 @@ owner = "contributor"
 settled_by = "evidence"
 text = "The 16 MB geometry question, plus a GPIO presence source on 15."
 
-[[question]]
-column = "waveshare-touch-lcd"
-owner = "maintainer"
-settled_by = "ruling"
-text = """
-The trusted-display BOARD without the `display` feature: 16 MB geometry, no \
-addressable LED, and panel pins compiled as inert constants. The geometry \
-question is `firmware-16mb`'s. The sharper half is now measured rather than \
-asked: this preset IS buildable without `--features display` — `build.rs` \
-parses the `[display]` keys with no `CARGO_FEATURE_DISPLAY` gate — and nothing \
-in `check.sh` builds `firmware` on it at all. The board loop builds `rsk-wipe`, \
-and both `BOARD=` firmware rows pin `waveshare-one`. So the column is real and \
-WHOLLY UNEXERCISED, and what is left to decide is whether the tree should build \
-it, or whether it should be a knob of `firmware-display` instead."""
-
-[[question]]
-column = "firmware-display-v2"
-owner = "contributor"
-settled_by = "evidence"
-text = """
-`firmware-display-v2` is `firmware-display` with ONE build knob moved: \
-`DISPLAY_TP_CHIP=cst3530` instead of the default CST328, because the reference \
-board's V2 revision swapped the touch controller (CST3530 at 7-bit 0x58 with \
-four-byte register addresses, where V1's CST328 answers at 0x1A with two). The \
-cargo-feature closure is identical, but it is not the default build's, so \
-`equivalent` is not available here and `evidence` is what is owed: which \
-`check.sh` rows have to be re-run on THIS image to carry the display column's \
-evidence across, and whether any of them reaches a user-presence gesture at all — \
-on this flavor presence is a panel read, so a suite that presses BOOTSEL proves \
-nothing about it. A harness driving CST3530 reports is what a `covered` claim \
-would need, and none exists."""
