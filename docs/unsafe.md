@@ -7,13 +7,11 @@ contained. Adding a new `unsafe` requires updating this page. (Safe Rust rules
 out memory-corruption bugs in this code. It is not a security audit; see the
 [threat model](threat-model.md).)
 
-**Runtime sites: 22.** Twelve in the firmware proper (`main.rs` + `presence.rs`):
-the interrupt-handler pair (2), the `Send` impl, the heap init, and the eight
-GPIO-pin `steal`s (the presence button, the LED power-enable rail, the nuisance
-USR LED, the display build's wake button, and — display builds only — the panel's
-CS/DC/RST/TP_RST control lines). Three for the per-core prime sieves and one
-stack limit per core, three in the RSA assembly FFI, two in the standalone
-flash-wipe tool.
+**Runtime sites: 17.** Seven in the firmware proper (`main.rs` + `presence.rs`):
+the interrupt-handler pair (2), the `Send` impl, the heap init, and three
+optional GPIO-pin `steal`s (presence button, LED power-enable rail, nuisance
+USR LED). Three for the per-core prime sieves and one stack limit per core,
+three in the RSA assembly FFI, two in the standalone flash-wipe tool.
 
 ```mermaid
 flowchart TB
@@ -21,7 +19,7 @@ flowchart TB
       a["interrupt executor (×2)"]
       b["Send for SendUsb"]
       c["heap init"]
-      d["GPIO pin steal ×8 (presence, LED power, USR LED, display wake + CS/DC/RST/TP_RST)"]
+      d["GPIO pin steal ×3 (presence, LED power, USR LED)"]
       d2["core0 stack limit (MSPLIM)"]
     end
     subgraph kg["firmware/src/core1.rs"]
@@ -85,42 +83,31 @@ static buffer used by nothing else.
 *Safe alternative:* none; every embedded allocator initializes this way.
 *Containment:* one call, before any allocation can happen.
 
-### 5–12. GPIO pin type-erasure (presence button, LED power rail, USR-LED-off, display wake + control pins, ×8) — `PLAT-UNSAFE-004`
+### 5–7. GPIO pin type-erasure (presence button, LED power rail, USR-LED-off, ×3) — `PLAT-UNSAFE-004`
 
 ```rust
 let any = unsafe { AnyPin::steal(pin) };
 ```
 
-Eight build-configurable GPIOs are chosen by *number* at build time rather than as
-a concrete `PIN_n` type, so each must be converted to embassy's type-erased
-`AnyPin`: the optional `PRESENCE_PIN=<gpio>` presence button
-(`ButtonPresence::new_gpio`, `presence.rs`), the optional `LED_POWER_PIN`
-enable pin driven high to power a gated LED rail (the LED block in `main.rs`),
-the optional `USR_LED_PIN` driven to a nuisance onboard LED's OFF level and held
-(the boot block in `main.rs`), and — display builds only — the optional
-`WAKE_PIN` button that wakes the panel from display sleep **plus the panel's
-CS/DC/RST/TP_RST control lines**, all by board-config number, in the panel block
-of `main.rs`. `AnyPin::steal` is `unsafe` because the caller must
-guarantee unique ownership of that hardware pin — a `match` over `p.PIN_0..=PIN_29`
-(as the LED *data* pin uses) is impossible here, since it would double-move the
-peripheral set the LED block already claims.
+Three optional GPIOs are selected by number at build time rather than as a
+concrete `PIN_n` type: the GPIO presence button (`PRESENCE_PIN`, in
+`firmware/src/presence.rs`), the LED power-enable rail (`LED_POWER_PIN`,
+in `firmware/src/main.rs`), and the nuisance onboard user LED held at its OFF
+level (`USR_LED_PIN`, also in `main.rs`). The Waveshare AMOLED V2 build uses
+touch for presence and rejects `PRESENCE_PIN`; it also rejects `USR_LED_PIN`
+because the panel owns that GPIO bank. `LED_POWER_PIN` is part of the
+non-`none` LED backend and is not enabled by this target's `LED_KIND=none`
+build. `AnyPin::steal` is unsafe because the caller must guarantee unique
+ownership of the hardware pin.
+
 *Safe alternative:* none for a runtime/number-selected GPIO; the safe
 constructors require a statically known pin type.
-*Containment:* each is gated by pin-range validation and the single-owner
-invariant from `main` — none of the presence pin, the LED-power pin, the
-USR-LED pin, the wake pin, nor the four panel control pins is ever handed to
-another driver. Two checks hold that jointly: the LED *data* pin is resolved at
-runtime from the host-writable phy record, and the filter chain in `main` drops a
-value that names the presence pin, `LED_POWER_PIN` or `USR_LED_PIN` back to the
-build default — so a host cannot aim the data pin at a pad another driver owns.
-On top of that, compile-time `assert!`s reject a
-build that collides `LED_POWER_PIN` or `USR_LED_PIN` with the LED data pin or a GPIO
-`PRESENCE_PIN` (and refuse `USR_LED_PIN` outright on a display build, whose panel
-owns those pads), rejects a `WAKE_PIN` in the LCD/touch range (`10..=18`),
-**and rejects any of CS/DC/RST/TP_RST/BL colliding with each other, with the
-hard-wired PIO serial output (PIN_10/11) or I2C1 (PIN_6/7) lines, an enabled `WAKE_PIN`,
-or `LED_PIN`/`LED_POWER_PIN` when their LED driver is built** — a collision
-silently drives one pad from two owners at runtime, so it is checked at build time.
+*Containment:* `firmware/build.rs` resolves and range-checks the optional
+settings. Compile-time assertions reject the supported collisions between the
+presence, LED data, LED power and nuisance LED pins, and the AMOLED build rejects
+the two unsupported GPIO options. The runtime PHY LED override filters out
+every enabled owner before choosing its data pin. The remaining obligation is a
+complete pairwise review of the three optional owners and that override.
 
 ## Firmware dual-core keygen (`firmware/src/core1.rs`)
 
