@@ -117,7 +117,7 @@ nix develop -c env BOARD=waveshare-touch-lcd DISPLAY_TP_CHIP=cst3530 \
   bash scripts/build.sh --features display
 ```
 
-The AMOLED source build uses `BOARD=waveshare-amoled-18`; the board preset selects 16 MiB flash, the CO5300 QSPI pins and CST820 touch. The LCD source build writes the same combined UF2 path; omit `DISPLAY_TP_CHIP=cst3530` for Touch-LCD V1. Both display families disable the addressable LED.
+The AMOLED source build uses `BOARD=waveshare-amoled-18`; the board preset selects 16 MiB flash, the CO5300 QSPI pins and CST820 touch. Brightness is sent through CO5300 register `0x51`; the AMOLED board does not use a PWM backlight pin. The LCD source build writes the same combined UF2 path; omit `DISPLAY_TP_CHIP=cst3530` for Touch-LCD V1. Both display families disable the addressable LED.
 
 The board's BAT_PWR button (GPIO25 by default) wakes and sleeps the panel.
 Sleeping blanks the screen, locks the on-device UI when a device PIN is set,
