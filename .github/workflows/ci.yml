@@ -46,6 +46,13 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "Run the full CI matrix, including checks, proofs and firmware flavors"
+        type: boolean
+        required: false
+        default: true
 
 permissions:
   contents: read
