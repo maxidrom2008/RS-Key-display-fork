@@ -763,8 +763,10 @@ properties are directly relevant. They remain `gap`: a successful cross-build
 does not establish that the real CST820 reports, coordinate mapping, stale
 touch handling and Allow/Deny semantics satisfy those properties. Which
 repeatable hardware-backed or faithful harness evidence exercises this exact
-image and closes each claim? Until that evidence exists, do not mark these
-cells `covered`.
+image and closes each claim? Separately, does its panel-presence route at
+`reset.rs:37` retain the button reset-window guarantees represented by
+`NAR-BUTTON-BUILD`, or what complementary evidence covers that path? Until
+both questions have evidence, do not mark these cells `covered`.
 """
 
 [[question]]
