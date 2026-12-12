@@ -41,19 +41,20 @@ address window stays open for each rectangle. Small animations still use direct
 partial redraws, and there is no antialiasing setting to manage. A scene or SPI
 failure stops UI input before an incomplete prompt can stay active.
 
-The display build runs the RP2350 at 160 MHz. A TX-only PIO program emits one
-serial bit every two cycles, for an 80 MHz panel clock. A complete 240×320
-RGB565 transfer has a 15.36 ms wire-time floor. Both of those numbers are past
-what the parts are rated for — the RP2350 is specified to 150 MHz and this
-project had recorded 62.5 MHz as the ST7789's write ceiling — so what that costs,
-and which of this repo's measurements stop covering this flavor, is written down
-in [limitations.md](../limitations.md). A key without a screen sets no clock and
-is unaffected.
+Both display flavors run the RP2350 at 160 MHz. The Touch-LCD ST7789 path
+uses a TX-only PIO program that emits one serial bit every two cycles, for an
+80 MHz panel clock. A complete 240×320 RGB565 transfer has a 15.36 ms wire-time
+floor. The RP2350 is specified to 150 MHz and the ST7789's recorded write ceiling
+is 62.5 MHz, so those Touch-LCD figures exceed the parts' nominal ratings. The
+AMOLED path instead uses four-lane CO5300 QSPI at an 80 MHz clock; its throughput
+has not been benchmarked separately. See [limitations.md](../limitations.md).
+A key without a screen sets no clock and is unaffected.
 
 ## Try it without a board
 
 The screens on this page are not photographs — they are what `rsk_ui::render`
-draws, at the panel's own 240×320. The same renderer runs in a window:
+draws in the shared 240×320 UI scene. The CO5300 driver maps that scene onto its
+368×448 glass. The same renderer runs in a window:
 
 ```sh
 cargo run --manifest-path tools/emu/Cargo.toml --target "$HOST" -- --display
@@ -119,7 +120,7 @@ nix develop -c env BOARD=waveshare-touch-lcd DISPLAY_TP_CHIP=cst3530 \
 
 The AMOLED source build uses `BOARD=waveshare-amoled-18`; the board preset selects 16 MiB flash, the CO5300 QSPI pins and CST820 touch. Brightness is sent through CO5300 register `0x51`; the AMOLED board does not use a PWM backlight pin. The LCD source build writes the same combined UF2 path; omit `DISPLAY_TP_CHIP=cst3530` for Touch-LCD V1. Both display families disable the addressable LED.
 
-The board's BAT_PWR button (GPIO25 by default) wakes and sleeps the panel.
+The Touch-LCD BAT_PWR button (GPIO25 by default) wakes and sleeps the panel; the AMOLED V2 uses its wake button on GPIO18.
 Sleeping blanks the screen, locks the on-device UI when a device PIN is set,
 and aborts any interrupted host prompt. See [Build options](../build.md) for
 `WAKE_PIN` and `WAKE_ACTIVE_HIGH`.
