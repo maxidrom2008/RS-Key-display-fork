@@ -121,7 +121,7 @@ jobs:
 
       - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
         with:
-          primary-key: nix-v3-${{ runner.os }}-${{ github.job }}-single-${{ hashFiles('flake.lock') }}
+          primary-key: nix-v4-${{ runner.os }}-${{ github.job }}-single-${{ hashFiles('flake.lock') }}
 
       - name: docs build + link check
         run: nix develop -c ./scripts/docs.sh check
@@ -149,7 +149,7 @@ jobs:
 
       - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
         with:
-          primary-key: nix-v3-${{ runner.os }}-${{ github.job }}-single-${{ hashFiles('flake.lock') }}
+          primary-key: nix-v4-${{ runner.os }}-${{ github.job }}-single-${{ hashFiles('flake.lock') }}
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -298,7 +298,7 @@ jobs:
 
       - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
         with:
-          primary-key: nix-v3-${{ runner.os }}-${{ github.job }}-${{ matrix.name }}-${{ hashFiles('flake.lock') }}
+          primary-key: nix-v4-${{ runner.os }}-${{ github.job }}-${{ matrix.name }}-${{ hashFiles('flake.lock') }}
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -372,7 +372,7 @@ jobs:
 
       - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
         with:
-          primary-key: nix-v3-${{ runner.os }}-${{ github.job }}-${{ matrix.group }}-${{ hashFiles('flake.lock') }}
+          primary-key: nix-v4-${{ runner.os }}-${{ github.job }}-${{ matrix.group }}-${{ hashFiles('flake.lock') }}
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
