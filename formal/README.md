@@ -3113,14 +3113,14 @@ than a settled abstraction.
   registering it is what stops that test being deleted with every model row
   still green.
 - **The button build only** (`presence.shows_confirm() = FALSE`), so the reset
-  window always applies; a display build bypasses it by design (`reset.rs:37`)
-  and that path is unmodelled.
+  window always applies. The Waveshare AMOLED panel-presence path bypasses that
+  button reset-window flow by design (`reset.rs:37`) and is not modelled here.
   **Disposition: open-obligation** — `assurance/configurations.toml` — the
-  `firmware-display` settling question. The display build's presence path is not
-  modelled here at all, and the obligation is open where it belongs: the
-  `firmware-display` column of the build-configuration matrix carries the
-  settling question a panel that bypasses the reset window has to be answered
-  in.
+  `firmware-amoled` settling question. The Waveshare AMOLED image's
+  panel-presence path is not modelled here at all, and the obligation is open
+  where it belongs: the `firmware-amoled` column of the build-configuration
+  matrix carries the settling question for the panel path at `reset.rs:37`,
+  which bypasses the button reset-window flow.
 - **A registration with a PIN set and no token — CLOSED, and what is left of it
   is one conjunct.** CTAP 2.1 §6.1.2 steps 7/10 serve a NON-discoverable
   credential on presence alone even where a PIN is set
