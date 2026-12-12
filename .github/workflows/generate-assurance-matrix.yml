@@ -1,5 +1,6 @@
 name: generate-assurance-matrix
 # Temporary repository-side regeneration helper; removed after generated documentation is committed.
+# Rebase protects against concurrent metadata commits.
 
 on:
   push:
