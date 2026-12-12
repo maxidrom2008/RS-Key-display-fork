@@ -164,6 +164,10 @@ jobs:
           git --no-pager diff -- formal/README.md
           git diff --quiet -- formal/README.md || exit 1
           python3 scripts/narrow_gate.py
+          python3 scripts/matrix_gate.py --write
+          git --no-pager diff -- docs/assurance-matrix.md
+          git diff --quiet -- docs/assurance-matrix.md || exit 1
+          python3 scripts/matrix_gate.py
 
       - name: check.sh — fmt, clippy, host tests, fips flavor, firmware builds, audit, deny, gitleaks
         run: nix develop -c ./scripts/check.sh
