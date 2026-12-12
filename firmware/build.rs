@@ -554,7 +554,7 @@ fn main() {
     // A board config only counts as a display board once it sets `display_cs` —
     // the chip-select is the semantic gate pin, so a `[display]` section it
     // under-specifies is dropped here. The knobs below then fall back to the
-    // Waveshare RP2350-Touch-LCD defaults.
+    // Waveshare RP2350-Touch-AMOLED-1.8 defaults.
     let disp_cfg = b.and_then(|b| b.display_cs.map(|_| b));
     let qspi_cfg = b.and_then(|b| b.display_qspi_sclk.map(|_| b));
     // Keep literal reads: check-assurance verifies each baked input has a rerun declaration.
