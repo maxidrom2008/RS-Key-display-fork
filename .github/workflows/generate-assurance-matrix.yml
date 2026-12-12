@@ -1,4 +1,5 @@
 name: generate-assurance-matrix
+# Temporary repository-side regeneration helper; removed after artifact retrieval.
 
 on:
   push:
