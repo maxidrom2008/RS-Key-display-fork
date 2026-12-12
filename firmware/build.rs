@@ -559,23 +559,38 @@ fn main() {
     let qspi_cfg = b.and_then(|b| b.display_qspi_sclk.map(|_| b));
     // Keep literal reads: check-assurance verifies each baked input has a rerun declaration.
     if env::var("PK_QSPI_SCLK").is_err() {
-        println!("cargo:rustc-env=PK_QSPI_SCLK={}", qspi_cfg.and_then(|b| b.display_qspi_sclk).unwrap_or(10));
+        println!(
+            "cargo:rustc-env=PK_QSPI_SCLK={}",
+            qspi_cfg.and_then(|b| b.display_qspi_sclk).unwrap_or(10)
+        );
     }
     if env::var("PK_QSPI_DIO0").is_err() {
-        println!("cargo:rustc-env=PK_QSPI_DIO0={}", qspi_cfg.and_then(|b| b.display_qspi_dio0).unwrap_or(11));
+        println!(
+            "cargo:rustc-env=PK_QSPI_DIO0={}",
+            qspi_cfg.and_then(|b| b.display_qspi_dio0).unwrap_or(11)
+        );
     }
     if env::var("PK_QSPI_DIO1").is_err() {
-        println!("cargo:rustc-env=PK_QSPI_DIO1={}", qspi_cfg.and_then(|b| b.display_qspi_dio1).unwrap_or(12));
+        println!(
+            "cargo:rustc-env=PK_QSPI_DIO1={}",
+            qspi_cfg.and_then(|b| b.display_qspi_dio1).unwrap_or(12)
+        );
     }
     if env::var("PK_QSPI_DIO2").is_err() {
-        println!("cargo:rustc-env=PK_QSPI_DIO2={}", qspi_cfg.and_then(|b| b.display_qspi_dio2).unwrap_or(13));
+        println!(
+            "cargo:rustc-env=PK_QSPI_DIO2={}",
+            qspi_cfg.and_then(|b| b.display_qspi_dio2).unwrap_or(13)
+        );
     }
     if env::var("PK_QSPI_DIO3").is_err() {
-        println!("cargo:rustc-env=PK_QSPI_DIO3={}", qspi_cfg.and_then(|b| b.display_qspi_dio3).unwrap_or(14));
+        println!(
+            "cargo:rustc-env=PK_QSPI_DIO3={}",
+            qspi_cfg.and_then(|b| b.display_qspi_dio3).unwrap_or(14)
+        );
     }
     if env::var("PK_DSI_PWR_EN").is_err() {
         println!(
-            "cargo:rustc-env=PK_DSI_PWR_EN={{}}",
+            "cargo:rustc-env=PK_DSI_PWR_EN={}",
             qspi_cfg.and_then(|b| b.display_dsi_pwr_en).unwrap_or(17)
         );
     }
