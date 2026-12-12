@@ -106,7 +106,7 @@ Use the package for your board revision. The Touch-LCD revisions share the ST778
 | AMOLED 1.8 V2 | CST820 | `0x15` | `firmware-waveshare-amoled-18` |
 
 Check the board silkscreen or the controller address to identify the revision.
-[Waveshare board specifications](https://www.waveshare.com/wiki/RP2350-Touch-LCD-2.8)
+[Waveshare Touch-LCD board specifications](https://www.waveshare.com/wiki/RP2350-Touch-LCD-2.8)
 
 ```sh
 nix build .#firmware-display     # V1 → result/firmware-display.uf2
