@@ -293,8 +293,11 @@ const BUILD_QSPI_DIO2: u8 = env_u16(env!("PK_QSPI_DIO2")) as u8;
 const BUILD_QSPI_DIO3: u8 = env_u16(env!("PK_QSPI_DIO3")) as u8;
 #[cfg(all(feature = "display", display_tp = "cst820"))]
 const _: () = assert!(
-    BUILD_QSPI_SCLK == 10 && BUILD_QSPI_DIO0 == 11 && BUILD_QSPI_DIO1 == 12
-        && BUILD_QSPI_DIO2 == 13 && BUILD_QSPI_DIO3 == 14,
+    BUILD_QSPI_SCLK == 10
+        && BUILD_QSPI_DIO0 == 11
+        && BUILD_QSPI_DIO1 == 12
+        && BUILD_QSPI_DIO2 == 13
+        && BUILD_QSPI_DIO3 == 14,
     "CO5300 PIO driver currently requires QSPI GPIO10..14"
 );
 #[cfg(feature = "display")]
@@ -409,7 +412,10 @@ const _: () = {
         }
         false
     }
-    assert!(BUILD_DISPLAY_DSI_PWR_EN <= 29, "DSI_PWR_EN must be a GPIO 0..=29");
+    assert!(
+        BUILD_DISPLAY_DSI_PWR_EN <= 29,
+        "DSI_PWR_EN must be a GPIO 0..=29"
+    );
     let mut i = 0;
     while i < DISPLAY_CTLS.len() {
         let mut j = i + 1;
@@ -424,7 +430,10 @@ const _: () = {
         i += 1;
     }
     if BUILD_WAKE_ENABLED {
-        assert!(!contains(HW_PINS, BUILD_WAKE_PIN), "WAKE_PIN overlaps QSPI/I2C1");
+        assert!(
+            !contains(HW_PINS, BUILD_WAKE_PIN),
+            "WAKE_PIN overlaps QSPI/I2C1"
+        );
         let mut i = 0;
         while i < DISPLAY_CTLS.len() {
             assert!(
@@ -1428,7 +1437,12 @@ async fn main(spawner: Spawner) {
             Level::High,
         );
 
-        let panel = display::PanelHw { qspi, cs, rst, brightness };
+        let panel = display::PanelHw {
+            qspi,
+            cs,
+            rst,
+            brightness,
+        };
         let touch = display::TouchHw { i2c, rst: tp_rst };
         let info = display::DeviceInfo {
             version: device_release,
