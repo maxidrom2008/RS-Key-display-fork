@@ -45,17 +45,28 @@ PROOFS_STATE='^(assurance/configurations\.toml$|crates/rsk-(fido|fs|store)/|rsk-
 
 classify() {
   local files firmware=false emulator=false proofs=false proofs_state=false
-  local docs_only=true n=0
+  local docs_only=true n=0 scope_changed=false
   files="$(cat)"
   while IFS= read -r f; do
     [ -n "$f" ] || continue
     n=$((n + 1))
+    [[ "$f" == "scripts/ci-scope.sh" ]] && scope_changed=true
     [[ "$f" =~ $DOCS_ONLY ]] || docs_only=false
     [[ "$f" =~ $FIRMWARE ]] && firmware=true
     [[ "$f" =~ $EMULATOR ]] && emulator=true
     [[ "$f" =~ $PROOFS ]] && proofs=true
     [[ "$f" =~ $PROOFS_STATE ]] && proofs_state=true
   done <<<"$files"
+
+  # A change to this classifier can invalidate every downstream gate it controls.
+  # Run the complete CI matrix, including the state-proof tier, when it changes.
+  if [ "$scope_changed" = true ]; then
+    firmware=true
+    emulator=true
+    proofs=true
+    proofs_state=true
+    docs_only=false
+  fi
 
   # No file list means we could not work out the base — treat it as "everything".
   if [ "$n" -eq 0 ]; then
@@ -111,7 +122,7 @@ crates/rsk-fido/src/getinfo.rs"                              "firmware=true emul
   check "UF2 family validator" "scripts/check-uf2.py"         "firmware=true docs_only=false"
   check "nix/ccid.nix"         "nix/ccid.nix"                "firmware=false emulator=true"
   check "nix/host-tools.nix"   "nix/host-tools.nix"          "firmware=false"
-  check "this file"            "scripts/ci-scope.sh"         "firmware=false emulator=false docs_only=false"
+  check "this file"            "scripts/ci-scope.sh"         "firmware=true emulator=true proofs=true proofs_state=true docs_only=false"
   check "nothing known"        ""                            "firmware=true emulator=true docs_only=false"
   # A path nobody has classified must not read as documentation.
   check "a new top-level dir"  "somewhere-new/thing.rs"      "docs_only=false"
