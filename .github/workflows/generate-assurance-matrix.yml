@@ -21,5 +21,6 @@ jobs:
           git add docs/assurance-matrix.md
           if ! git diff --cached --quiet; then
             git commit -m 'docs: regenerate assurance matrix'
+            git pull --rebase origin "$GITHUB_REF_NAME"
             git push
           fi
