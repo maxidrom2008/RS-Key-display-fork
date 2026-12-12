@@ -11,8 +11,8 @@
 //! format lives in [`rsk_co5300`]; this file is the state machine, the reset
 //! timings and the damage-driven band transfer.
 
-use core::sync::atomic::{AtomicU8, Ordering};
 use core::convert::Infallible;
+use core::sync::atomic::{AtomicU8, Ordering};
 
 use embassy_futures::{block_on, poll_once};
 use embassy_rp::dma::{Channel, ChannelInstance};
