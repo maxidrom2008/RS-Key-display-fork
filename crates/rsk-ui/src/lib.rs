@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 RS-Key contributors
+// CI trigger: comment-only change; no runtime behavior is affected.
 
 //! The hardware-agnostic UI model for the trusted-display build (`--features
 //! display`): what to show on the ST7789 panel and how to interpret a CST328
