@@ -8,6 +8,8 @@
 # run. A roster written down twice is a roster that rots; assurance/crates.toml's
 # header records the draft that enumerated crates from memory and missed four.
 #
+# Display support is the `firmware-amoled` package for Waveshare RP2350-Touch-AMOLED-1.8 V2;
+# legacy LCD/V1 board presets are not part of this fork's supported display set.
 # Why the file exists at all: every claim this project makes reads as being about
 # "the firmware", and the firmware is nineteen flake packages, a handful of cargo
 # features no package expresses, and five board presets under both. A property
