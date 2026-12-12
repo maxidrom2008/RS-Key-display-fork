@@ -10,7 +10,8 @@
 #![expect(unsafe_code, reason = "board glue; docs/unsafe.md lists every site")]
 
 use core::cell::RefCell;
-#[cfg(all(feature = "display", display_tp = "cst820"))]
+#[cfg(any(not(led_kind = "none"), all(feature = "display", not(display_tp = "cst820"))))]
+use embassy_rp::pwm::Pwm;
 #[cfg(all(feature = "display", display_tp = "cst820"))]
 use core::sync::atomic::AtomicU8;
 
@@ -1252,7 +1253,6 @@ async fn main(spawner: Spawner) {
     let display_ui = {
         use embassy_rp::gpio::{Level, Output};
         use embassy_rp::i2c::{Config as I2cConfig, I2c};
-        use embassy_rp::pwm::Pwm;
 
         let Pio {
             mut common, sm0, ..
