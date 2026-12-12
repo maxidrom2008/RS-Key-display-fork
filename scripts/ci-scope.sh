@@ -25,7 +25,7 @@ DOCS_ONLY='^(docs/|assets/|book\.toml$|[^/]*\.md$|\.github/workflows/pages\.yml$
 # that reach a build are in: `flake.lock` and `devshells.nix` pin the toolchain,
 # so a compiler bump changes every image without touching a line of Rust — while
 # `ccid.nix` or `host-tools.nix` cannot change an image at all.
-FIRMWARE='^(firmware/|crates/|assurance/|Cargo\.(toml|lock)$|rust-toolchain|scripts/(matrix_gate\.py|pt\.sh|check-uf2\.py)$|nix/(firmware|devshells)\.nix$|flake\.(nix|lock)$|third_party/sequential-storage|\.github/workflows/ci\.yml$)'
+FIRMWARE='^(firmware/|crates/|assurance/|docs/unsafe\.md$|Cargo\.(toml|lock)$|rust-toolchain|scripts/(matrix_gate\.py|platform_gate\.py|pt\.sh|check-uf2\.py)$|nix/(firmware|devshells)\.nix$|flake\.(nix|lock)$|third_party/sequential-storage|\.github/workflows/ci\.yml$)'
 
 # What the emulator runs, and what it runs against. `crates/` is in because the
 # emulator IS those crates; `tests/` and `third_party/` are the suites themselves.
@@ -137,6 +137,8 @@ crates/rsk-fido/src/getinfo.rs"                              "firmware=true emul
   check "the tier script"      "scripts/kani.sh"             "proofs=true proofs_state=true"
   check "assurance ledger"     "assurance/configurations.toml" "firmware=true emulator=true proofs=true proofs_state=true docs_only=false"
   check "matrix generator"     "scripts/matrix_gate.py"        "firmware=true emulator=true proofs=true docs_only=false"
+  check "platform gate"        "scripts/platform_gate.py"     "firmware=true docs_only=false"
+  check "unsafe audit page"    "docs/unsafe.md"                "firmware=true docs_only=false"
   check "a doc alone, proofs"  "docs/guides/display.md"      "proofs=false proofs_state=false"
   check "the host CLI, proofs" "tools/rsk/led.py"            "proofs=false proofs_state=false"
   check "nothing known, proofs" ""                           "proofs=true proofs_state=true"
