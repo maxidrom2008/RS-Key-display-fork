@@ -390,7 +390,6 @@ const _: () = {
     }
 };
 
-
 // CO5300 board ownership: the four QSPI data lines and clock, I2C1, and
 // panel controls are distinct; the wake button must remain on an unclaimed pad.
 #[cfg(all(feature = "display", display_tp = "cst820"))]
