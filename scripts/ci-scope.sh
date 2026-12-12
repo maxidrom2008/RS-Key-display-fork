@@ -25,23 +25,23 @@ DOCS_ONLY='^(docs/|assets/|book\.toml$|[^/]*\.md$|\.github/workflows/pages\.yml$
 # that reach a build are in: `flake.lock` and `devshells.nix` pin the toolchain,
 # so a compiler bump changes every image without touching a line of Rust — while
 # `ccid.nix` or `host-tools.nix` cannot change an image at all.
-FIRMWARE='^(firmware/|crates/|Cargo\.(toml|lock)$|rust-toolchain|scripts/(pt\.sh|check-uf2\.py)$|nix/(firmware|devshells)\.nix$|flake\.(nix|lock)$|third_party/sequential-storage|\.github/workflows/ci\.yml$)'
+FIRMWARE='^(firmware/|crates/|assurance/|Cargo\.(toml|lock)$|rust-toolchain|scripts/(matrix_gate\.py|pt\.sh|check-uf2\.py)$|nix/(firmware|devshells)\.nix$|flake\.(nix|lock)$|third_party/sequential-storage|\.github/workflows/ci\.yml$)'
 
 # What the emulator runs, and what it runs against. `crates/` is in because the
 # emulator IS those crates; `tests/` and `third_party/` are the suites themselves.
-EMULATOR='^(tools/emu/|tests/|third_party/|crates/|firmware/|formal/|scripts/(emu-suites|usbip-suites|usbip-guest|security_trace|check)\.(sh|py)$|nix/|flake\.(nix|lock)$|Cargo\.(toml|lock)$|\.github/workflows/emulator\.yml$)'
+EMULATOR='^(tools/emu/|tests/|third_party/|crates/|firmware/|formal/|assurance/|scripts/(matrix_gate\.py|emu-suites|usbip-suites|usbip-guest|security_trace|check)\.(sh|py)$|nix/|flake\.(nix|lock)$|Cargo\.(toml|lock)$|\.github/workflows/emulator\.yml$)'
 
 # What the Kani proofs are about: the crate libraries they run over, the manifests
 # that decide what is compiled into them, and the tier script itself. Not
 # `firmware/` — thumbv8m-only, and no harness can live there — and not the nix
 # tree, since Kani is the one tool deliberately outside it.
-PROOFS='^(crates/|Cargo\.(toml|lock)$|scripts/kani\.sh$|\.github/workflows/ci\.yml$)'
+PROOFS='^(crates/|assurance/|Cargo\.(toml|lock)$|scripts/(kani\.sh|matrix_gate\.py)$|\.github/workflows/ci\.yml$)'
 
 # The security-state surface the sequence proofs model, and the reason those are
 # worth twelve minutes on a pull request rather than a day later: the FIDO token
 # and credential-management state machine, the filesystem its records live in, the
 # KV store under that, and the wiper that is meant to leave none of it behind.
-PROOFS_STATE='^(crates/rsk-(fido|fs|store)/|rsk-wipe/|scripts/kani\.sh$)'
+PROOFS_STATE='^(assurance/configurations\.toml$|crates/rsk-(fido|fs|store)/|rsk-wipe/|scripts/kani\.sh$)'
 
 classify() {
   local files firmware=false emulator=false proofs=false proofs_state=false
@@ -124,6 +124,8 @@ crates/rsk-fido/src/getinfo.rs"                              "firmware=true emul
   check "the kv store"         "crates/rsk-store/src/lib.rs" "proofs=true proofs_state=true"
   check "the wiper"            "rsk-wipe/src/main.rs"        "proofs=true proofs_state=true"
   check "the tier script"      "scripts/kani.sh"             "proofs=true proofs_state=true"
+  check "assurance ledger"     "assurance/configurations.toml" "firmware=true emulator=true proofs=true proofs_state=true docs_only=false"
+  check "matrix generator"     "scripts/matrix_gate.py"        "firmware=true emulator=true proofs=true docs_only=false"
   check "a doc alone, proofs"  "docs/guides/display.md"      "proofs=false proofs_state=false"
   check "the host CLI, proofs" "tools/rsk/led.py"            "proofs=false proofs_state=false"
   check "nothing known, proofs" ""                           "proofs=true proofs_state=true"
