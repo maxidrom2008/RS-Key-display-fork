@@ -210,8 +210,10 @@ properties are directly relevant. They remain `gap`: a successful cross-build
 does not establish that the real CST820 reports, coordinate mapping, stale
 touch handling and Allow/Deny semantics satisfy those properties. Which
 repeatable hardware-backed or faithful harness evidence exercises this exact
-image and closes each claim? Until that evidence exists, do not mark these
-cells `covered`.
+image and closes each claim? Separately, does its panel-presence route at
+`reset.rs:37` retain the button reset-window guarantees represented by
+`NAR-BUTTON-BUILD`, or what complementary evidence covers that path? Until
+both questions have evidence, do not mark these cells `covered`.
  |
 | `firmware-2mb` | 31 | 0 | contributor | `evidence` | 2 MB with `KVMAIN` shrunk to 896 K. Do the store properties' models take the partition size as a parameter, and were they checked at the shrunk one? The scope floors in `formal/floors.txt` are about model constants, not about the device's own capacity. |
 | `firmware-16mb` | 31 | 0 | contributor | `evidence` | 16 MB with the default 1408 K `KVMAIN`. This is the geometry on which a whole KV store survived a wipe the device reported as successful — so for every store and boot row the question is not "does the code differ" (it does not) but "was the evidence ever produced against this partition map". |
