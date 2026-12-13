@@ -370,10 +370,10 @@ covers = [
   "unsafe:firmware/src/main.rs#block:embassy_rp-gpio-anypin-steal-build_display_dc",
   "unsafe:firmware/src/main.rs#block:embassy_rp-gpio-anypin-steal-build_display_rst",
   "unsafe:firmware/src/main.rs#block:embassy_rp-gpio-anypin-steal-build_display_tp_rst",
-  "unsafe:firmware/src/main.rs#block:let-amoled_cs_pin",
-  "unsafe:firmware/src/main.rs#block:let-amoled_rst_pin",
-  "unsafe:firmware/src/main.rs#block:let-amoled_wake_pin",
-  "unsafe:firmware/src/main.rs#block:let-amoled_tp_rst_pin",
+  "unsafe:firmware/src/main.rs#block:let-amoled_cs_pin-embassy_rp-gpio-anypin-steal",
+  "unsafe:firmware/src/main.rs#block:let-amoled_rst_pin-embassy_rp-gpio-anypin-steal",
+  "unsafe:firmware/src/main.rs#block:let-amoled_wake_pin-embassy_rp-gpio-anypin-steal",
+  "unsafe:firmware/src/main.rs#block:let-amoled_tp_rst_pin-embassy_rp-gpio-anypin-steal",
   "unsafe:firmware/src/main.rs#block:embassy_rp-gpio-anypin-steal-build_display_dsi_pwr_en",
 ]
 
