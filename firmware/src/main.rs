@@ -1399,14 +1399,20 @@ async fn main(spawner: Spawner) {
         i2c_cfg.frequency = BUILD_DISPLAY_I2C_FREQ_HZ;
         let i2c = I2c::new_blocking(p.I2C1, p.PIN_7, p.PIN_6, i2c_cfg);
 
+        let amoled_cs_pin = unsafe {
+            // SAFETY: this board-config panel pin is exclusively owned by the AMOLED panel.
+            embassy_rp::gpio::AnyPin::steal(BUILD_DISPLAY_CS)
+        };
         let cs = Output::new(
-            // SAFETY: a board-config panel pin that `main` hands to no other driver.
-            unsafe { embassy_rp::gpio::AnyPin::steal(BUILD_DISPLAY_CS) },
+            amoled_cs_pin,
             Level::High,
         );
+        let amoled_rst_pin = unsafe {
+            // SAFETY: this board-config panel reset pin is exclusively owned by the AMOLED panel.
+            embassy_rp::gpio::AnyPin::steal(BUILD_DISPLAY_RST)
+        };
         let rst = Output::new(
-            // SAFETY: a board-config panel pin that `main` hands to no other driver.
-            unsafe { embassy_rp::gpio::AnyPin::steal(BUILD_DISPLAY_RST) },
+            amoled_rst_pin,
             Level::High,
         );
         // Display-sleep wake button (default the BAT_PWR / KEY_BAT button on GPIO25).
@@ -1421,10 +1427,13 @@ async fn main(spawner: Spawner) {
             } else {
                 Pull::Up
             };
+            let amoled_wake_pin = unsafe {
+                // SAFETY: the compile-time pin ownership checks reserve this wake pin for this input.
+                embassy_rp::gpio::AnyPin::steal(BUILD_WAKE_PIN)
+            };
             Some((
                 Input::new(
-                    // SAFETY: sound for the reason given above — no other driver gets it.
-                    unsafe { embassy_rp::gpio::AnyPin::steal(BUILD_WAKE_PIN) },
+                    amoled_wake_pin,
                     pull,
                 ),
                 BUILD_WAKE_ACTIVE_HIGH,
@@ -1433,9 +1442,12 @@ async fn main(spawner: Spawner) {
             None
         };
         let brightness = DISPLAY_BRIGHTNESS.init(AtomicU8::new(0xA0));
+        let amoled_tp_rst_pin = unsafe {
+            // SAFETY: this board-config touch reset pin is exclusively owned by the AMOLED touch controller.
+            embassy_rp::gpio::AnyPin::steal(BUILD_DISPLAY_TP_RST)
+        };
         let tp_rst = Output::new(
-            // SAFETY: a board-config panel pin that `main` hands to no other driver.
-            unsafe { embassy_rp::gpio::AnyPin::steal(BUILD_DISPLAY_TP_RST) },
+            amoled_tp_rst_pin,
             Level::High,
         );
 
