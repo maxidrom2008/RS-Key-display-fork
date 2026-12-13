@@ -58,24 +58,11 @@ The BOOTSEL/RP2350-E10 UF2 acceptance issue remains a separate build/packaging p
 
 ## Latest validation (2026-12-13)
 
-- Implementation head before the handoff-document commit: `8b20a2c42b2f18f5229ff3470abca0bd09986c06`.
-- Handoff document added in commit `8fe66d6c070490a1bbd34c25815a2fcbb8cb3d45`; this is documentation-only and does not change firmware source.
-- Latest CI run observed: https://github.com/maxidrom2008/RS-Key-display-fork/actions/runs/49084823009 (run ID `49084823009`), status was `pending` at the time this file was written. Jobs had not yet been returned by the jobs endpoint.
-- CodeQL run observed: https://github.com/maxidrom2008/RS-Key-display-fork/actions/runs/49084822934 (run ID `49084822934`), status `queued`.
-- Earlier CI run `49080171833` on commit `8d2876f0861ad5bb07875bbfd370f4f0272d76e9` concluded `failure`; do not treat it as passing.
-- Earlier AMOLED flavor did compile on commit `eea6c18178296faa86e28bf9fa6bcf41bccbca0f`, but the resulting UF2 was reported by the user as not accepted by the board. It is not a deliverable.
-- Old artifact from the separate repository/branch and artifact `16646479538` are historical only; do not link or describe them as the corrected firmware.
-
-## Next actions (in order)
-
-1. Poll CI run `49084823009` and CodeQL run `49084822934`.
-2. If CI fails, inspect the failing job logs, make the smallest correction on `work/waveshare-amoled-18`, and wait for a new run.
-3. Once CI passes, locate the AMOLED flavor job, inspect its logs and confirm the build command/output.
-4. Fetch the artifact from that exact run and validate the UF2 block families and SHA-256.
-5. Update this file with exact run/artifact/checksum evidence.
-6. Reconcile the RP2350 board's actual display/touch controller with the driver profile before calling the firmware hardware-ready.
-7. Only then give the user the new artifact link and concise flashing/verification steps.
-
-## Handoff rule for future chats
-
-Start by reading this file from branch `work/waveshare-amoled-18`, then inspect PR #7 and the latest Actions runs. Treat this file as a status snapshot, not as proof that pending tasks have since succeeded; always refresh live GitHub state before continuing.
+- Current PR head checked: `91a8fb16b9b3f0ba5ab887a5d7f6231244d3d35f` (PR #7, base `test`).
+- CI run: https://github.com/maxidrom2008/RS-Key-display-fork/actions/runs/49085363306 (run ID `49085363306`) — **failure**.
+- CodeQL run `49085363337` — success.
+- The CI `check` job failed at the `fmt` stage: rustfmt requires the multiline layout of the `#[cfg(any(...))]` attribute in `firmware/src/main.rs`. This is a formatting-only source issue; it still blocks the full check gate.
+- The `assurance` job failed in the build-configuration matrix gate: both derived AMOLED columns (`firmware-waveshare-amoled-18` and `waveshare-amoled-18`) have 41 unresolved `gap` cells but no corresponding settling question in `assurance/configurations.toml`; generated `docs/assurance-matrix.md` is also stale and must be regenerated with `python scripts/matrix_gate.py --write`.
+- The CI run did not provide a successful dedicated AMOLED flavor validation. No UF2 from this run is accepted as a candidate; no fresh artifact has been validated.
+- Next work must fix the rustfmt delta, add explicit evidence-settling questions for both derived AMOLED columns without inventing assurance dispositions, regenerate the matrix page using the repository generator, and rerun the complete Nix check/assurance gates. Then inspect the exact `board-waveshare-amoled-18` flavor logs and artifact, including the RP2350-E10 absolute-family block, before recording a firmware candidate.
+- Hardware acceptance remains outstanding: BOOTSEL acceptance, boot, panel output and touch behavior have not been verified on the user's board.
