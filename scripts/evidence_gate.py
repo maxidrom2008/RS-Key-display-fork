@@ -867,6 +867,19 @@ def claims(rows):
     return may, must_not
 
 
+def p0_family_count(root):
+    """The matrix's row family, read from the ledger that owns the tranches."""
+    import matrix_gate
+
+    with open(root / LEDGER, "rb") as fh:
+        tranches = tomllib.load(fh).get("tranche", {})
+    return len({
+        pid
+        for name in matrix_gate.ROW_TRANCHES
+        for pid in tranches.get(name, [])
+    })
+
+
 def per_column(root, rows):
     """(column, kind, published, placed, unplaced) for every built image.
 
@@ -1072,7 +1085,7 @@ def render(root, rows=None):
         "`v1` is the one word `assurance/properties.toml` publishes,"
         " **reconstructed here from `model` and `kani`** rather than copied: no"
         " configuration names it and it is `ACCEPTED-RISK`, a harness names it"
-        " and it is `BOUNDED`, anything else is `MODELLED-ONLY`. All 59 rebuild"
+        f" and it is `BOUNDED`, anything else is `MODELLED-ONLY`. All {len(rows)} rebuild"
         " exactly, which is the migration being lossless — and the reason it is"
         " lossless is that the word holds nothing of its own.",
         "",
@@ -1114,7 +1127,7 @@ def render(root, rows=None):
         "",
         "## Coverage by built image",
         "",
-        "The same 40 P0-family rows, counted the other way round: per column"
+        f"The same {p0_family_count(root)} P0-family rows, counted the other way round: per column"
         " rather than per property. `Placed` is a disposition the ledger actually"
         " wrote, `out-of-scope` included, because a decision not to claim is a"
         " decision. `Unplaced` is the remainder, and it is what a per-property"
