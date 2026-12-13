@@ -52,7 +52,7 @@ The `freshness` axis reads committed history only, so an uncommitted edit to an 
 
 ## The vector
 
-`v1` is the one word `assurance/properties.toml` publishes, **reconstructed here from `model` and `kani`** rather than copied: no configuration names it and it is `ACCEPTED-RISK`, a harness names it and it is `BOUNDED`, anything else is `MODELLED-ONLY`. All 59 rebuild exactly, which is the migration being lossless — and the reason it is lossless is that the word holds nothing of its own.
+`v1` is the one word `assurance/properties.toml` publishes, **reconstructed here from `model` and `kani`** rather than copied: no configuration names it and it is `ACCEPTED-RISK`, a harness names it and it is `BOUNDED`, anything else is `MODELLED-ONLY`. All 60 rebuild exactly, which is the migration being lossless — and the reason it is lossless is that the word holds nothing of its own.
 
 | ID | Property | Model | Co | Trace | Kani | Hardware | Claimed on | Out of scope | Freshness | v1 |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---|---|
