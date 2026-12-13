@@ -475,6 +475,28 @@ jobs:
           path: assurance/reports/assurance-vector.md
           if-no-files-found: error
 
+      - name: regenerate release manifest report
+        run: nix develop -c python scripts/release_gate.py --write
+
+      - name: upload generated release manifest report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: generated-release-manifest
+          path: docs/supply-chain.md
+          if-no-files-found: error
+
+      - name: regenerate token refinement exports
+        run: nix develop -c ./scripts/token_refinement.sh --generate
+
+      - name: upload generated token refinement exports
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: generated-token-refinement
+          path: |
+            formal/generated/token_relation.txt
+            crates/rsk-fido/src/generated_token_edges.rs
+          if-no-files-found: error
+
       - name: check-assurance.sh — TLA+ plumbing, registries against prose
         run: nix develop -c ./scripts/check-assurance.sh
 
