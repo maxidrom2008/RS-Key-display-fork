@@ -1403,7 +1403,7 @@ async fn main(spawner: Spawner) {
             // SAFETY: the named local makes this AMOLED CS ownership site stable in the registry.
             unsafe {
                 let amoled_cs_pin = embassy_rp::gpio::AnyPin::steal(BUILD_DISPLAY_CS);
-                amoled_cs_pin
+                core::convert::identity(amoled_cs_pin)
             },
             Level::High,
         );
@@ -1411,7 +1411,7 @@ async fn main(spawner: Spawner) {
             // SAFETY: the named local makes this AMOLED reset ownership site stable in the registry.
             unsafe {
                 let amoled_rst_pin = embassy_rp::gpio::AnyPin::steal(BUILD_DISPLAY_RST);
-                amoled_rst_pin
+                core::convert::identity(amoled_rst_pin)
             },
             Level::High,
         );
@@ -1432,7 +1432,7 @@ async fn main(spawner: Spawner) {
                     // SAFETY: the named local makes this AMOLED wake-pin ownership site stable in the registry.
                     unsafe {
                         let amoled_wake_pin = embassy_rp::gpio::AnyPin::steal(BUILD_WAKE_PIN);
-                        amoled_wake_pin
+                        core::convert::identity(amoled_wake_pin)
                     },
                     pull,
                 ),
@@ -1446,7 +1446,7 @@ async fn main(spawner: Spawner) {
             // SAFETY: the named local makes this AMOLED touch-reset ownership site stable in the registry.
             unsafe {
                 let amoled_tp_rst_pin = embassy_rp::gpio::AnyPin::steal(BUILD_DISPLAY_TP_RST);
-                amoled_tp_rst_pin
+                core::convert::identity(amoled_tp_rst_pin)
             },
             Level::High,
         );
