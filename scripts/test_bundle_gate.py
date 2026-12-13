@@ -1349,7 +1349,7 @@ def test_a_transcription_copies_the_gate_s_words_and_not_only_its_digits(
     freely and the digits inside a NAME were never numbers to begin with.
 
     `GREEN → RED` is the shape at its plainest: a green ledger transcribed as a
-    red one, with every count still correct, was exit 0. `P0-family → P37-family`
+    red one, with every count still correct, was exit 0. `P0-family → P39-family`
     and a misspelt invariant are the same edit on a name, and they are also where
     38 of the numbers no rule holds in position live — `P0-family`'s `0`,
     `PowerOnClearsScratch2`'s `2`, `SEC-FIDO-001`'s `001` — because a digit
