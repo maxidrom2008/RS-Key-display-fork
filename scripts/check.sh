@@ -778,8 +778,16 @@ run "pytest (tools/rsk)"       python -m pytest tools/rsk -q \
 # The interop allow-list is the only thing that tells an expected RS-Key/YubiKey
 # divergence from a fidelity gap, and it goes stale silently — a firmware change
 # moved maxSerializedLargeBlobArray and nobody noticed until the next two-key run.
-run "pytest (tests/interop)"   python -m pytest tests/interop -q \
-  --basetemp="$GATE_PYTEST_TMP/interop" "${GATE_PYTEST_KEEP[@]}"
+# CI runs this suite in its own RAM-backed job. Keep it enabled by default
+# for local full-gate parity; the CI core job opts out only because the separate
+# interop job runs the identical suite and is joined by the required check gate.
+if [[ "${RSK_SKIP_INTEROP:-0}" == "1" ]]; then
+  echo
+  echo "== pytest (tests/interop) == delegated to the dedicated CI interop job"
+else
+  run "pytest (tests/interop)" python -m pytest tests/interop -q \
+    --basetemp="$GATE_PYTEST_TMP/interop" "${GATE_PYTEST_KEEP[@]}"
+fi
 run "gitleaks (tree)"          gitleaks detect --redact --no-banner
 
 echo
