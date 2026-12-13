@@ -58,11 +58,12 @@ The BOOTSEL/RP2350-E10 UF2 acceptance issue remains a separate build/packaging p
 
 ## Latest validation (2026-12-13)
 
-- Current PR head checked: `91a8fb16b9b3f0ba5ab887a5d7f6231244d3d35f` (PR #7, base `test`).
-- CI run: https://github.com/maxidrom2008/RS-Key-display-fork/actions/runs/49085363306 (run ID `49085363306`) — **failure**.
-- CodeQL run `49085363337` — success.
-- The CI `check` job failed at the `fmt` stage: rustfmt requires the multiline layout of the `#[cfg(any(...))]` attribute in `firmware/src/main.rs`. This is a formatting-only source issue; it still blocks the full check gate.
-- The `assurance` job failed in the build-configuration matrix gate: both derived AMOLED columns (`firmware-waveshare-amoled-18` and `waveshare-amoled-18`) have 41 unresolved `gap` cells but no corresponding settling question in `assurance/configurations.toml`; generated `docs/assurance-matrix.md` is also stale and must be regenerated with `python scripts/matrix_gate.py --write`.
-- The CI run did not provide a successful dedicated AMOLED flavor validation. No UF2 from this run is accepted as a candidate; no fresh artifact has been validated.
-- Next work must fix the rustfmt delta, add explicit evidence-settling questions for both derived AMOLED columns without inventing assurance dispositions, regenerate the matrix page using the repository generator, and rerun the complete Nix check/assurance gates. Then inspect the exact `board-waveshare-amoled-18` flavor logs and artifact, including the RP2350-E10 absolute-family block, before recording a firmware candidate.
+- PR #7 head at the time of this investigation: `f4e1bc8f5c875857701884a7be6a6ac00615a8cd`.
+- CI run `49089591662`: **failure**; CodeQL run `49089591671`: success.
+- The check job's exact formatter failure is the `#[cfg(any(...))]` attribute in `firmware/src/main.rs`; rustfmt requires a multiline attribute. This source formatting has now been corrected in the working tree update.
+- The assurance job fails on the same three matrix findings: 41 unresolved P0-family gaps on each of `firmware-waveshare-amoled-18` and `waveshare-amoled-18` without settling questions, plus stale generated `docs/assurance-matrix.md`. The two missing evidence-route questions have now been added. No dispositions were fabricated.
+- The generated matrix page still must be regenerated with `python scripts/matrix_gate.py --write`; until that generated output is committed and the assurance gate passes, this change is not validated.
+- Flavor jobs, including the dedicated AMOLED flavor, completed successfully in this CI run, but a successful flavor job does not override the failed global gates. Its artifact is not accepted as a release candidate until the full required gates pass and its UF2 block table is inspected.
+- No fresh UF2 has been accepted. The old run `49043324080` artifact remains rejected because it lacked the RP2350-E10 absolute-family workaround block.
 - Hardware acceptance remains outstanding: BOOTSEL acceptance, boot, panel output and touch behavior have not been verified on the user's board.
+- Next: regenerate and commit the matrix page using the repository generator, rerun the complete CI, then inspect the exact successful AMOLED artifact and record its ID, SHA-256, size and UF2 block-family evidence.
