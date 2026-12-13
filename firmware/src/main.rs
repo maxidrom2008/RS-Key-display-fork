@@ -10,10 +10,13 @@
 #![expect(unsafe_code, reason = "board glue; docs/unsafe.md lists every site")]
 
 use core::cell::RefCell;
-#[cfg(any(not(led_kind = "none"), all(feature = "display", not(display_tp = "cst820"))))]
-use embassy_rp::pwm::Pwm;
 #[cfg(all(feature = "display", display_tp = "cst820"))]
 use core::sync::atomic::AtomicU8;
+#[cfg(any(
+    not(led_kind = "none"),
+    all(feature = "display", not(display_tp = "cst820"))
+))]
+use embassy_rp::pwm::Pwm;
 
 use embassy_executor::Spawner;
 use embassy_rp::bind_interrupts;
