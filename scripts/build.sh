@@ -105,7 +105,7 @@ EOF
     # RP2350-E10 (A2): initialise flash before the BOOTSEL ROM reads the partition table.
     # picotool emits the required absolute-family UF2 block when --abs-block is set.
     # picotool prints some refusals on stdout.
-    if ! log=$(picotool partition create --abs-block "$work/partitions.json" "$work/combined.elf" "$firmware" -t elf 2>&1); then
+    if ! log=$(picotool partition create "$work/partitions.json" "$work/combined.elf" "$firmware" -t elf --abs-block 2>&1); then
         printf '%s\n' "$log" >&2
         return 1
     fi
