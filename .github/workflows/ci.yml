@@ -462,15 +462,8 @@ jobs:
           path: docs/assurance-matrix.md
           if-no-files-found: error
 
-      - name: TEMP generate platform report
+      - name: regenerate platform assumptions report
         run: nix develop -c python scripts/platform_gate.py --write
-
-      - name: TEMP upload platform report
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: temp-platform-report
-          path: assurance/reports/platform-assumptions.md
-          if-no-files-found: error
 
       - name: check-assurance.sh — TLA+ plumbing, registries against prose
         run: nix develop -c ./scripts/check-assurance.sh
