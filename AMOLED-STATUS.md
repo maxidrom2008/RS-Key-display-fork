@@ -47,15 +47,14 @@ Deliver a newly built, verified UF2 for the user's Waveshare RP2350-Touch-AMOLED
 - [ ] Resolve the hardware-variant mismatch below before claiming display/touch compatibility.
 - [ ] Obtain user-side confirmation that the newly built UF2 is accepted by BOOTSEL and that the board boots/displays correctly.
 
-## Critical hardware identification risk
+## Hardware revision clarification
 
-Official Waveshare documentation found during investigation describes the RP2350 Touch AMOLED 1.8-inch board as using an SH8601 display controller and FT3168 touch controller. The CO5300 + CST820 pairing appears in Waveshare documentation for some ESP32 V2 variants, not clearly for the RP2350 board. Therefore the PR's current CO5300/CST820 profile may not match the user's physical RP2350 board, despite the user's description "V2".
+The user clarified that their board is a different hardware revision with different controller ICs. The CO5300 + CST820 pairing in this PR is intentional for the user's revision; do not treat the SH8601 + FT3168 documentation for another RP2350 AMOLED revision as proof that this PR uses the wrong drivers.
 
-Relevant references:
-- Waveshare RP2350 AMOLED wiki: https://www.waveshare.com/wiki/RP2350-Touch-AMOLED-1.8
-- Waveshare product page: https://www.waveshare.com/rp2350-touch-amoled-1.8.htm
+- [x] Record that this is a distinct board revision, not an assumed driver mismatch.
+- [ ] Still verify the actual panel/touch initialization against this revision's schematic, markings or vendor demo, and confirm on hardware after a valid UF2 is available.
 
-This is separate from the UF2/BOOTSEL issue: the E10 workaround may fix UF2 acceptance, but it cannot prove the selected panel/touch drivers match the board. Verify the exact PCB revision and controller markings or obtain the official RP2350 demo/BSP before deciding the driver profile. Do not silently assume that ESP32 V2 controller details apply to RP2350.
+The BOOTSEL/RP2350-E10 UF2 acceptance issue remains a separate build/packaging problem and must be validated independently.
 
 ## Latest validation (2026-12-13)
 
