@@ -4,7 +4,7 @@ Last updated: 2026-12-13 (UTC)
 Canonical working branch: `work/waveshare-amoled-18`
 Integration target: `test`
 Pull request: https://github.com/maxidrom2008/RS-Key-display-fork/pull/7
-Current PR head: `8b20a2c42b2f18f5229ff3470abca0bd09986c06`
+Implementation head before this handoff-document commit: `8b20a2c42b2f18f5229ff3470abca0bd09986c06`
 
 This file is the hand-off record for future work/chat sessions. Update the checkboxes and the "Latest validation" section whenever the state changes. Do not treat an unverified build or artifact as a working firmware.
 
@@ -59,7 +59,8 @@ This is separate from the UF2/BOOTSEL issue: the E10 workaround may fix UF2 acce
 
 ## Latest validation (2026-12-13)
 
-- Current PR head: `8b20a2c42b2f18f5229ff3470abca0bd09986c06`.
+- Implementation head before the handoff-document commit: `8b20a2c42b2f18f5229ff3470abca0bd09986c06`.
+- Handoff document added in commit `8fe66d6c070490a1bbd34c25815a2fcbb8cb3d45`; this is documentation-only and does not change firmware source.
 - Latest CI run observed: https://github.com/maxidrom2008/RS-Key-display-fork/actions/runs/49084823009 (run ID `49084823009`), status was `pending` at the time this file was written. Jobs had not yet been returned by the jobs endpoint.
 - CodeQL run observed: https://github.com/maxidrom2008/RS-Key-display-fork/actions/runs/49084822934 (run ID `49084822934`), status `queued`.
 - Earlier CI run `49080171833` on commit `8d2876f0861ad5bb07875bbfd370f4f0272d76e9` concluded `failure`; do not treat it as passing.
