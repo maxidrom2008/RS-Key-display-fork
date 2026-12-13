@@ -12,10 +12,7 @@
 use core::cell::RefCell;
 #[cfg(all(feature = "display", display_tp = "cst820"))]
 use core::sync::atomic::AtomicU8;
-#[cfg(any(
-    not(led_kind = "none"),
-    all(feature = "display", not(display_tp = "cst820"))
-))]
+#[cfg(any(not(led_kind = "none"), all(feature = "display", not(display_tp = "cst820"))))]
 use embassy_rp::pwm::Pwm;
 
 use embassy_executor::Spawner;
