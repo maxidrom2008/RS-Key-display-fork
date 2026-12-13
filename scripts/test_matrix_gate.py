@@ -326,7 +326,7 @@ class Tree:
 
 @pytest.fixture
 def tree(tmp_path, monkeypatch):
-    # The shipped floors are about the real tree's 19 packages, 6 boards and 40
+    # The shipped floors are about the real tree's 22 packages, 8 boards and 41
     # rows. Scaled to the fixture's so the collapse cases below still trip.
     monkeypatch.setattr(matrix_gate, "FLOOR_PACKAGES", 2)
     monkeypatch.setattr(matrix_gate, "FLOOR_BOARDS", 1)
@@ -1194,7 +1194,7 @@ def test_an_axis_that_derives_to_nothing_is_rejected(tree, capsys):
 
 
 def test_the_shipped_floors_are_this_tree_s_counts():
-    """A floor of 12 against 19 packages catches a derivation that COLLAPSED and
+    """A floor of 12 against 22 packages catches a derivation that COLLAPSED and
     never one that slid: four boards can go one at a time under 4-vs-6. At the
     count, losing one is red until the floor is edited in the same diff."""
     cols = matrix_gate.columns(ROOT, matrix_gate.workspace(ROOT))
