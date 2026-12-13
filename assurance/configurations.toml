@@ -687,3 +687,32 @@ The V2 package selects the CST3530 driver with `DISPLAY_TP_CHIP=cst3530`. \
 The gate builds it and checks the stack floor. The image harness can exercise \
 its I2C transactions and report handling. Touch alignment, timing and the \
 electrical behavior still need evidence from a physical V2 board."""
+
+
+[[question]]
+column = "firmware-waveshare-amoled-18"
+owner = "contributor"
+settled_by = "evidence"
+text = """
+This TrustZone firmware package uses the CO5300 + CST820 hardware profile and
+16 MB flash geometry. The build matrix currently leaves the P0-family cells
+open because no configuration-specific evidence is registered for this image.
+Which existing check.sh evidence rows can validly cover its unchanged security
+owners, and which claims require board-specific or geometry-specific evidence?
+The answer must preserve the gaps until evidence is actually produced; the
+panel and touch hardware acceptance is a separate physical-board obligation.
+"""
+
+[[question]]
+column = "waveshare-amoled-18"
+owner = "contributor"
+settled_by = "evidence"
+text = """
+This board preset selects the CO5300 + CST820 profile and 16 MB flash geometry
+without itself adding a Cargo feature. The P0-family gaps cannot be closed by
+assuming the default image's evidence transfers across the changed board
+configuration. Which check.sh evidence rows genuinely exercise the relevant
+owners with this board's build knobs, and which flash, presence, display or
+touch claims still need dedicated evidence? Keep each disposition open until
+its evidence exists; physical panel and touch acceptance remains separate.
+"""
