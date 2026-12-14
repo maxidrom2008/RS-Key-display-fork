@@ -326,7 +326,7 @@ class Tree:
 
 @pytest.fixture
 def tree(tmp_path, monkeypatch):
-    # The shipped floors are about the real tree's 22 packages, 8 boards and 41
+    # The shipped floors are about the real tree's 22 packages, 9 boards and 41
     # rows. Scaled to the fixture's so the collapse cases below still trip.
     monkeypatch.setattr(matrix_gate, "FLOOR_PACKAGES", 2)
     monkeypatch.setattr(matrix_gate, "FLOOR_BOARDS", 1)
