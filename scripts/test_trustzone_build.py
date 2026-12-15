@@ -95,7 +95,12 @@ args = sys.argv[1:]
 if args[:2] == ["partition", "create"]:
     pathlib.Path(args[3]).write_bytes(pathlib.Path(args[2]).read_bytes())
 elif args[:2] == ["uf2", "convert"]:
-    pathlib.Path(args[-1]).write_bytes(b"UF2:" + pathlib.Path(args[-2]).read_bytes())
+    # picotool accepts conversion options after the output path; locate the
+    # input/output pair after "-t <type>" instead of assuming they are last.
+    type_index = args.index("-t")
+    source = pathlib.Path(args[type_index + 2])
+    destination = pathlib.Path(args[type_index + 3])
+    destination.write_bytes(b"UF2:" + source.read_bytes())
     sys.exit(int(os.environ.get("BUILD_CONVERT_EXIT", "0")))
 else:
     sys.exit("unexpected picotool command")
