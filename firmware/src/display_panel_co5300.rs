@@ -14,7 +14,7 @@
 use core::convert::Infallible;
 use core::sync::atomic::{AtomicU8, Ordering};
 
-use embassy_futures::{block_on, poll_once};
+use embassy_futures::block_on;
 use embassy_rp::dma::{Channel, ChannelInstance};
 use embassy_rp::gpio::{Level, Output};
 use embassy_rp::interrupt::typelevel::Binding;
