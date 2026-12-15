@@ -25,6 +25,34 @@ pub const PANEL_H: u16 = 448;
 /// X edges).
 pub const WINDOW_OFFSET_X: u16 = 16;
 
+/// Logical UI dimensions retained by the shared renderer.
+pub const UI_W: u16 = 240;
+pub const UI_H: u16 = 320;
+
+/// Map a logical pixel-edge coordinate into the physical panel edge grid.
+/// Ceiling division makes adjacent damage rectangles meet without gaps.
+pub const fn ui_edge_to_panel(value: u16, ui_extent: u16, panel_extent: u16) -> u16 {
+    ((value as u32 * panel_extent as u32 + ui_extent as u32 - 1) / ui_extent as u32) as u16
+}
+
+/// Map a native panel touch coordinate back into the retained UI pixel grid.
+pub const fn panel_to_ui(value: u16, panel_extent: u16, ui_extent: u16) -> u16 {
+    let mapped = (value as u32 * ui_extent as u32) / panel_extent as u32;
+    if mapped >= ui_extent as u32 {
+        ui_extent - 1
+    } else {
+        mapped as u16
+    }
+}
+
+/// Convert CST820 native coordinates to the UI's logical coordinates.
+pub const fn touch_to_ui(x: u16, y: u16) -> (u16, u16) {
+    (
+        panel_to_ui(x, PANEL_W, UI_W),
+        panel_to_ui(y, PANEL_H, UI_H),
+    )
+}
+
 /// QSPI command: single-line register write (command + 3-byte address + data).
 pub const CMD_REG_WRITE: u8 = 0x02;
 /// QSPI command: quad-line write — arms the pixel stream after RAMWR.
