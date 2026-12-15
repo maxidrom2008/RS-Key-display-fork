@@ -517,8 +517,6 @@ impl DrawTarget for Panel {
             }
         }
         self.close_pixel_stream();
-        let _ = y0;
-        let _ = y1;
         Ok(())
     }
 
