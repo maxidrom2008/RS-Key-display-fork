@@ -493,6 +493,34 @@ impl DrawTarget for Panel {
         Ok(())
     }
 
+    fn clear(&mut self, color: Rgb565) -> Result<(), Self::Error> {
+        // Sleep/wake clears the entire physical glass, not merely the 240x320
+        // logical drawing surface. A partial clear leaves stale pixels outside
+        // that viewport and can look like intermittent panel blanking.
+        self.tags_valid = false;
+        let bytes = color.into_storage().to_be_bytes();
+        let mut chunk = [0; SOLID_CHUNK_BYTES];
+        for pixel in chunk.as_chunks_mut::<2>().0 {
+            pixel.copy_from_slice(&bytes);
+        }
+        self.begin_window(rsk_ui::Rect::new(
+            0,
+            0,
+            rsk_co5300::PANEL_W,
+            rsk_co5300::PANEL_H,
+        ));
+        self.open_pixel_stream();
+        let mut remaining =
+            usize::from(rsk_co5300::PANEL_W) * usize::from(rsk_co5300::PANEL_H) * 2;
+        while remaining != 0 {
+            let len = remaining.min(chunk.len());
+            block_on(self.qspi.write(&chunk[..len]));
+            remaining -= len;
+        }
+        self.close_pixel_stream();
+        Ok(())
+    }
+
     fn fill_solid(&mut self, area: &Rectangle, color: Rgb565) -> Result<(), Self::Error> {
         self.tags_valid = false;
         let left = area.top_left.x.max(0).min(i32::from(rsk_ui::PANEL_W));
