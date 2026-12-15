@@ -181,7 +181,7 @@ PR #7 уже влит в `test`. PR #8 содержит исправление �
 - Лог сборки явно содержит: `RP2350-E10: Adding absolute block to UF2 targeting 0x10ffff00`.
 - Artifact ID: `16914805981`.
 - Artifact name: `firmware-board-waveshare-amoled-18-0ae78fffdf3835ee5dbca04913893afb46948df4`.
-- Artifact связан с run `49606975952`, head SHA исходного run `89c3725e5f7e66cfccec7d9618211a7b316e3f5b`? Нет: точный head SHA run/artifact: `89c3725e5f7e66cfccec7d9618211a7b316e3f5b` (проверять по API run; не путать с более поздними документационными коммитами).
+- Artifact связан с run `49606975952`, head SHA исходного run `89c3725e5f6b97ff8fa7e830b5ec88f6a2676f08`? Нет: точный head SHA run/artifact: `89c3725e5f7e66cfccec7d9618211a7b316e3f5b` (проверять по API run; не путать с более поздними документационными коммитами).
 - UF2 извлечён из artifact и независимо разобран:
   - размер: `2,947,072` bytes; `5,756` блоков по 512 bytes;
   - первый блок: absolute family ID `0xe48bff57`, flags `0xa000`, target address `0x10ffff00`, payload `256`, block number `0`, numBlocks `2`;
