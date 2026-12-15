@@ -1,6 +1,11 @@
 [build]
 target = "thumbv8m.main-none-eabihf"
 
+[net]
+# Cargo's libgit2 transport intermittently receives 403 from GitHub Actions
+# runners for public git dependencies; use the installed Git CLI transport.
+git-fetch-with-cli = true
+
 [target.thumbv8m.main-none-eabihf]
 # Build/flash the partitioned Secure+Non-secure image through the documented
 # TrustZone workflow. A single Cargo ELF is an intermediate, never a flash target.

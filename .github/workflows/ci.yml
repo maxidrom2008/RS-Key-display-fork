@@ -108,12 +108,14 @@ jobs:
       - name: workflow lint
         run: nix develop -c actionlint -no-color -oneline
 
-  check:
+  check-core:
     needs: changes
     if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     # A cold check can take almost 150 minutes. Leave time to save its caches.
     timeout-minutes: 180
+    env:
+      RSK_SKIP_INTEROP: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -137,6 +139,70 @@ jobs:
         env:
           HOST_TARGET: x86_64-unknown-linux-gnu
 
+  # Isolate the interop pytest suite and give its scratch files a RAM-backed fs.
+  # The checkout remains on disk; pytest basetemp, cache and subprocess TMPDIR
+  # all live in tmpfs.
+  interop:
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+
+      - name: allocate RAM-backed interop scratch
+        run: |
+          set -euo pipefail
+          sudo mkdir -p /mnt/rs-key-interop
+          sudo mount -t tmpfs -o size=8G,mode=1777 tmpfs /mnt/rs-key-interop
+          df -h /mnt/rs-key-interop
+          free -h
+
+      - name: pytest (tests/interop) on tmpfs
+        run: |
+          set -euo pipefail
+          scratch=/mnt/rs-key-interop
+          mkdir -p "$scratch/tmp"
+          chmod 1777 "$scratch/tmp"
+          TMPDIR="$scratch/tmp" nix develop -c env TMPDIR="$scratch/tmp" \
+            python -m pytest tests/interop -q \
+              --basetemp="$scratch/pytest" \
+              -o "cache_dir=$scratch/cache" \
+              -o tmp_path_retention_policy=failed
+
+  # Preserve the fixed required status name while both expensive halves run in
+  # parallel. A docs-only change skips both; every other non-success fails.
+  check:
+    needs: [changes, check-core, interop]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: core and interop both passed (or docs-only)
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
+          CORE: ${{ needs.check-core.result }}
+          INTEROP: ${{ needs.interop.result }}
+        run: |
+          set -euo pipefail
+          if [[ "$CHANGES" != "success" ]]; then
+            echo "change detection: $CHANGES"; exit 1
+          fi
+          if [[ "$DOCS_ONLY" == "true" && "$CORE" == "skipped" && "$INTEROP" == "skipped" ]]; then
+            echo "docs-only change: core and interop correctly skipped"
+            exit 0
+          fi
+          if [[ "$CORE" != "success" || "$INTEROP" != "success" ]]; then
+            echo "core: $CORE; interop: $INTEROP"
+            exit 1
+          fi
+          echo "core and interop passed"
   proofs:
     needs: changes
     if: needs.changes.outputs.proofs == 'true'
@@ -263,6 +329,9 @@ jobs:
           - name: board-waveshare-touch-lcd
             args: "--features display"
             env: "BOARD=waveshare-touch-lcd"
+          - name: board-waveshare-amoled-18
+            args: "--features display"
+            env: "BOARD=waveshare-amoled-18"
           - name: board-abrobot-4m
             args: ""
             env: "BOARD=abrobot-4m"
@@ -382,6 +451,58 @@ jobs:
           persist-credentials: false
 
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+
+      - name: regenerate assurance matrix
+        run: nix develop -c python scripts/matrix_gate.py --write
+
+      - name: upload generated assurance matrix
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: generated-assurance-matrix
+          path: docs/assurance-matrix.md
+          if-no-files-found: error
+
+      - name: regenerate platform assumptions report
+        run: nix develop -c python scripts/platform_gate.py --write
+
+      - name: upload generated platform assumptions report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: generated-platform-assumptions
+          path: assurance/reports/platform-assumptions.md
+          if-no-files-found: error
+
+      - name: regenerate assurance vector report
+        run: nix develop -c python scripts/evidence_gate.py --write
+
+      - name: upload generated assurance vector
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: generated-assurance-vector
+          path: assurance/reports/assurance-vector.md
+          if-no-files-found: error
+
+      - name: regenerate release manifest report
+        run: nix develop -c python scripts/release_gate.py --write
+
+      - name: upload generated release manifest report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: generated-release-manifest
+          path: docs/supply-chain.md
+          if-no-files-found: error
+
+      - name: regenerate token refinement exports
+        run: nix develop -c ./scripts/token_refinement.sh --generate
+
+      - name: upload generated token refinement exports
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: generated-token-refinement
+          path: |
+            formal/generated/token_relation.txt
+            crates/rsk-fido/src/generated_token_edges.rs
+          if-no-files-found: error
 
       - name: check-assurance.sh — TLA+ plumbing, registries against prose
         run: nix develop -c ./scripts/check-assurance.sh

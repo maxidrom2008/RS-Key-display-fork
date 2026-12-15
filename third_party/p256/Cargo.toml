@@ -171,7 +171,7 @@ default-features = false
 package = "ecdsa"
 
 [dependencies.elliptic-curve]
-version = "0.14.1"
+version = "0.14.2"
 features = ["sec1"]
 default-features = false
 

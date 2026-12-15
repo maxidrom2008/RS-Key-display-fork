@@ -199,13 +199,18 @@ can resolve to fixed releases.
   RS-Key uses signed XIP images. The RP2350's encrypted-boot mechanism
   loads a payload into SRAM. See the
   [RP2350 datasheet](https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf).
-- **The display build runs beyond the nominal clock ratings.** It sets
+- **The Touch-LCD display build runs beyond the nominal clock ratings.** It sets
   the RP2350 to 160 MHz, above the 150 MHz rating. The write-only PIO link
-  clocks the panel at 80 MHz. The ST7789T3 specifies a minimum serial
-  write cycle of 16 ns (62.5 MHz). The driver cannot read back pixels to
-  detect a panel transfer error. Measurements apply to the clock and
-  board used. See the [trusted display guide](guides/display.md) and
+  clocks the ST7789T3 at 80 MHz. The panel specifies a minimum serial write
+  cycle of 16 ns (62.5 MHz). The driver cannot read back pixels to detect a
+  panel transfer error. Measurements apply to the clock and board used. See
+  the [trusted display guide](guides/display.md) and
   [ST7789T3 datasheet](https://files.waveshare.com/wiki/2inch%20Capacitive%20Touch%20LCD/ST7789T3_SPEC_V1.0.pdf).
+- **CO5300 AMOLED timing is not separately benchmarked.** The 1.8-inch AMOLED
+  path uses four-lane QSPI with an 80 MHz clock. Do not apply the ST7789T3's
+  62.5 MHz serial-write limit or the Touch-LCD transfer-time estimate to this
+  panel. The RP2350 core still runs at 160 MHz, above its 150 MHz rating, and
+  the driver cannot read back pixels to detect a panel transfer error.
 
 ## Protocol / compatibility
 

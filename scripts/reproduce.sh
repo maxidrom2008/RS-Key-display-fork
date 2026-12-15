@@ -148,6 +148,8 @@ CLAIM_JOBS=(
   "ci:changes|-|path classification for the jobs below; scripts/ci-scope.sh --self-test is a gate row"
   "ci:docs|docs|"
   "ci:check|gate|"
+  "ci:check-core|gate|"
+  "ci:interop|gate|"
   "ci:proofs|proofs|"
   "ci:flavors|-|builds the fourteen published image flavours; the gate phase builds four of them and scripts/matrix_gate.py holds the matrix"
   "ci:knob-builds|-|the same build matrix under the board and feature knobs, held by scripts/ci-knobs.sh --self-test in the gate phase"

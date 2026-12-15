@@ -38,6 +38,10 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- **Firmware GPIO pin-ownership refactor.** Refactors the display CS pin construction; no behaviour change. **bcdDevice → 0x0BFD.**
+
+- **Waveshare RP2350-Touch-AMOLED-1.8 V2 support.** Adds the CO5300 4-bit QSPI PIO/DMA panel driver, CST820 touch parsing and the `waveshare-amoled-18` board preset, with a dedicated GitHub Actions firmware flavor. Existing ST7789/CST328/CST3530 boards remain supported. **bcdDevice → 0x0BFC.**
+
 - Update `p521` to 0.14.1 for RUSTSEC-2026-0662 in the firmware, emulator, and
   fuzz builds. **bcdDevice → 0x0BFA.**
 - **Build-time LED blink timing, and the Token2 Pico's status LED.** Four knobs,

@@ -683,7 +683,17 @@ def test_the_checkout_derives_what_it_is_measured_at():
     assert len(kinds["unsafe"]) >= 22, kinds["unsafe"]
     assert all("#" in k for k in kinds["unsafe"]), kinds["unsafe"]
     steals = [k for k in kinds["unsafe"] if "anypin-steal" in k]
-    assert len(steals) == 8, steals
+    # Eight pre-existing steals plus the five board-specific AMOLED control
+    # pins (CS, reset, wake, touch reset and DSI power enable).
+    assert len(steals) == 13, steals
+    amoled_steals = {
+        "unsafe:firmware/src/main.rs#block:let-amoled_cs_pin-embassy_rp-gpio-anypin-steal",
+        "unsafe:firmware/src/main.rs#block:let-amoled_rst_pin-embassy_rp-gpio-anypin-steal",
+        "unsafe:firmware/src/main.rs#block:let-amoled_wake_pin-embassy_rp-gpio-anypin-steal",
+        "unsafe:firmware/src/main.rs#block:let-amoled_tp_rst_pin-embassy_rp-gpio-anypin-steal",
+        "unsafe:firmware/src/main.rs#block:embassy_rp-gpio-anypin-steal-build_display_dsi_pwr_en",
+    }
+    assert amoled_steals <= set(steals), amoled_steals - set(steals)
 
 
 # --- rule 1: every derived candidate is claimed --------------------------------

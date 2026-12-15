@@ -189,6 +189,11 @@ supports = ["SEC-T-001"]
 """
 
 CONFIGURATIONS = """\
+[tranche]
+p0-launch = ["SEC-T-001"]
+p1 = ["SEC-T-002"]
+out-of-queue = ["SEC-R-001"]
+
 [[cell]]
 properties = ["SEC-T-001", "SEC-T-002"]
 columns = ["firmware"]
@@ -1038,6 +1043,23 @@ def test_a_packet_that_lists_nothing_is_a_finding(monkeypatch):
     findings = []
     evidence_gate.check_rollups(ROOT, rows, findings)
     assert any("reproduces nothing" in f for f in findings), findings
+
+
+
+def test_render_counts_the_live_registry_and_matrix_tranches(tree):
+    """The public prose must move with both registries, not freeze old counts."""
+    rows = evidence_gate.vectors(tree.root, [])
+    page = evidence_gate.render(tree.root, rows)
+    assert "All 3 rebuild exactly" in page
+    assert "The same 1 P0-family rows" in page
+
+    tree.edit(
+        "assurance/configurations.toml",
+        'p1 = ["SEC-T-002"]',
+        'p0b = ["SEC-T-002"]',
+    )
+    page = evidence_gate.render(tree.root)
+    assert "The same 2 P0-family rows" in page
 
 
 # --- the same pipe, one file over ---------------------------------------------

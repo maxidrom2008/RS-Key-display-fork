@@ -76,6 +76,11 @@ class = "state-partial"
 model = "RSKeySecurityState"
 gap = "ConfigOp/plat in the security model; the config-write pipeline it shares with rsk-devconf (persist_dev_conf) is RSKeyAdminSurface now. Still open: UNLOCK is modelled wider than its real gate (the one-shot MSE channel + lock_engaged)."
 
+[crate.rsk-co5300]
+class = "pure"
+evidence = ["crates/rsk-co5300/src/tests.rs"]
+note = "CO5300 command/window addressing, QSPI nibble packing and RGB565 conversion are pure wire-format helpers, covered by host unit tests."
+
 [crate.rsk-display]
 class = "state-partial"
 model = "RSKeyTrustedDisplay"

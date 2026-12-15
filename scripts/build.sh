@@ -103,7 +103,7 @@ add_partition_table() {
 EOF
 
     # picotool prints some refusals on stdout.
-    if ! log=$(picotool partition create "$work/partitions.json" "$work/combined.elf" "$firmware" -t elf 2>&1); then
+    if ! log=$(picotool partition create "$work/partitions.json" "$work/combined.elf" "$firmware" -t elf --abs-block 2>&1); then
         printf '%s\n' "$log" >&2
         return 1
     fi
