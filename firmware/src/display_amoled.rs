@@ -89,14 +89,8 @@ impl Touch {
                 // CST820 reports native 368x448 panel coordinates; the retained
                 // UI and its hit regions are 240x320. Apply the inverse of the
                 // panel driver's nearest-neighbour expansion before hit-testing.
-                rsk_ui::Point::new(
-                    ((u32::from(point.x) * u32::from(rsk_ui::PANEL_W))
-                        / u32::from(rsk_co5300::PANEL_W))
-                        .min(u32::from(rsk_ui::PANEL_W - 1)) as u16,
-                    ((u32::from(point.y) * u32::from(rsk_ui::PANEL_H))
-                        / u32::from(rsk_co5300::PANEL_H))
-                        .min(u32::from(rsk_ui::PANEL_H - 1)) as u16,
-                )
+                let (x, y) = rsk_co5300::touch_to_ui(point.x, point.y);
+                rsk_ui::Point::new(x, y)
             }),
             Err(_) => None,
         }
