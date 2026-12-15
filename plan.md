@@ -121,3 +121,28 @@ PR #7 уже влит в `test`. PR #8 содержит исправление �
 - CI run `49606472867` (head `247cad340934d815e9d57776338fba18ecee2497`) — pending на момент последней проверки.
 - CodeQL run `49606473097` — queued на момент последней проверки.
 - Предыдущий CI run `49606428081` относится к промежуточному коммиту `4fd56f4388b3ab409d4ef341a8838ce4fb5bb4f6`; его не считать финальной проверкой текущего head.
+
+
+## 8. Диагностика CI и исправление пропуска board matrix (15.12.2026, продолжение)
+
+Проверено актуальное состояние PR #8:
+- PR остаётся открытым, base = `test`, merge не выполнялся.
+- До последнего исправления head был `e56ccea2c1673424f513643c0af90f7b11bd70a8`; этот коммит содержал только обновление плана с `[skip ci]`.
+- CI run `49606472867` (run 334) и CodeQL run `49606473097` были запущены для merge-кандидата с head PR `e56ccea...`, но собственный `head_sha` этих workflow runs — `247cad340934d815e9d57776338fba18ecee2497`. На момент проверки они ещё выполнялись.
+- В CI job `changes` логи показали изменённые пути `plan.md`, `scripts/build.sh`, `scripts/claims_gate.py`, `scripts/test_trustzone_build.py`, но output `firmware=false`. Из-за этого job `flavors` была пропущена, а значит и `board-waveshare-amoled-18` не запускалась. Это объясняет отсутствие board-specific artifact.
+- Причина: regex `FIRMWARE` в `scripts/ci-scope.sh` не включал `scripts/build.sh`, хотя этот скрипт непосредственно формирует firmware ELF/UF2. Это ошибка классификатора CI, а не доказательство успешной сборки платы.
+
+Исправление отправлено в ветку PR #8:
+- В `scripts/ci-scope.sh` в правило `FIRMWARE` добавлен путь `scripts/build.sh`.
+- В self-test классификатора добавлен случай `scripts/build.sh` → `firmware=true docs_only=false`.
+- Коммит исправления: `2c7889f53f7e66cfccec7d9618211a7b316e3f5b`.
+- После push проверено, что PR #8 head обновился на `2c7889f53f7e66cfccec7d9618211a7b316e3f5b`.
+- Поиск workflow runs именно для нового commit SHA на момент записи ещё не вернул новые запуски; проверить их появление отдельно.
+
+**Следующие действия:**
+1. Найти CI run, который проверяет новый head `2c7889f...`, и убедиться по логу job `changes`, что `firmware=true`.
+2. Убедиться, что матрица `flavors` действительно запустилась и в ней есть `board-waveshare-amoled-18`.
+3. Дождаться CI и CodeQL; при ошибках читать логи конкретных jobs и исправлять первопричину.
+4. После успешной board job скачать artifact с названием вида `firmware-board-waveshare-amoled-18-<sha>` (точное имя взять из CI), проверить SHA и содержимое UF2, включая absolute-family BOOTSEL block.
+5. Не выдавать UF2, пока board job и статическая проверка файла не пройдены. PR #8 не сливать без отдельного согласия.
+
