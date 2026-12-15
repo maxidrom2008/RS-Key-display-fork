@@ -264,6 +264,41 @@ impl Panel {
         self.cs.set_high();
     }
 
+    fn present_scaled_row(&mut self, rect: rsk_ui::Rect, pixels: &[u8]) {
+        let x0 = rsk_co5300::ui_edge_to_panel(rect.x, rsk_ui::PANEL_W, rsk_co5300::PANEL_W);
+        let y0 = rsk_co5300::ui_edge_to_panel(rect.y, rsk_ui::PANEL_H, rsk_co5300::PANEL_H);
+        let x1 = rsk_co5300::ui_edge_to_panel(
+            rect.x + rect.w,
+            rsk_ui::PANEL_W,
+            rsk_co5300::PANEL_W,
+        );
+        let y1 = rsk_co5300::ui_edge_to_panel(
+            rect.y + rect.h,
+            rsk_ui::PANEL_H,
+            rsk_co5300::PANEL_H,
+        );
+        if x0 >= x1 || y0 >= y1 {
+            return;
+        }
+
+        let physical = rsk_ui::Rect::new(x0, y0, x1 - x0, y1 - y0);
+        let mut row = [0; rsk_co5300::PANEL_W as usize * 2];
+        for px in x0..x1 {
+            let sx = ((u32::from(px) * u32::from(rsk_ui::PANEL_W))
+                / u32::from(rsk_co5300::PANEL_W)) as u16;
+            let source = usize::from(sx - rect.x) * 2;
+            let target = usize::from(px - x0) * 2;
+            row[target..target + 2].copy_from_slice(&pixels[source..source + 2]);
+        }
+
+        self.begin_window(physical);
+        self.open_pixel_stream();
+        for _ in y0..y1 {
+            block_on(self.qspi.write(&row[..usize::from(physical.w) * 2]));
+        }
+        self.close_pixel_stream();
+    }
+
     fn present_rect(&mut self, scene: &rsk_ui::scene::Scene, rect: rsk_ui::Rect) {
         // The retained UI remains in its well-tested 240x320 coordinate space.
         // Expand each logical pixel to the CO5300's native 368x448 GRAM while
@@ -363,11 +398,10 @@ impl DrawTarget for Panel {
                 continue;
             }
             if used != 0 && (point.y != previous.y || point.x != previous.x + 1) {
-                let rect = rsk_ui::Rect::new(start.x as u16, start.y as u16, used as u16 / 2, 1);
-                self.begin_window(rect);
-                self.open_pixel_stream();
-                block_on(self.qspi.write(&row[..used]));
-                self.close_pixel_stream();
+                self.present_scaled_row(
+                    rsk_ui::Rect::new(start.x as u16, start.y as u16, used as u16 / 2, 1),
+                    &row[..used],
+                );
                 used = 0;
             }
             if used == 0 {
@@ -380,11 +414,10 @@ impl DrawTarget for Panel {
             previous = point;
         }
         if used != 0 {
-            let rect = rsk_ui::Rect::new(start.x as u16, start.y as u16, used as u16 / 2, 1);
-            self.begin_window(rect);
-            self.open_pixel_stream();
-            block_on(self.qspi.write(&row[..used]));
-            self.close_pixel_stream();
+            self.present_scaled_row(
+                rsk_ui::Rect::new(start.x as u16, start.y as u16, used as u16 / 2, 1),
+                &row[..used],
+            );
         }
         Ok(())
     }
@@ -406,95 +439,32 @@ impl DrawTarget for Panel {
         if left >= right || top >= bottom {
             return Ok(());
         }
-        let rect = rsk_ui::Rect::new(
-            left as u16,
-            top as u16,
-            (right - left) as u16,
-            (bottom - top) as u16,
-        );
+
         let mut source = colors.into_iter();
-        let mut ox = 0;
-        let mut oy = 0;
-        let mut source_done = false;
-        let mut fill = |buffer: &mut [u8]| {
+        let mut row = [0; DIRECT_CHUNK_BYTES];
+        for oy in 0..area.size.height {
+            let y = area.top_left.y + oy as i32;
             let mut used = 0;
-            while !source_done && oy < area.size.height && used + 2 <= buffer.len() {
+            for ox in 0..area.size.width {
                 let Some(color) = source.next() else {
-                    source_done = true;
-                    break;
+                    return Ok(());
                 };
                 let x = area.top_left.x + ox as i32;
-                let y = area.top_left.y + oy as i32;
-                ox += 1;
-                if ox == area.size.width {
-                    ox = 0;
-                    oy += 1;
-                }
-                if x < left || x >= right || y < top || y >= bottom {
+                if y < top || y >= bottom || x < left || x >= right {
                     continue;
                 }
                 let bytes = color.into_storage().to_be_bytes();
-                buffer[used] = bytes[0];
-                buffer[used + 1] = bytes[1];
+                row[used] = bytes[0];
+                row[used + 1] = bytes[1];
                 used += 2;
             }
-            (used, source_done || oy == area.size.height)
-        };
-
-        let mut chunk_a = [0; DIRECT_CHUNK_BYTES];
-        let (mut len_a, first_done) = fill(&mut chunk_a);
-        if len_a == 0 {
-            return Ok(());
+            if used != 0 {
+                self.present_scaled_row(
+                    rsk_ui::Rect::new(left as u16, y as u16, (right - left) as u16, 1),
+                    &row[..used],
+                );
+            }
         }
-        self.begin_window(rect);
-        self.open_pixel_stream();
-        if first_done {
-            block_on(self.qspi.write(&chunk_a[..len_a]));
-            self.close_pixel_stream();
-            return Ok(());
-        }
-        let mut chunk_b = [0; DIRECT_CHUNK_BYTES];
-        loop {
-            let (len_b, done_b);
-            {
-                let future = self.qspi.write(&chunk_a[..len_a]);
-                let mut transfer = core::pin::pin!(future);
-                let first = poll_once(transfer.as_mut());
-                (len_b, done_b) = fill(&mut chunk_b);
-                match first {
-                    core::task::Poll::Ready(()) => {}
-                    core::task::Poll::Pending => block_on(transfer.as_mut()),
-                }
-            }
-            if len_b == 0 {
-                break;
-            }
-            if done_b {
-                block_on(self.qspi.write(&chunk_b[..len_b]));
-                break;
-            }
-
-            let (next_len_a, done_a);
-            {
-                let future = self.qspi.write(&chunk_b[..len_b]);
-                let mut transfer = core::pin::pin!(future);
-                let first = poll_once(transfer.as_mut());
-                (next_len_a, done_a) = fill(&mut chunk_a);
-                match first {
-                    core::task::Poll::Ready(()) => {}
-                    core::task::Poll::Pending => block_on(transfer.as_mut()),
-                }
-            }
-            if next_len_a == 0 {
-                break;
-            }
-            if done_a {
-                block_on(self.qspi.write(&chunk_a[..next_len_a]));
-                break;
-            }
-            len_a = next_len_a;
-        }
-        self.close_pixel_stream();
         Ok(())
     }
 
@@ -539,20 +509,33 @@ impl DrawTarget for Panel {
         if left >= right || top >= bottom {
             return Ok(());
         }
-        let rect = rsk_ui::Rect::new(
+        let logical = rsk_ui::Rect::new(
             left as u16,
             top as u16,
             (right - left) as u16,
             (bottom - top) as u16,
         );
+        let x0 = rsk_co5300::ui_edge_to_panel(logical.x, rsk_ui::PANEL_W, rsk_co5300::PANEL_W);
+        let y0 = rsk_co5300::ui_edge_to_panel(logical.y, rsk_ui::PANEL_H, rsk_co5300::PANEL_H);
+        let x1 = rsk_co5300::ui_edge_to_panel(
+            logical.x + logical.w,
+            rsk_ui::PANEL_W,
+            rsk_co5300::PANEL_W,
+        );
+        let y1 = rsk_co5300::ui_edge_to_panel(
+            logical.y + logical.h,
+            rsk_ui::PANEL_H,
+            rsk_co5300::PANEL_H,
+        );
+        let physical = rsk_ui::Rect::new(x0, y0, x1 - x0, y1 - y0);
         let bytes = color.into_storage().to_be_bytes();
         let mut chunk = [0; SOLID_CHUNK_BYTES];
         for pixel in chunk.as_chunks_mut::<2>().0 {
             pixel.copy_from_slice(&bytes);
         }
-        self.begin_window(rect);
+        self.begin_window(physical);
         self.open_pixel_stream();
-        let mut remaining = usize::from(rect.w) * usize::from(rect.h) * 2;
+        let mut remaining = usize::from(physical.w) * usize::from(physical.h) * 2;
         while remaining != 0 {
             let len = remaining.min(chunk.len());
             block_on(self.qspi.write(&chunk[..len]));
@@ -562,3 +545,4 @@ impl DrawTarget for Panel {
         Ok(())
     }
 }
+
