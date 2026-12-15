@@ -11,7 +11,7 @@
 //! passwords for exactly that purpose. A card that stored the DO and nothing else
 //! answered `63Cx` to both references until they blocked (#104).
 
-use zeroize::Zeroize;
+use rsk_secret::Secret;
 
 use rsk_crypto::Device;
 use rsk_fs::{Fs, Storage};
@@ -59,8 +59,10 @@ const THREE_SALTS: [Field; 8] = [
 /// fields, which is what lets the DO be validated by a table of offsets at all —
 /// so the table and the length it accepts must be one number, not two.
 const fn layout_len(layout: &[Field]) -> usize {
-    let (off, _, len) = layout[layout.len() - 1];
-    off + 2 + len
+    match layout.last() {
+        Some(&(off, _, len)) => off + 2 + len,
+        None => 0,
+    }
 }
 const SINGLE_SALT_LEN: usize = layout_len(&SINGLE_SALT);
 const THREE_SALTS_LEN: usize = layout_len(&THREE_SALTS);
@@ -100,7 +102,7 @@ fn parse(data: &[u8]) -> Option<Setting<'_>> {
     let mut pw1 = None;
     let mut pw3 = None;
     for &(off, tag, len) in layout {
-        if *data.get(off)? != tag || *data.get(off + 1)? != len as u8 {
+        if *data.get(off)? != tag || usize::from(*data.get(off + 1)?) != len {
             return None;
         }
         let value = data.get(off + 2..off + 2 + len)?;
@@ -161,11 +163,11 @@ pub fn put_kdf<S: Storage>(
         Setting::On { pw1, pw3 } => (pw1, pw3),
     };
     // One open for both copies: `EF_DEK_PW1` and `EF_DEK_PW3` hold the same key.
-    let mut dek = [0u8; DEK_SIZE];
+    let mut dek = Secret::<[u8; DEK_SIZE]>::zeroed();
     if let Err(sw) = pin::load_dek(dev, fs, sess, &mut dek) {
         // `decrypt_with_aad` writes the plaintext before it checks the tag, so a
         // refused open can still have left the DEK in this buffer.
-        dek.zeroize();
+        dek.wipe();
         return sw;
     }
     let result = (|| {
@@ -175,16 +177,16 @@ pub fn put_kdf<S: Storage>(
         // references so that window is one append wide: once the DO and PW3 agree,
         // the admin can simply re-run the command and the rest heals.
         fs.put(EF_KDF, data).map_err(|_| Sw::MEMORY_FAILURE)?;
-        let pw3_session = pin::reseed_pin(dev, fs, rng, EF_PW3, pw3, &dek)?;
-        let pw1_session = pin::reseed_pin(dev, fs, rng, EF_PW1, pw1, &dek)?;
+        let pw3_session = pin::reseed_pin(dev, fs, rng, EF_PW3, pw3, dek.expose())?;
+        let pw1_session = pin::reseed_pin(dev, fs, rng, EF_PW1, pw1, dek.expose())?;
         // The DO carries a salt for the resetting code (tag `85`) but no initial
         // hash for it, so an RC set under the old regime can only be deactivated —
         // `gpg` would send its KDF output to a verifier holding the raw value.
         pin::clear_reset_code(fs, sess)?;
         Ok((pw1_session, pw3_session))
     })();
-    dek.zeroize();
-    match result {
+    dek.wipe();
+    match &result {
         // The access statuses stand, as they do on a YubiKey; only the session
         // keys they carry are replaced. See `Session::adopt_reseeded`.
         Ok((pw1_session, pw3_session)) => {
@@ -198,11 +200,19 @@ pub fn put_kdf<S: Storage>(
             sess.has_pw1 = false;
             sess.has_pw2 = false;
             sess.has_pw3 = false;
-            sw
+            *sw
         }
     }
 }
 
 #[cfg(test)]
+#[allow(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::cast_possible_truncation,
+    reason = "a test's fixture is its own bound, and a panic is its failure report"
+)]
 #[path = "kdf_tests.rs"]
 mod tests;
