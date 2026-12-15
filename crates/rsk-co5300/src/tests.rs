@@ -73,3 +73,28 @@ fn reg_addr_triple_layout() {
     assert_eq!(reg_addr_triple(0x2A), [0x00, 0x2A, 0x00]);
     assert_eq!(reg_addr_triple(0x00), [0x00, 0x00, 0x00]);
 }
+
+#[test]
+fn logical_edges_cover_the_entire_physical_panel_without_gaps() {
+    assert_eq!(ui_edge_to_panel(0, UI_W, PANEL_W), 0);
+    assert_eq!(ui_edge_to_panel(UI_W, UI_W, PANEL_W), PANEL_W);
+    assert_eq!(ui_edge_to_panel(UI_H, UI_H, PANEL_H), PANEL_H);
+    for edge in 0..UI_W {
+        let start = ui_edge_to_panel(edge, UI_W, PANEL_W);
+        let end = ui_edge_to_panel(edge + 1, UI_W, PANEL_W);
+        assert!(start < end, "logical column {edge} must cover physical pixels");
+    }
+    for edge in 0..UI_H {
+        let start = ui_edge_to_panel(edge, UI_H, PANEL_H);
+        let end = ui_edge_to_panel(edge + 1, UI_H, PANEL_H);
+        assert!(start < end, "logical row {edge} must cover physical pixels");
+    }
+}
+
+#[test]
+fn native_touch_coordinates_map_to_logical_corners() {
+    assert_eq!(touch_to_ui(0, 0), (0, 0));
+    assert_eq!(touch_to_ui(PANEL_W - 1, PANEL_H - 1), (UI_W - 1, UI_H - 1));
+    assert_eq!(touch_to_ui(PANEL_W, PANEL_H), (UI_W - 1, UI_H - 1));
+    assert_eq!(touch_to_ui(184, 224), (120, 160));
+}
