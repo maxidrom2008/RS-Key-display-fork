@@ -265,65 +265,43 @@ impl Panel {
     }
 
     fn present_rect(&mut self, scene: &rsk_ui::scene::Scene, rect: rsk_ui::Rect) {
+        // The retained UI remains in its well-tested 240x320 coordinate space.
+        // Expand each logical pixel to the CO5300's native 368x448 GRAM while
+        // streaming, so layout, damage tracking and touch hit-tests share one
+        // logical geometry without allocating a full framebuffer.
         self.sync_brightness();
-        let mut band_a = [0; rsk_ui::scene::BAND_BYTES];
-        let mut band_b = [0; rsk_ui::scene::BAND_BYTES];
-        let max_band_height = rsk_ui::scene::dma_band_height(rect.w);
-        let mut height_a = max_band_height.min(rect.h);
-        scene.raster_band(rect, rect.y, height_a, &mut band_a);
-        self.begin_window(rect);
+        let scale_edge = |value: u16, dst: u16, src: u16| -> u16 {
+            ((u32::from(value) * u32::from(dst)).div_ceil(u32::from(src))) as u16
+        };
+        let x0 = scale_edge(rect.x, rsk_co5300::PANEL_W, rsk_ui::PANEL_W);
+        let y0 = scale_edge(rect.y, rsk_co5300::PANEL_H, rsk_ui::PANEL_H);
+        let x1 = scale_edge(rect.x + rect.w, rsk_co5300::PANEL_W, rsk_ui::PANEL_W);
+        let y1 = scale_edge(rect.y + rect.h, rsk_co5300::PANEL_H, rsk_ui::PANEL_H);
+        if x0 >= x1 || y0 >= y1 {
+            return;
+        }
+
+        let physical = rsk_ui::Rect::new(x0, y0, x1 - x0, y1 - y0);
+        let mut logical_row = [0; rsk_ui::PANEL_W as usize * 2];
+        let mut physical_row = [0; rsk_co5300::PANEL_W as usize * 2];
+        self.begin_window(physical);
         self.open_pixel_stream();
-        let mut y = rect.y + height_a;
 
-        loop {
-            let len_a = usize::from(rect.w) * usize::from(height_a) * 2;
-            let has_b = y < rect.y + rect.h;
-            let height_b;
-            {
-                let future = self.qspi.write(&band_a[..len_a]);
-                let mut transfer = core::pin::pin!(future);
-                let first = poll_once(transfer.as_mut());
-                height_b = if has_b {
-                    let height = max_band_height.min(rect.y + rect.h - y);
-                    scene.raster_band(rect, y, height, &mut band_b);
-                    height
-                } else {
-                    0
-                };
-                match first {
-                    core::task::Poll::Ready(()) => {}
-                    core::task::Poll::Pending => block_on(transfer.as_mut()),
-                }
+        for py in y0..y1 {
+            let source_y = ((u32::from(py) * u32::from(rsk_ui::PANEL_H))
+                / u32::from(rsk_co5300::PANEL_H)) as u16;
+            scene.raster_band(rect, source_y, 1, &mut logical_row);
+            for px in x0..x1 {
+                let source_x = ((u32::from(px) * u32::from(rsk_ui::PANEL_W))
+                    / u32::from(rsk_co5300::PANEL_W)) as u16;
+                let source_offset = usize::from(source_x - rect.x) * 2;
+                let target_offset = usize::from(px - x0) * 2;
+                physical_row[target_offset..target_offset + 2]
+                    .copy_from_slice(&logical_row[source_offset..source_offset + 2]);
             }
-            if !has_b {
-                break;
-            }
-            y += height_b;
-
-            let len_b = usize::from(rect.w) * usize::from(height_b) * 2;
-            let has_a = y < rect.y + rect.h;
-            let next_height_a;
-            {
-                let future = self.qspi.write(&band_b[..len_b]);
-                let mut transfer = core::pin::pin!(future);
-                let first = poll_once(transfer.as_mut());
-                next_height_a = if has_a {
-                    let height = max_band_height.min(rect.y + rect.h - y);
-                    scene.raster_band(rect, y, height, &mut band_a);
-                    height
-                } else {
-                    0
-                };
-                match first {
-                    core::task::Poll::Ready(()) => {}
-                    core::task::Poll::Pending => block_on(transfer.as_mut()),
-                }
-            }
-            if !has_a {
-                break;
-            }
-            height_a = next_height_a;
-            y += height_a;
+            block_on(self.qspi.write(
+                &physical_row[..usize::from(physical.w) * 2],
+            ));
         }
 
         self.close_pixel_stream();
