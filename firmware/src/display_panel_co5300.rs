@@ -449,31 +449,76 @@ impl DrawTarget for Panel {
             return Ok(());
         }
 
+        let logical = rsk_ui::Rect::new(
+            left as u16,
+            top as u16,
+            (right - left) as u16,
+            (bottom - top) as u16,
+        );
+        let x0 = rsk_co5300::ui_edge_to_panel(logical.x, rsk_ui::PANEL_W, rsk_co5300::PANEL_W);
+        let y0 = rsk_co5300::ui_edge_to_panel(logical.y, rsk_ui::PANEL_H, rsk_co5300::PANEL_H);
+        let x1 = rsk_co5300::ui_edge_to_panel(
+            logical.x + logical.w,
+            rsk_ui::PANEL_W,
+            rsk_co5300::PANEL_W,
+        );
+        let y1 = rsk_co5300::ui_edge_to_panel(
+            logical.y + logical.h,
+            rsk_ui::PANEL_H,
+            rsk_co5300::PANEL_H,
+        );
+        let physical = rsk_ui::Rect::new(x0, y0, x1 - x0, y1 - y0);
         let mut source = colors.into_iter();
-        let mut row = [0; DIRECT_CHUNK_BYTES];
+        let mut logical_row = [0; rsk_ui::PANEL_W as usize * 2];
+        let mut physical_row = [0; rsk_co5300::PANEL_W as usize * 2];
+        let row_bytes = usize::from(physical.w) * 2;
+
+        self.begin_window(physical);
+        self.open_pixel_stream();
         for oy in 0..area.size.height {
             let y = area.top_left.y + oy as i32;
-            let mut used = 0;
             for ox in 0..area.size.width {
                 let Some(color) = source.next() else {
+                    self.close_pixel_stream();
                     return Ok(());
                 };
                 let x = area.top_left.x + ox as i32;
-                if y < top || y >= bottom || x < left || x >= right {
-                    continue;
+                if y >= top && y < bottom && x >= left && x < right {
+                    let offset = (x - left) as usize * 2;
+                    logical_row[offset..offset + 2]
+                        .copy_from_slice(&color.into_storage().to_be_bytes());
                 }
-                let bytes = color.into_storage().to_be_bytes();
-                row[used] = bytes[0];
-                row[used + 1] = bytes[1];
-                used += 2;
             }
-            if used != 0 {
-                self.present_scaled_row(
-                    rsk_ui::Rect::new(left as u16, y as u16, (right - left) as u16, 1),
-                    &row[..used],
-                );
+
+            if y < top || y >= bottom {
+                continue;
+            }
+            let logical_y = y as u16;
+            let py0 = rsk_co5300::ui_edge_to_panel(
+                logical_y,
+                rsk_ui::PANEL_H,
+                rsk_co5300::PANEL_H,
+            );
+            let py1 = rsk_co5300::ui_edge_to_panel(
+                logical_y + 1,
+                rsk_ui::PANEL_H,
+                rsk_co5300::PANEL_H,
+            );
+            for px in x0..x1 {
+                let sx = ((u32::from(px) * u32::from(rsk_ui::PANEL_W))
+                    / u32::from(rsk_co5300::PANEL_W)) as u16;
+                let source_offset = usize::from(sx - left as u16) * 2;
+                let target_offset = usize::from(px - x0) * 2;
+                physical_row[target_offset..target_offset + 2]
+                    .copy_from_slice(&logical_row[source_offset..source_offset + 2]);
+            }
+            for _ in py0..py1 {
+                block_on(self.qspi.write(&physical_row[..row_bytes]));
             }
         }
+        self.close_pixel_stream();
+        let _ = y0;
+        let _ = y1;
         Ok(())
     }
 
