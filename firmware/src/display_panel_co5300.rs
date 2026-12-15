@@ -321,9 +321,12 @@ impl Panel {
             return;
         }
 
+        const BAND_ROWS: usize = 8;
         let physical = rsk_ui::Rect::new(x0, y0, x1 - x0, y1 - y0);
+        let row_bytes = usize::from(physical.w) * 2;
         let mut logical_row = [0; rsk_ui::PANEL_W as usize * 2];
-        let mut physical_row = [0; rsk_co5300::PANEL_W as usize * 2];
+        let mut physical_band = [0; rsk_co5300::PANEL_W as usize * BAND_ROWS * 2];
+        let mut band_rows = 0usize;
         self.begin_window(physical);
         self.open_pixel_stream();
 
@@ -331,17 +334,23 @@ impl Panel {
             let source_y = ((u32::from(py) * u32::from(rsk_ui::PANEL_H))
                 / u32::from(rsk_co5300::PANEL_H)) as u16;
             scene.raster_band(rect, source_y, 1, &mut logical_row);
+            let row_start = band_rows * row_bytes;
             for px in x0..x1 {
                 let source_x = ((u32::from(px) * u32::from(rsk_ui::PANEL_W))
                     / u32::from(rsk_co5300::PANEL_W)) as u16;
                 let source_offset = usize::from(source_x - rect.x) * 2;
-                let target_offset = usize::from(px - x0) * 2;
-                physical_row[target_offset..target_offset + 2]
+                let target_offset = row_start + usize::from(px - x0) * 2;
+                physical_band[target_offset..target_offset + 2]
                     .copy_from_slice(&logical_row[source_offset..source_offset + 2]);
             }
-            block_on(self.qspi.write(
-                &physical_row[..usize::from(physical.w) * 2],
-            ));
+            band_rows += 1;
+            if band_rows == BAND_ROWS {
+                block_on(self.qspi.write(&physical_band[..band_rows * row_bytes]));
+                band_rows = 0;
+            }
+        }
+        if band_rows != 0 {
+            block_on(self.qspi.write(&physical_band[..band_rows * row_bytes]));
         }
 
         self.close_pixel_stream();
