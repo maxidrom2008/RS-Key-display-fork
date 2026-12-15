@@ -169,3 +169,32 @@ PR #7 уже влит в `test`. PR #8 содержит исправление �
 - PR #8 остаётся открытым, base = `test`. Текущий PR head после документационного коммита `[skip ci]`: `b3e8679e0de1b8bde2f3b4bc073eaf4f6464967c`; проверяемый CI merge candidate содержит тот же код, что и `89c3725...`.
 
 **Дальше:** дождаться завершения run `49606975952` и CodeQL `49606976089`; получить статус и лог board job `152765760328`; только после её success скачать именно её artifact и проверить UF2 block table. Прошивка всё ещё не готова к выдаче.
+
+
+## 9. Успешная проверка свежего Waveshare UF2 (15.12.2026)
+
+Проверен CI run `49606975952` для кода PR #8:
+- CI: **success**.
+- CodeQL run `49606976089`: **success**.
+- Dedicated job `flavors (board-waveshare-amoled-18, --features display, BOARD=waveshare-amoled-18)`, job ID `152765760328`: **success**.
+- В job прошли шаги сборки `build (board-waveshare-amoled-18)`, упаковки `firmware-board-waveshare-amoled-18.uf2` и upload-artifact.
+- Лог сборки явно содержит: `RP2350-E10: Adding absolute block to UF2 targeting 0x10ffff00`.
+- Artifact ID: `16914805981`.
+- Artifact name: `firmware-board-waveshare-amoled-18-0ae78fffdf3835ee5dbca04913893afb46948df4`.
+- Artifact связан с run `49606975952`, head SHA исходного run `89c3725e5f7e66cfccec7d9618211a7b316e3f5b`? Нет: точный head SHA run/artifact: `89c3725e5f7e66cfccec7d9618211a7b316e3f5b` (проверять по API run; не путать с более поздними документационными коммитами).
+- UF2 извлечён из artifact и независимо разобран:
+  - размер: `2,947,072` bytes; `5,756` блоков по 512 bytes;
+  - первый блок: absolute family ID `0xe48bff57`, flags `0xa000`, target address `0x10ffff00`, payload `256`, block number `0`, numBlocks `2`;
+  - оставшиеся `5,755` блоков: family ID `0xe48bff59` (RP2350 ARM-S), payload по `256` bytes, нумерация `0..5754`, numBlocks `5755`;
+  - все UF2 magic значения и завершающие маркеры корректны;
+  - SHA-256 самого UF2: `7182d828843b7b376ee4a6c09ed9e2866de130cb6fcd0924fdb3639d517a53fc`.
+- Значение absolute family ID `0xe48bff57` и workaround — один absolute block в начале файла по адресу `0x10ffff00`, block 0 из 2 — сверены с RP2350 datasheet (RP2350-E10 erratum) и документацией Raspberry Pi picotool. Это именно тот блок, которого не было в прежнем ошибочном файле.
+- Локальная копия проверенного UF2 выдана пользователю как `firmware-board-waveshare-amoled-18-verified.uf2`.
+
+**Ограничение:** CI и структура UF2 проверены, но физическая плата не подключена к CI. Нельзя утверждать, что плата уже приняла файл, перезагрузилась, загрузила приложение или что дисплей/тач работают. Нужна только проверка пользователем на его плате; старый UF2 не использовать.
+
+**Следующие действия:**
+1. Получить от пользователя результат проверки именно нового файла.
+2. Если BOOTSEL принимает файл и плата стартует — проверить дисплей и touch на его ревизии CO5300 + CST820.
+3. Если не принимает/не стартует — зафиксировать симптом, исследовать дальше; не просить пользователя повторять базовые процедуры, которые он уже подтвердил.
+4. PR #8 не сливать без отдельного явного разрешения.
