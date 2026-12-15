@@ -270,13 +270,18 @@ impl Panel {
         // streaming, so layout, damage tracking and touch hit-tests share one
         // logical geometry without allocating a full framebuffer.
         self.sync_brightness();
-        let scale_edge = |value: u16, dst: u16, src: u16| -> u16 {
-            ((u32::from(value) * u32::from(dst)).div_ceil(u32::from(src))) as u16
-        };
-        let x0 = scale_edge(rect.x, rsk_co5300::PANEL_W, rsk_ui::PANEL_W);
-        let y0 = scale_edge(rect.y, rsk_co5300::PANEL_H, rsk_ui::PANEL_H);
-        let x1 = scale_edge(rect.x + rect.w, rsk_co5300::PANEL_W, rsk_ui::PANEL_W);
-        let y1 = scale_edge(rect.y + rect.h, rsk_co5300::PANEL_H, rsk_ui::PANEL_H);
+        let x0 = rsk_co5300::ui_edge_to_panel(rect.x, rsk_ui::PANEL_W, rsk_co5300::PANEL_W);
+        let y0 = rsk_co5300::ui_edge_to_panel(rect.y, rsk_ui::PANEL_H, rsk_co5300::PANEL_H);
+        let x1 = rsk_co5300::ui_edge_to_panel(
+            rect.x + rect.w,
+            rsk_ui::PANEL_W,
+            rsk_co5300::PANEL_W,
+        );
+        let y1 = rsk_co5300::ui_edge_to_panel(
+            rect.y + rect.h,
+            rsk_ui::PANEL_H,
+            rsk_co5300::PANEL_H,
+        );
         if x0 >= x1 || y0 >= y1 {
             return;
         }
