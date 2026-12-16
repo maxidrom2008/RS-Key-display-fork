@@ -301,16 +301,10 @@ impl Panel {
         self.sync_brightness();
         let x0 = rsk_co5300::ui_edge_to_panel(rect.x, rsk_ui::PANEL_W, rsk_co5300::PANEL_W);
         let y0 = rsk_co5300::ui_edge_to_panel(rect.y, rsk_ui::PANEL_H, rsk_co5300::PANEL_H);
-        let x1 = rsk_co5300::ui_edge_to_panel(
-            rect.x + rect.w,
-            rsk_ui::PANEL_W,
-            rsk_co5300::PANEL_W,
-        );
-        let y1 = rsk_co5300::ui_edge_to_panel(
-            rect.y + rect.h,
-            rsk_ui::PANEL_H,
-            rsk_co5300::PANEL_H,
-        );
+        let x1 =
+            rsk_co5300::ui_edge_to_panel(rect.x + rect.w, rsk_ui::PANEL_W, rsk_co5300::PANEL_W);
+        let y1 =
+            rsk_co5300::ui_edge_to_panel(rect.y + rect.h, rsk_ui::PANEL_H, rsk_co5300::PANEL_H);
         if x0 >= x1 || y0 >= y1 {
             return;
         }
