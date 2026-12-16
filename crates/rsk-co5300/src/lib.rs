@@ -47,10 +47,7 @@ pub const fn panel_to_ui(value: u16, panel_extent: u16, ui_extent: u16) -> u16 {
 
 /// Convert CST820 native coordinates to the UI's logical coordinates.
 pub const fn touch_to_ui(x: u16, y: u16) -> (u16, u16) {
-    (
-        panel_to_ui(x, PANEL_W, UI_W),
-        panel_to_ui(y, PANEL_H, UI_H),
-    )
+    (panel_to_ui(x, PANEL_W, UI_W), panel_to_ui(y, PANEL_H, UI_H))
 }
 
 /// QSPI command: single-line register write (command + 3-byte address + data).
