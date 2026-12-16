@@ -82,12 +82,18 @@ fn logical_edges_cover_the_entire_physical_panel_without_gaps() {
     for edge in 0..UI_W {
         let start = ui_edge_to_panel(edge, UI_W, PANEL_W);
         let end = ui_edge_to_panel(edge + 1, UI_W, PANEL_W);
-        assert!(start < end, "logical column {edge} must cover physical pixels");
+        assert!(
+            start < end,
+            "logical column {edge} must cover physical pixels"
+        );
     }
     for edge in 0..UI_H {
         let start = ui_edge_to_panel(edge, UI_H, PANEL_H);
         let end = ui_edge_to_panel(edge + 1, UI_H, PANEL_H);
-        assert!(start < end, "logical row {edge} must cover physical pixels");
+        assert!(
+            start < end,
+            "logical row {edge} must cover physical pixels"
+        );
     }
 }
 
