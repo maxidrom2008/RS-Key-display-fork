@@ -4,7 +4,7 @@
 **Рабочая ветка:** `fix/rp2350-e10-uf2-absolute-block`  
 **Базовая ветка PR:** `test`  
 **Целевая плата:** Waveshare RP2350-Touch-AMOLED-1.8 V2  
-**Последнее обновление:** 2026-12-15 (вечер)
+**Последнее обновление:** 2026-12-16 (проверка CI и UF2)
 
 ## 1. Цель проекта
 
@@ -344,3 +344,17 @@ CI для последнего набора изменений ещё долже
 - После force-push нужно проверить, что GitHub создал новый CI и CodeQL на актуальный PR head. Предыдущий run `49842424122` проверял `e02bb14...`, не считать его проверкой нового атомарного коммита. Целевой board flavor в том run был success, CodeQL success; check-core падал только на требовании атомарного changelog/bump.
 - Следующий шаг: дождаться нового CI и CodeQL; убедиться, что `check-core` проходит и целевой board flavor успешно упаковывает UF2. Затем скачать только артефакт из нового run, проверить RP2350-E10 absolute block и SHA-256. Старый UF2 SHA `7182d828...` не использовать.
 - PR #8 остаётся открытым, base = `test`; не сливать без явного согласия. Физическая работа дисплея/touch всё ещё не подтверждена.
+
+
+### Финальная проверка CI и UF2 после геометрического исправления (16.12.2026)
+
+- Проверен CI run `49873799081` (run 355): conclusion = success. Его code head SHA = `677ebae2ea5ea4f536dc04a30f7a4d830b479f48`.
+- Проверен CodeQL run `49873799096`: conclusion = success, тот же code head SHA.
+- В CI все 43 jobs; `check-core` (job ID `153690959698`) завершился success.
+- Целевая job `flavors (board-waveshare-amoled-18, --features display, BOARD=waveshare-amoled-18)` (job ID `153690961357`) завершилась success.
+- Из run скачан только соответствующий artifact ID `17035123581`, имя `firmware-board-waveshare-amoled-18-cd40ba595937069f932ec5828e222f2fef22c09f`.
+- Извлечён UF2 размером 2,938,880 байт (5,740 блоков), SHA-256 `2edddca280861603ca125dcf5b31bdb4ad80456092940307b40d5e8339e951a7`.
+- Статическая проверка UF2 прошла: первый блок имеет magic markers `0x0A324655` / `0x9E5D5157`, flags `0xA000`, адрес `0x10FFFF00`, payload 256, block 0 of 2, family ID `0xE48BFF57`; остальные 5,739 блоков имеют family ID `0xE48BFF59`, корректные индексы и magic markers.
+- Новый файл сохранён как `/mnt/data/firmware-board-waveshare-amoled-18-verified.uf2`. Старый UF2 SHA `7182d828...` не использовать.
+- PR #8 остаётся open, base = `test`, head PR = `1d8cccda724d025eceab255bee9bcdcba6b3cb07`; workflow runs проверяли merge-кандидат с code head `677ebae...`. PR не слит.
+- Важно: CI, board build и структура UF2 подтверждены; физическая работа дисплея 368×448, стабильность изображения, CST820 touch и sleep/wake на реальной плате пока не подтверждены. Следующий шаг — пользовательская проверка именно нового UF2 на целевой ревизии CO5300 + CST820. Не утверждать аппаратное исправление до результата.
