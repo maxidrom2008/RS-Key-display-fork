@@ -32,7 +32,7 @@ pub const UI_H: u16 = 320;
 /// Map a logical pixel-edge coordinate into the physical panel edge grid.
 /// Ceiling division makes adjacent damage rectangles meet without gaps.
 pub const fn ui_edge_to_panel(value: u16, ui_extent: u16, panel_extent: u16) -> u16 {
-    ((value as u32 * panel_extent as u32 + ui_extent as u32 - 1) / ui_extent as u32) as u16
+    ((value as u32 * panel_extent as u32).div_ceil(ui_extent as u32)) as u16
 }
 
 /// Map a native panel touch coordinate back into the retained UI pixel grid.
