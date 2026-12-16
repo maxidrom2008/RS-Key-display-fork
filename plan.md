@@ -387,3 +387,20 @@ CI для последнего набора изменений ещё долже
 Следующий шаг: сделать диагностическую сборку с отключённым GPIO wake input (`WAKE_PIN=none`), сохранив touch-to-wake, затем прогнать CI/CodeQL, извлечь и статически проверить новый UF2. Не менять `main`, не сливать PR #8 без согласия. Если циклическое гашение исчезнет, первопричина локализована в GPIO18/wake path; если останется — исследовать reset/sleep command и QSPI/panel power path.
 
 Источники: Waveshare schematic PDF https://files.waveshare.com/wiki/RP2350-Touch-AMOLED-1.8/RP2350-Touch-AMOLED-1.8.pdf ; PR #8 source files перечислены выше.
+
+
+## 10. Диагностика PicoForge / FIDO / reset при циклическом гашении (16.12.2026)
+
+Пользователь сообщил, что PicoForge работает неадекватно: FIDO unlock не завершается, reset не срабатывает; плата остаётся перечисленной USB-устройством даже во время чёрного экрана.
+
+Уточнённая проверка исходников:
+- `firmware/boards/waveshare-amoled-18.toml` явно задаёт `wake_pin = 18`, `wake_active_high = false` (GPIO18 = PWR KEY / SYS_OUT, active-low). Это не предположение о дефолте, а реальная конфигурация текущей сборки.
+- `crates/rsk-display/src/status.rs::handle_local_input` при активном wake input вызывает `enter_sleep()` и синхронный `wait_wake_release()`.
+- `crates/rsk-display/src/power.rs::wait_wake_release` выполняет блокирующий цикл до отпускания GPIO или таймаута 2000 ms; внутри используется `block_for`, который не даёт выполняться другим thread-mode Embassy tasks до возврата.
+- `firmware/src/main.rs` запускает `status_task` и `worker.run()` на thread executor; USB транспортный контур/IRQ имеет более высокий приоритет. Следовательно, USB может оставаться enumerated и продолжать обслуживать IRQ/keepalive, в то время как secure worker не получает процессор во время повторяющихся 2-секундных блокировок.
+- `crates/rsk-display/src/presence.rs::confirm_wait` явно вызывает `u.wake()` перед отрисовкой FIDO confirmation. Но это не спасает от ситуации, когда ambient status task повторно обнаруживает активный GPIO18 и синхронно блокирует общий thread executor.
+- ResetCard/CCID и FIDO dispatch обрабатываются `Worker::run`; при starved worker соответствующие команды PicoForge могут оставаться без ответа, несмотря на сохранённое USB enumeration.
+
+Вывод: сильнейшая текущая причина двухсекундного мигания и недоступности команд — постоянно/ложно активный GPIO18 (PWR KEY / SYS_OUT), который запускает sleep + 2 s blocking release wait в status task и starves worker. Это объясняет одновременно экранный цикл, FIDO unlock failure, reset failure и сохранённое USB enumeration. Электрический уровень GPIO18 на физической плате пока не измерен, поэтому аппаратный источник ложного active-low состояния остаётся гипотезой.
+
+Следующий диагностический шаг: собрать отдельный UF2 с `WAKE_PIN=none` для `board-waveshare-amoled-18` (сенсорное пробуждение остаётся доступным), не менять остальные параметры. Проверить CI/CodeQL, извлечь UF2 и проверить его структуру/хеш. На плате проверить, исчезло ли мигание и восстановились ли FIDO unlock и reset. Не сливать PR #8 без явного согласия.
