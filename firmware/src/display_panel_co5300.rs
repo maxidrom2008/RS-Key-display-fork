@@ -267,16 +267,10 @@ impl Panel {
     fn present_scaled_row(&mut self, rect: rsk_ui::Rect, pixels: &[u8]) {
         let x0 = rsk_co5300::ui_edge_to_panel(rect.x, rsk_ui::PANEL_W, rsk_co5300::PANEL_W);
         let y0 = rsk_co5300::ui_edge_to_panel(rect.y, rsk_ui::PANEL_H, rsk_co5300::PANEL_H);
-        let x1 = rsk_co5300::ui_edge_to_panel(
-            rect.x + rect.w,
-            rsk_ui::PANEL_W,
-            rsk_co5300::PANEL_W,
-        );
-        let y1 = rsk_co5300::ui_edge_to_panel(
-            rect.y + rect.h,
-            rsk_ui::PANEL_H,
-            rsk_co5300::PANEL_H,
-        );
+        let x1 =
+            rsk_co5300::ui_edge_to_panel(rect.x + rect.w, rsk_ui::PANEL_W, rsk_co5300::PANEL_W);
+        let y1 =
+            rsk_co5300::ui_edge_to_panel(rect.y + rect.h, rsk_ui::PANEL_H, rsk_co5300::PANEL_H);
         if x0 >= x1 || y0 >= y1 {
             return;
         }
@@ -284,8 +278,8 @@ impl Panel {
         let physical = rsk_ui::Rect::new(x0, y0, x1 - x0, y1 - y0);
         let mut row = [0; rsk_co5300::PANEL_W as usize * 2];
         for px in x0..x1 {
-            let sx = ((u32::from(px) * u32::from(rsk_ui::PANEL_W))
-                / u32::from(rsk_co5300::PANEL_W)) as u16;
+            let sx = ((u32::from(px) * u32::from(rsk_ui::PANEL_W)) / u32::from(rsk_co5300::PANEL_W))
+                as u16;
             let source = usize::from(sx - rect.x) * 2;
             let target = usize::from(px - x0) * 2;
             row[target..target + 2].copy_from_slice(&pixels[source..source + 2]);
@@ -494,16 +488,9 @@ impl DrawTarget for Panel {
                 continue;
             }
             let logical_y = y as u16;
-            let py0 = rsk_co5300::ui_edge_to_panel(
-                logical_y,
-                rsk_ui::PANEL_H,
-                rsk_co5300::PANEL_H,
-            );
-            let py1 = rsk_co5300::ui_edge_to_panel(
-                logical_y + 1,
-                rsk_ui::PANEL_H,
-                rsk_co5300::PANEL_H,
-            );
+            let py0 = rsk_co5300::ui_edge_to_panel(logical_y, rsk_ui::PANEL_H, rsk_co5300::PANEL_H);
+            let py1 =
+                rsk_co5300::ui_edge_to_panel(logical_y + 1, rsk_ui::PANEL_H, rsk_co5300::PANEL_H);
             for px in x0..x1 {
                 let sx = ((u32::from(px) * u32::from(rsk_ui::PANEL_W))
                     / u32::from(rsk_co5300::PANEL_W)) as u16;
@@ -537,8 +524,7 @@ impl DrawTarget for Panel {
             rsk_co5300::PANEL_H,
         ));
         self.open_pixel_stream();
-        let mut remaining =
-            usize::from(rsk_co5300::PANEL_W) * usize::from(rsk_co5300::PANEL_H) * 2;
+        let mut remaining = usize::from(rsk_co5300::PANEL_W) * usize::from(rsk_co5300::PANEL_H) * 2;
         while remaining != 0 {
             let len = remaining.min(chunk.len());
             block_on(self.qspi.write(&chunk[..len]));
@@ -597,4 +583,3 @@ impl DrawTarget for Panel {
         Ok(())
     }
 }
-
