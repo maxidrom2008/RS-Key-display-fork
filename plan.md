@@ -296,3 +296,12 @@ PR #7 уже влит в `test`. PR #8 содержит исправление �
 - Дополнительные коммиты: fb007cb (direct drawing scaling), c37a634 (DMA band batching), 94470e5 (direct marquee row mapping), 6ef1c21 (documentation), 7f1a880 (cleanup import).
 
 CI для последнего набора изменений ещё должен быть проверен; ни сборка, ни UF2 пока не подтверждены.
+
+
+### Исправление CI после коммита 7f1a880
+
+- Разобран лог job `check-core` run `49628388200`: единственная причина падения — `cargo fmt --check`, который обнаружил форматирование в `crates/rsk-co5300/src/lib.rs`, `crates/rsk-co5300/src/tests.rs` и `firmware/src/display_panel_co5300.rs`.
+- Внесено форматирование по точному diff rustfmt в трёх файлах; функциональный код не менялся.
+- Коммиты форматирования: `094cad3`, `10db53c`, `a8fc170`.
+- В этом же CI run board-specific `waveshare-amoled-18` build и упаковка UF2 завершились успешно; остальные firmware flavors тоже успешны. CodeQL завершился успешно.
+- Нужно дождаться CI на новом head и подтвердить, что `check-core` проходит полностью; затем проверить host tests и свежий UF2. До этого новую прошивку не публиковать.
