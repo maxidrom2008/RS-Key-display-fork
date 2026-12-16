@@ -356,5 +356,5 @@ CI для последнего набора изменений ещё долже
 - Извлечён UF2 размером 2,938,880 байт (5,740 блоков), SHA-256 `2edddca280861603ca125dcf5b31bdb4ad80456092940307b40d5e8339e951a7`.
 - Статическая проверка UF2 прошла: первый блок имеет magic markers `0x0A324655` / `0x9E5D5157`, flags `0xA000`, адрес `0x10FFFF00`, payload 256, block 0 of 2, family ID `0xE48BFF57`; остальные 5,739 блоков имеют family ID `0xE48BFF59`, корректные индексы и magic markers.
 - Новый файл сохранён как `/mnt/data/firmware-board-waveshare-amoled-18-verified.uf2`. Старый UF2 SHA `7182d828...` не использовать.
-- PR #8 остаётся open, base = `test`, head PR = `1d8cccda724d025eceab255bee9bcdcba6b3cb07`; workflow runs проверяли merge-кандидат с code head `677ebae...`. PR не слит.
+- PR #8 остаётся open, base = `test`, head PR after this plan-only commit = `b064567c9fd715c2077d74acf9b2ba5cb3a34c47`; workflow runs проверяли merge-кандидат с code head `677ebae...`. PR не слит.
 - Важно: CI, board build и структура UF2 подтверждены; физическая работа дисплея 368×448, стабильность изображения, CST820 touch и sleep/wake на реальной плате пока не подтверждены. Следующий шаг — пользовательская проверка именно нового UF2 на целевой ревизии CO5300 + CST820. Не утверждать аппаратное исправление до результата.
