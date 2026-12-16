@@ -38,6 +38,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- **CO5300 AMOLED geometry and touch mapping.** Scale the retained 240×320 UI to the physical 368×448 panel and map CST820 touch coordinates back to UI space; cover retained and direct drawing paths. **bcdDevice → 0x0BFE.**
+
 - **Firmware GPIO pin-ownership refactor.** Refactors the display CS pin construction; no behaviour change. **bcdDevice → 0x0BFD.**
 
 - **Waveshare RP2350-Touch-AMOLED-1.8 V2 support.** Adds the CO5300 4-bit QSPI PIO/DMA panel driver, CST820 touch parsing and the `waveshare-amoled-18` board preset, with a dedicated GitHub Actions firmware flavor. Existing ST7789/CST328/CST3530 boards remain supported. **bcdDevice → 0x0BFC.**

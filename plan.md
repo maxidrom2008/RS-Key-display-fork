@@ -330,3 +330,15 @@ CI для последнего набора изменений ещё долже
 - В run `49722071336` change detection подтвердил `firmware=true`, `docs_only=false`; flavor matrix запустилась. В первом ответе API jobs была только первая страница списка, поэтому отсутствие строки `board-waveshare-amoled-18` ещё не означает, что job пропущена; проверить пагинацию jobs и найти именно эту строку.
 - Следующий шаг: проверить все jobs последнего run (включая пагинацию), дождаться нового CI для коммита с `.div_ceil()`, убедиться, что `check-core` и `board-waveshare-amoled-18` успешны, затем проверить свежий UF2 и его E10 absolute block.
 - Старый UF2 SHA-256 `7182d828...` не использовать. PR #8 остаётся открытым, base = `test`; не сливать без явного согласия пользователя.
+
+
+### BCD gate и повторная проверка CI (16.12.2026)
+
+- CI run `49826320509` завершился failure на code head `63dbfe76bdbcaa00c10ce9774d09d9923dc4e63a`; CodeQL run `49826320410` — success.
+- Проверены все jobs через REST pagination `per_page=100`: целевой flavor `flavors (board-waveshare-amoled-18, --features display, BOARD=waveshare-amoled-18)` завершился success (job ID `153522330067`).
+- Единственный блокер — `check-core` (job ID `153522327835`): gate `bcd bump + CHANGELOG` сообщил, что три поставляемых файла CO5300/display изменились после предыдущего bump `823cff32`. Gate требует увеличить `config.device_release` в `firmware/src/main.rs` и записать причину в `CHANGELOG.md`.
+- Текущее значение прочитано непосредственно из `firmware/src/main.rs`: `0x0BFD`. Увеличено до `0x0BFE`.
+- В `CHANGELOG.md` добавлена запись о масштабировании UI 240×320 на физическую панель 368×448 и обратном преобразовании CST820 touch координат.
+- Коммиты: changelog `801d46339d82e10ee42b9fa5d032e11d40808eab`; bcdDevice `e02bb14a4f1d25d36c86728aee5180f243714773`.
+- Следующий шаг: проверить новый CI и CodeQL для актуального head; убедиться, что `check-core` проходит и целевой board flavor успешно упаковывает UF2. Затем скачать только артефакт из нового run, проверить RP2350-E10 absolute block и SHA-256. Старый UF2 SHA `7182d828...` не использовать.
+- PR #8 остаётся открытым, base = `test`; не сливать без явного согласия. Физическая работа дисплея/touch всё ещё не подтверждена.
