@@ -37,5 +37,5 @@ tp_rst = 5
 # AMOLED: CO5300 demo runs without display inversion (no 0x21 command).
 invert_colors = false
 # Diagnostic build: disable the GPIO wake input; wake by CST820 touch only.
-wake_pin = "none"
+wake_pin = 18
 wake_active_high = false
