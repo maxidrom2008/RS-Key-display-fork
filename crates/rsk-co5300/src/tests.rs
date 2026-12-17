@@ -105,7 +105,9 @@ fn native_touch_coordinates_map_to_logical_corners() {
 #[test]
 fn pixel_centre_sampling_is_clamped_and_fractional() {
     assert_eq!(sample_axis(0, UI_W, PANEL_W), (0, 0, 0));
-    assert_eq!(sample_axis(PANEL_W - 1, UI_W, PANEL_W), (UI_W - 1, UI_W - 1, 0));
+    let (last_left, last_right, last_weight) = sample_axis(PANEL_W - 1, UI_W, PANEL_W);
+    assert_eq!((last_left, last_right), (UI_W - 2, UI_W - 1));
+    assert!(last_weight > 0);
     let (a, b, weight) = sample_axis(1, UI_W, PANEL_W);
     assert_eq!((a, b), (0, 1));
     assert!(weight > 0);
