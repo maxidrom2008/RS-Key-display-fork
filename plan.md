@@ -524,3 +524,11 @@ CI для f2d73fb: форматирование прошло, host-компил�
 - На момент последней проверки оба workflow ещё выполнялись/ожидали запуска. В CI стартовали jobs docs, changes и assurance; miri-smoke был skipped по условиям workflow. Остальные jobs ещё не появились в выдаче или ожидают матричного fan-out.
 - PR head теперь включает документальный commit 0eb458cd79a02f4176929039f7c73517b23910d7 с [skip ci]; CI/CodeQL относятся к непосредственному предшествующему кодовому коммиту 20bedd8864a807a04cd4be5343b8efe6105952df, не путать эти SHA.
 - Следующее действие: повторно проверить завершение run 50132160108/50132159892, матрицу flavor jobs и результаты check-core.
+
+
+Дополнительная проверка CI run 50132160108:
+- Job changes завершилась success и определила firmware scope; создана матрица flavor jobs.
+- check-core (ID 154582249964), assurance (154582116997), proofs (154582250041) и ряд knob/flavor jobs были в работе; interop ожидала runner. На момент проверки сам run показывал queued/in progress, финального conclusion ещё нет.
+- В появившемся списке flavor jobs были default, fips/strong-pin/PQC и другие варианты; board-specific строки Waveshare AMOLED ещё не отображались в первой порции списка. После завершения генерации матрицы обязательно проверить наличие штатного board-waveshare-amoled-18 и диагностического board-waveshare-amoled-18-touch-wake.
+- CodeQL run 50132159892 на момент последней проверки queued.
+- Никакой новый UF2 не выдавать, пока полный CI, оба board jobs, CodeQL и статическая проверка artifact не завершены успешно.
