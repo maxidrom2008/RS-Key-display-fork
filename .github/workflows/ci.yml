@@ -332,6 +332,11 @@ jobs:
           - name: board-waveshare-amoled-18
             args: "--features display"
             env: "BOARD=waveshare-amoled-18"
+          # Diagnostic-only image: keep the CST820 touch controller, but bypass
+          # the GPIO18 PWR KEY wake input to test the suspected blocking wake loop.
+          - name: board-waveshare-amoled-18-touch-wake
+            args: "--features display"
+            env: "BOARD=waveshare-amoled-18 WAKE_PIN=none"
           - name: board-abrobot-4m
             args: ""
             env: "BOARD=abrobot-4m"
