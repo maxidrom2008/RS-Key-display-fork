@@ -329,14 +329,22 @@ impl Panel {
             }
             let row_start = band_rows * row_bytes;
             for px in x0..x1 {
-                let (sx0, sx1, fx) = rsk_co5300::sample_axis(px, rsk_ui::PANEL_W, rsk_co5300::PANEL_W);
+                let (sx0, sx1, fx) =
+                    rsk_co5300::sample_axis(px, rsk_ui::PANEL_W, rsk_co5300::PANEL_W);
                 let a = usize::from(sx0) * 2;
                 let b = usize::from(sx1) * 2;
                 let top_left = u16::from_be_bytes([source_top[a], source_top[a + 1]]);
                 let top_right = u16::from_be_bytes([source_top[b], source_top[b + 1]]);
                 let bottom_left = u16::from_be_bytes([source_bottom[a], source_bottom[a + 1]]);
                 let bottom_right = u16::from_be_bytes([source_bottom[b], source_bottom[b + 1]]);
-                let pixel = rsk_co5300::bilinear_rgb565(top_left, top_right, bottom_left, bottom_right, fx, fy);
+                let pixel = rsk_co5300::bilinear_rgb565(
+                    top_left,
+                    top_right,
+                    bottom_left,
+                    bottom_right,
+                    fx,
+                    fy,
+                );
                 let target = row_start + usize::from(px - x0) * 2;
                 physical_band[target..target + 2].copy_from_slice(&pixel.to_be_bytes());
             }
