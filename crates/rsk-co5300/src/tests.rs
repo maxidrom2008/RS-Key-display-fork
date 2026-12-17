@@ -116,9 +116,18 @@ fn pixel_centre_sampling_is_clamped_and_fractional() {
 
 #[test]
 fn bilinear_rgb565_preserves_endpoints_and_blends_midpoint() {
-    assert_eq!(bilinear_rgb565(0xF800, 0x07E0, 0x001F, 0xFFFF, 0, 0), 0xF800);
-    assert_eq!(bilinear_rgb565(0xF800, 0x07E0, 0x001F, 0xFFFF, 255, 0), 0x07E0);
-    assert_eq!(bilinear_rgb565(0xF800, 0x07E0, 0x001F, 0xFFFF, 0, 255), 0x001F);
+    assert_eq!(
+        bilinear_rgb565(0xF800, 0x07E0, 0x001F, 0xFFFF, 0, 0),
+        0xF800
+    );
+    assert_eq!(
+        bilinear_rgb565(0xF800, 0x07E0, 0x001F, 0xFFFF, 255, 0),
+        0x07E0
+    );
+    assert_eq!(
+        bilinear_rgb565(0xF800, 0x07E0, 0x001F, 0xFFFF, 0, 255),
+        0x001F
+    );
     let mid = bilinear_rgb565(0xF800, 0x07E0, 0x001F, 0xFFFF, 128, 128);
     assert_ne!(mid, 0xF800);
     assert_ne!(mid, 0x07E0);
