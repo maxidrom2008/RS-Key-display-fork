@@ -295,9 +295,8 @@ impl Panel {
 
     fn present_rect(&mut self, scene: &rsk_ui::scene::Scene, rect: rsk_ui::Rect) {
         // The retained UI remains in its well-tested 240x320 coordinate space.
-        // Expand each logical pixel to the CO5300's native 368x448 GRAM while
-        // streaming, so layout, damage tracking and touch hit-tests share one
-        // logical geometry without allocating a full framebuffer.
+        // Resample the logical 240x320 scene at physical pixel centres with
+        // bilinear RGB565 interpolation before streaming to the 368x448 panel.
         self.sync_brightness();
         let x0 = rsk_co5300::ui_edge_to_panel(rect.x, rsk_ui::PANEL_W, rsk_co5300::PANEL_W);
         let y0 = rsk_co5300::ui_edge_to_panel(rect.y, rsk_ui::PANEL_H, rsk_co5300::PANEL_H);
@@ -312,24 +311,34 @@ impl Panel {
         const BAND_ROWS: usize = 8;
         let physical = rsk_ui::Rect::new(x0, y0, x1 - x0, y1 - y0);
         let row_bytes = usize::from(physical.w) * 2;
-        let mut logical_row = [0; rsk_ui::PANEL_W as usize * 2];
+        let full_scene = rsk_ui::Rect::new(0, 0, rsk_ui::PANEL_W, rsk_ui::PANEL_H);
+        let mut source_top = [0; rsk_ui::PANEL_W as usize * 2];
+        let mut source_bottom = [0; rsk_ui::PANEL_W as usize * 2];
         let mut physical_band = [0; rsk_co5300::PANEL_W as usize * BAND_ROWS * 2];
         let mut band_rows = 0usize;
         self.begin_window(physical);
         self.open_pixel_stream();
 
         for py in y0..y1 {
-            let source_y = ((u32::from(py) * u32::from(rsk_ui::PANEL_H))
-                / u32::from(rsk_co5300::PANEL_H)) as u16;
-            scene.raster_band(rect, source_y, 1, &mut logical_row);
+            let (sy0, sy1, fy) = rsk_co5300::sample_axis(py, rsk_ui::PANEL_H, rsk_co5300::PANEL_H);
+            scene.raster_band(full_scene, sy0, 1, &mut source_top);
+            if sy1 == sy0 {
+                source_bottom.copy_from_slice(&source_top);
+            } else {
+                scene.raster_band(full_scene, sy1, 1, &mut source_bottom);
+            }
             let row_start = band_rows * row_bytes;
             for px in x0..x1 {
-                let source_x = ((u32::from(px) * u32::from(rsk_ui::PANEL_W))
-                    / u32::from(rsk_co5300::PANEL_W)) as u16;
-                let source_offset = usize::from(source_x - rect.x) * 2;
-                let target_offset = row_start + usize::from(px - x0) * 2;
-                physical_band[target_offset..target_offset + 2]
-                    .copy_from_slice(&logical_row[source_offset..source_offset + 2]);
+                let (sx0, sx1, fx) = rsk_co5300::sample_axis(px, rsk_ui::PANEL_W, rsk_co5300::PANEL_W);
+                let a = usize::from(sx0) * 2;
+                let b = usize::from(sx1) * 2;
+                let top_left = u16::from_be_bytes([source_top[a], source_top[a + 1]]);
+                let top_right = u16::from_be_bytes([source_top[b], source_top[b + 1]]);
+                let bottom_left = u16::from_be_bytes([source_bottom[a], source_bottom[a + 1]]);
+                let bottom_right = u16::from_be_bytes([source_bottom[b], source_bottom[b + 1]]);
+                let pixel = rsk_co5300::bilinear_rgb565(top_left, top_right, bottom_left, bottom_right, fx, fy);
+                let target = row_start + usize::from(px - x0) * 2;
+                physical_band[target..target + 2].copy_from_slice(&pixel.to_be_bytes());
             }
             band_rows += 1;
             if band_rows == BAND_ROWS {
