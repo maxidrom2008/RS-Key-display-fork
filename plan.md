@@ -432,3 +432,18 @@ CI для последнего набора изменений ещё долже
 Реализовать отдельную CI matrix row `board-waveshare-amoled-18-touch-wake` с `BOARD=waveshare-amoled-18 WAKE_PIN=none`, чтобы получать отдельный artifact `firmware-board-waveshare-amoled-18-touch-wake-<sha>`. Обычный artifact `board-waveshare-amoled-18` остаётся штатным и не меняется.
 
 Это диагностический CI artifact, а не новый штатный board preset или релиз; не менять `device_release` и не выдавать его как релизную прошивку. После CI проверить UF2 на absolute block RP2350-E10 и SHA-256, затем пользователь должен испытать его на физической плате. Результат аппаратного теста пока неизвестен. Не менять `main` и не сливать PR #8 без явного согласия.
+
+
+## 14. Диагностический UF2 собран и статически проверен (17.12.2026)
+
+Изменения:
+- Коммит `2fb372f8fa5f76ee89a086c87346d2fd36fa1362` добавил CI matrix row `board-waveshare-amoled-18-touch-wake` с `BOARD=waveshare-amoled-18 WAKE_PIN=none`; штатная строка и TOML платы остались без изменения.
+- Лог job `154053109406` подтверждает точную команду: `nix develop -c env BOARD=waveshare-amoled-18 WAKE_PIN=none bash scripts/build.sh --features display`.
+- CI run `49978313409` завершился `success`; все 44 jobs завершены без failure, включая `check-core`, `proofs`, `check`, обычную board build и диагностическую board build. CodeQL run `49978313410` завершился `success` (Python и Rust).
+- Artifact ID `17082782380`, имя `firmware-board-waveshare-amoled-18-touch-wake-be89e717fb2cc12c44b4b7435f6c74c65a7c9f43`; внутри `firmware-board-waveshare-amoled-18-touch-wake.uf2`.
+- UF2: 2,938,880 bytes, 5,740 blocks, SHA-256 `e0a2b9ee60176ff7c69cc4556149ef2223905a2b32cafda81b07523c0aa99024`.
+- Статическая проверка всех 5,740 UF2 blocks успешна: 5,739 обычных RP2350 family blocks (`0xe48bff59`) и ровно один RP2350-E10 absolute family block (`0xe48bff57`) по адресу `0x10ffff00`.
+- Обычный artifact `firmware-board-waveshare-amoled-18` также собран отдельно; диагностическая сборка не подменила штатную.
+- Локальная копия проверенного диагностического UF2: `/mnt/data/firmware-waveshare-amoled-18-touch-wake-diagnostic.uf2`.
+
+Следующий шаг: пользователь прошивает именно диагностический UF2 и проверяет цикл погасания экрана, FIDO unlock и reset. Это статическая/CI проверка; физическое поведение платы пока не подтверждено. После получения результата локализовать причину дальше. PR #8 остаётся открытым, base `test`; не сливать без явного согласия.
