@@ -140,24 +140,17 @@ fn the_auto_lock_fires_once() {
 
 #[test]
 fn the_power_button_sleeps_and_its_press_is_consumed() {
-    // One press toggles sleep exactly once — `wait_wake_release` must not leave the
-    // press standing for the next poll to read again.
     let env = Env::new();
     let mut ui = env.ui(Pad::idle());
     ui.hooks.press_wake(1);
     assert!(ui.sleep_button_pressed());
     assert!(ui.asleep);
-    assert!(
-        !ui.wake_pressed(),
-        "the press was spent by the release wait"
-    );
     assert!(!ui.sleep_button_pressed());
+    assert!(!ui.wake_latched);
 }
 
 #[test]
 fn an_unpressed_wake_button_costs_a_modal_nothing() {
-    // Every blocking on-device loop polls this once per tick; a board with no wake
-    // button (`WAKE_PIN=none`) must not pay a release wait for the reading.
     let env = Env::new();
     let mut ui = env.ui(Pad::idle());
     let start = Instant::now();
@@ -167,20 +160,33 @@ fn an_unpressed_wake_button_costs_a_modal_nothing() {
 }
 
 #[test]
-fn a_held_wake_button_is_consumed_or_bounded_without_oscillating_sleep() {
-    for held in [3, u32::MAX] {
-        let env = Env::new();
-        let mut ui = env.ui(Pad::idle());
-        ui.hooks.press_wake(held);
-        let start = Instant::now();
-        assert!(ui.sleep_button_pressed());
+fn a_wake_press_is_consumed_once_and_rearmed_only_after_release() {
+    let env = Env::new();
+    let mut ui = env.ui(Pad::idle());
+    ui.hooks.press_wake(3);
+    assert!(ui.sleep_button_pressed());
+    assert!(ui.asleep);
+    for _ in 0..3 {
+        assert!(!ui.sleep_button_pressed());
         assert!(ui.asleep);
-        if held == u32::MAX {
-            assert!(start.elapsed() >= Duration::from_millis(WAKE_RELEASE_TIMEOUT_MS));
-            assert!(start.elapsed() < Duration::from_secs(10));
-            assert!(ui.wake_pressed());
-        } else {
-            assert!(!ui.wake_pressed());
-        }
     }
+    ui.hooks.press_wake(0);
+    assert!(!ui.sleep_button_pressed());
+    ui.hooks.press_wake(1);
+    assert!(ui.sleep_button_pressed());
+}
+
+#[test]
+fn a_stuck_wake_input_never_blocks_or_retriggers() {
+    let env = Env::new();
+    let mut ui = env.ui(Pad::idle());
+    ui.hooks.press_wake(u32::MAX);
+    let start = Instant::now();
+    assert!(ui.sleep_button_pressed());
+    assert!(ui.asleep);
+    for _ in 0..20 {
+        assert!(!ui.sleep_button_pressed());
+        assert!(ui.asleep);
+    }
+    assert!(start.elapsed() < Duration::from_millis(500));
 }

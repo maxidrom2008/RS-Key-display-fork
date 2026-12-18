@@ -172,26 +172,17 @@ where
     /// ambient screen, not the black sleep frame — and the gesture is consumed so
     /// it is not read as a tap on whatever it woke to.
     fn tick_asleep(&mut self) {
-        if !(self.touch.read().is_some() || self.wake_pressed()) {
+        let wake_button = self.take_wake_press();
+        let touch = self.touch.read().is_some();
+        if !(touch || wake_button) {
             return;
         }
         self.wake();
         note_local_activity();
-        // Woke from sleep: a host ceremony may have added or removed a passkey
-        // while the panel was dark, so Home's card is refreshed before painting.
         let screen = self.ambient_screen(true);
         self.paint(screen);
-        // Nothing has been touched on this frame yet. The release wait below is
-        // bounded, so a finger held through it returns with the contact still
-        // down — and since `screen` is unchanged on the next tick there is no
-        // repaint to disarm, so `armed_touch` would hand the wake press to the
-        // freshly painted screen as a deliberate tap (on a fresh device:
-        // "Continue without PIN"). `wait_wake_release` does not cover it — it
-        // polls the wake *button*, which a touch-wake never pressed.
+        // Disarm until a no-contact sample arrives; no blocking release wait.
         self.touch_armed = false;
-        self.touch
-            .wait_release(Instant::now(), Duration::from_millis(1000));
-        self.wait_wake_release();
     }
 
     /// Repaint the ambient screen if it changed, then pulse the liveness overlay.
@@ -321,12 +312,10 @@ where
         if !matches!(kind, StatusKind::Idle | StatusKind::Boot) {
             return false;
         }
-        if self.wake_pressed() {
-            // The wake button doubles as a manual "sleep now" while awake (also
-            // locks, like any sleep, when a PIN is set).
+        if self.take_wake_press() {
+            // A new press sleeps once; release is observed on a later poll.
             note_local_activity();
             self.enter_sleep();
-            self.wait_wake_release();
             return true;
         }
         let Some(p) = self.armed_touch() else {

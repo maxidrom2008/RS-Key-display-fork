@@ -38,6 +38,8 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- **Non-blocking AMOLED wake-button handling.** Consume each GPIO wake press once and re-arm only after release; remove the two-second thread-mode wait so a held or stuck GPIO cannot starve the USB worker and touch processing. Touch wake is also consumed without a blocking release wait. **bcdDevice → 0x0C00.**
+
 - **CO5300 retained-rendering pixel-centre sampling.** Replace nearest-neighbour scaling with centre-aligned bilinear RGB565 sampling to improve text and edge rendering on the 368×448 panel. **bcdDevice → 0x0BFF.**
 
 
