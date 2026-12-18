@@ -532,3 +532,15 @@ CI для f2d73fb: форматирование прошло, host-компил�
 - В появившемся списке flavor jobs были default, fips/strong-pin/PQC и другие варианты; board-specific строки Waveshare AMOLED ещё не отображались в первой порции списка. После завершения генерации матрицы обязательно проверить наличие штатного board-waveshare-amoled-18 и диагностического board-waveshare-amoled-18-touch-wake.
 - CodeQL run 50132159892 на момент последней проверки queued.
 - Никакой новый UF2 не выдавать, пока полный CI, оба board jobs, CodeQL и статическая проверка artifact не завершены успешно.
+
+
+## 19. Исправление BCD gate после sampler/font refactor (18.12.2026)
+
+Проверен CI run `50132160108` для кодового коммита `20bedd8864a807a04cd4be5343b8efe6105952df`:
+- Единственная упавшая job — `check-core`, ID `154582249964`; CodeQL run `50132159892` проверяется отдельно.
+- Форматирование, cargo checks/tests, audit/deny/gitleaks, ci-scope self-test и остальные ранние проверки в check.sh прошли.
+- Ошибка возникла на BCD gate: после предыдущего bump-коммита `677ebae2ea5ea4f536dc04a30f7a4d830b479f48` были изменены `crates/rsk-co5300/src/lib.rs::sample_axis` и `firmware/src/display_panel_co5300.rs` при улучшении sampling/rendering. Gate требует bump `device_release` при любом изменении shipped firmware code, даже если поведение сохраняется; здесь визуальный вывод намеренно меняется.
+- Предыдущее значение в `firmware/src/main.rs` было `0x0BFE`. Исправление оформлено атомарно: `device_release` увеличен до `0x0BFF`, а в `CHANGELOG.md` добавлена запись об улучшении centre-aligned bilinear RGB565 sampling для CO5300.
+- Код, CHANGELOG и этот план включены в один commit, чтобы release gate не видел частичного состояния.
+
+Следующий шаг: проверить новый CI/CodeQL для commit с bump `0x0BFF`; подтвердить, что `check-core` проходит BCD gate и что в matrix реально присутствуют штатная `board-waveshare-amoled-18` и диагностическая `board-waveshare-amoled-18-touch-wake`. При успехе проверить artifact/UF2 и E10 absolute block. UF2 пока не выдавать; PR #8 оставить открытым, `main` не менять.

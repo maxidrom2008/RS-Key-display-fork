@@ -38,6 +38,9 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- **CO5300 retained-rendering pixel-centre sampling.** Replace nearest-neighbour scaling with centre-aligned bilinear RGB565 sampling to improve text and edge rendering on the 368×448 panel. **bcdDevice → 0x0BFF.**
+
+
 - **CO5300 AMOLED geometry and touch mapping.** Scale the retained 240×320 UI to the physical 368×448 panel and map CST820 touch coordinates back to UI space; cover retained and direct drawing paths. **bcdDevice → 0x0BFE.**
 
 - **Firmware GPIO pin-ownership refactor.** Refactors the display CS pin construction; no behaviour change. **bcdDevice → 0x0BFD.**
