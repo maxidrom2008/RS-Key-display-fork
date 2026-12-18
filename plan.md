@@ -549,3 +549,23 @@ CI для f2d73fb: форматирование прошло, host-компил�
 Проверка после исправления BCD gate:
 - Новый кодовый commit `82b5e42db0827b528d67621d22f8e23fb43481b6` подтверждён как актуальный head PR #8; base `test`, PR открыт, не merged.
 - Сразу после обновления ветки `fetch_commit_workflow_runs` для нового SHA ещё не вернул CI/CodeQL runs. Это означает только, что новые проверки пока не обнаружены; не считать их успешными и не выдавать UF2. Проверить появление запусков повторно.
+
+
+## 20. Успешный CI/CodeQL и проверка обоих Waveshare AMOLED UF2 (18.12.2026)
+
+Проверено по GitHub для кодового commit `82b5e42db0827b528d67621d22f8e23fb43481b6`:
+- CI run `50217731876`, run #363: `success`; всего 44 jobs, 43 success и один условно skipped (`miri-smoke`). `check-core` job `154877632440` прошла полностью, включая fmt/clippy/host tests/firmware builds/audit/deny/gitleaks и BCD gate.
+- CodeQL run `50217731899`: `success`.
+- Обычная board job `154877632996` (`BOARD=waveshare-amoled-18`) success; artifact ID `17193107787`, имя `firmware-board-waveshare-amoled-18-7d789f2413f6cd8f6b9b968fb144bb5e3709f5e1`.
+- Диагностическая board job `154877633062` (`BOARD=waveshare-amoled-18 WAKE_PIN=none`) success; artifact ID `17192493886`, имя `firmware-board-waveshare-amoled-18-touch-wake-7d789f2413f6cd8f6b9b968fb144bb5e3709f5e1`.
+- Логи обеих jobs подтверждают добавление RP2350-E10 absolute block с target `0x10ffff00` перед упаковкой UF2.
+
+Скачанные и распакованные из этих artifact UF2 проверены локально:
+- Оба файла: 2,938,880 bytes, 5,740 blocks, все UF2 magic/footer корректны; ровно 5,739 blocks с family ID `0xe48bff59` и один E10 absolute block с family ID `0xe48bff57`, адрес `0x10ffff00`, payload 256 bytes.
+- Обычная прошивка SHA-256: `c604ea75612294ea31577597c2a5f88c3611a958789f60cfba69669ebf2aa934`.
+- Диагностическая touch-wake прошивка SHA-256: `a1111c305f3e00fdba814f44e01388b03e20dd32c22db254807bdf00e64c4282`.
+- Проверенные локальные файлы в текущей рабочей сессии: `/mnt/data/waveshare-standard.uf2` и `/mnt/data/waveshare-touch-wake.uf2`.
+
+PR #8 остаётся open, base `test`, merge не выполнялся. Текущий PR head перед этим документальным обновлением: `073f04d7d528a831be462cd7aaa7e3bbefc22040`; кодовый commit с успешными проверками — `82b5e42db0827b528d67621d22f8e23fb43481b6`. `main` не менялся.
+
+Следующий шаг: передать пользователю два проверенных UF2 с чётким различием штатного и диагностического вариантов. Рекомендовать диагностический touch-wake вариант, поскольку пользователь ранее подтвердил, что именно отключение GPIO18 устранило зависания. Пользовательская проверка шрифта после bilinear sampler ещё не выполнена; не утверждать, что качество шрифта физически подтверждено. Не сливать PR #8 без явного согласия.
