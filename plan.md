@@ -821,3 +821,11 @@ PR #8 head перед этой записью: `d2cbceff3fb4d414f4e7f913f3395145
 3. Проверить UF2 E10 absolute block и только затем передать новый стандартный Waveshare UF2 пользователю.
 4. Пользовательская проверка должна сравнить поведение нового 0x0C01 с предыдущим 0x0C00. До физического теста не считать мерцание исправленным.
 5. PR #8 остаётся открытым, base `test`; не сливать без отдельного разрешения, `main` не менять.
+
+
+### CI status snapshot (2026-12-18 17:55 UTC)
+- Code commit under test: `d5931e0a5561724e30bd92df76446c4698871969`.
+- CI run `50354501992` (run 366): `pending`; jobs/artifacts endpoint returned no entries while queued.
+- CodeQL run `50354502116` (run 286): `in_progress`.
+- PR #8 live head after documentation commit: `cab1f1f9535c32e8bc1c711fd70f1433f55fe299`; base `test`, state open, not merged.
+- No UF2 from the new clock configuration is available yet. Do not send an artifact until the board matrix succeeds and its UF2 E10 block is checked.
