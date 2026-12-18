@@ -255,12 +255,12 @@ const _: () = assert!(
 // Override via BOARD=<name> or individual PK_DISPLAY_* env vars.
 #[cfg(feature = "display")]
 const BUILD_DISPLAY_SPI_FREQ_HZ: u32 = env_u32(env!("PK_DISPLAY_SPI_FREQ_HZ"));
-/// The display build's system clock. The panel's PIO program spends two instructions
-/// per serial bit, so `clk_sys` has to be exactly twice `display.spi_freq_hz` for the
-/// divider to be 1 — which is what puts this above the RP2350's rated 150 MHz. The
-/// trade is written down in docs/limitations.md; the const assert below is what stops
-/// a board file from moving one half of it without the other.
-#[cfg(feature = "display")]
+/// The Touch-LCD path retains its existing 160/80 MHz setting. The Waveshare
+/// CO5300 AMOLED path uses 150/75 MHz so RP2350 clk_sys stays within its
+/// 150 MHz rating; the PIO divider remains exactly 1 in both configurations.
+#[cfg(all(feature = "display", display_tp = "cst820"))]
+const BUILD_DISPLAY_SYS_CLOCK_HZ: u32 = 150_000_000;
+#[cfg(all(feature = "display", not(display_tp = "cst820")))]
 const BUILD_DISPLAY_SYS_CLOCK_HZ: u32 = 160_000_000;
 
 #[cfg(feature = "display")]
@@ -1007,7 +1007,7 @@ async fn main(spawner: Spawner) {
     let phy = _phy;
     let rng_ref = RNG_CELL.init(RefCell::new(rng));
 
-    let device_release: u16 = 0x0C00;
+    let device_release: u16 = 0x0C01;
 
     {
         let (manufacturer, product) = if usb_vid == YUBICO_VID {
