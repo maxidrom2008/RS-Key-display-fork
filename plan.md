@@ -858,3 +858,27 @@ PR #8 head перед этой записью: `d2cbceff3fb4d414f4e7f913f3395145
 - Новый CodeQL run `50457330226`: in_progress.
 - PR #8 live head после plan update будет отдельным документационным commit; code run привязан к `cbad583...`. PR остаётся open/base test/not merged.
 - Старый run `50354501992` остаётся failed исключительно на bcd gate; его Waveshare artifacts `0x0C01` не выдавать.
+
+
+## 33. Проверка стандартного Waveshare UF2 из CI run 50457330217 (2026-12-19)
+
+- CodeQL run 50457330226 завершился success.
+- CI run 50457330217 относится к firmware commit cbad583a6e430bd486e5c0d6e95e4b2eec9f62a9; на момент этой записи весь workflow ещё in_progress, единственная незавершённая job — check-core (job ID 155688867530). Поэтому release gate и полный CI пока не объявлять пройденными.
+- В этом run опубликован стандартный board artifact:
+  - artifact ID 17298720259;
+  - имя firmware-board-waveshare-amoled-18-17f09fb3d51aa4cfd7fdf3e182ea61a6b99314df;
+  - workflow run ID 50457330217, head SHA cbad583...;
+  - ZIP размером 952265 bytes; внутри ровно один файл firmware-board-waveshare-amoled-18.uf2, размер 2938880 bytes.
+- UF2 распакован в текущей рабочей сессии и проверен:
+  - SHA256 UF2: ac119f43898e6100cae7ae74451ce0726069ba62ac86cd035eb741a17a4ce003;
+  - 5740 UF2 blocks; все magic/footer поля корректны;
+  - один E10 absolute-family block: flags 0xA000, family ID 0xe48bff57, target 0x10ffff00, payload 256 bytes; этот отдельный блок имеет block number 0 / total 2;
+  - 5739 обычных RP2350-family blocks: flags 0x2000, family ID 0xe48bff59, payload 256 bytes, последовательность block numbers 0..5738 / total 5739.
+- Важно: статическая структура UF2 и E10 block подтверждены, но до завершения check-core файл не выдавать. Встроенный USB bcdDevice также ещё не подтверждён независимым чтением из этого UF2.
+- Диагностическую сборку пользователю не выдавать; единственный кандидат на выдачу — стандартный firmware-board-waveshare-amoled-18.uf2.
+- PR #8 остаётся open, base test, не merged; ветку main не затрагивать.
+
+Следующий шаг:
+1. Дождаться завершения check-core в run 50457330217 и проверить итог всего CI.
+2. Если success — подтвердить bcd release gate, затем финально сверить артефакт и передать только стандартный UF2.
+3. Если failure — читать лог, исправлять причину и заново проходить CI; текущий UF2 не выдавать как release candidate до зелёного gate.
