@@ -850,3 +850,11 @@ PR #8 head перед этой записью: `d2cbceff3fb4d414f4e7f913f3395145
 2. Только если все требуемые jobs успешны, скачать новый Waveshare artifact, проверить SHA256/UF2 structure/E10 block и bcdDevice 0x0C02.
 3. Передать пользователю стандартный UF2 и запросить физическую проверку мерцания/touch; не объявлять fix подтверждённым заранее.
 4. PR #8 остаётся open, base `test`, не merge; `main` не изменять.
+
+
+### Повторная проверка CI (2026-12-19 10:01 +03)
+- Исправляющий release commit: `cbad583a6e430bd486e5c0d6e95e4b2eec9f62a9`; diff подтверждает совместный bump main.rs и CHANGELOG до `0x0C02`. Изменение board TOML и limitations было сделано до этого bump commit, поэтому gate больше не должен видеть их как изменения после последнего bump.
+- Новый CI run `50457330217`: запущен для code commit, на последней проверке ещё queued; docs/assurance выполнялись, остальные jobs в очереди. Артефактов этого run пока нет.
+- Новый CodeQL run `50457330226`: in_progress.
+- PR #8 live head после plan update будет отдельным документационным commit; code run привязан к `cbad583...`. PR остаётся open/base test/not merged.
+- Старый run `50354501992` остаётся failed исключительно на bcd gate; его Waveshare artifacts `0x0C01` не выдавать.
