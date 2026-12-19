@@ -829,3 +829,24 @@ PR #8 head перед этой записью: `d2cbceff3fb4d414f4e7f913f3395145
 - CodeQL run `50354502116` (run 286): `in_progress`.
 - PR #8 live head after documentation commit: `cab1f1f9535c32e8bc1c711fd70f1433f55fe299`; base `test`, state open, not merged.
 - No UF2 from the new clock configuration is available yet. Do not send an artifact until the board matrix succeeds and its UF2 E10 block is checked.
+
+
+## 32. Исправление bcd release gate для clock experiment (2026-12-19)
+
+### Результат проверки CI предыдущего изменения
+- CI run `50354501992` завершился `failure`; CodeQL run `50354502116` завершился `success`.
+- Из 29 jobs упал только `check-core`; шаг `check.sh` остановился на bcd gate. Точная причина: `firmware/boards/waveshare-amoled-18.toml changed since 28f4441a bumped the counter`. Gate требует, чтобы любой файл, который влияет на образ, менялся в одном атомарном commit с bump `device_release` и записью CHANGELOG.
+- Оба профильных flavor jobs прошли успешно: `board-waveshare-amoled-18` и диагностическая сборка `board-waveshare-amoled-18-touch-wake` (в матрице job указан standard board row; диагностический artifact присутствует). Сборка не была признана полностью успешной из-за общего check-core gate.
+- CI artifacts из run `50354501992` не подходят для выдачи: они собраны с bcdDevice `0x0C01` и до исправления атомарности. Не передавать их пользователю.
+
+### Исправление
+- Создан один Git commit с `firmware/src/main.rs`, `firmware/boards/waveshare-amoled-18.toml`, `CHANGELOG.md` и `docs/limitations.md`; частоты остались 150 MHz clk_sys / 75 MHz QSPI, PIO divider=1.
+- `device_release` и CHANGELOG увеличены согласованно до `0x0C02`, чтобы новое изменение после предыдущей неудачной попытки было явно версионировано.
+- Atomic commit: `cbad583a6e430bd486e5c0d6e95e4b2eec9f62a9` (parent `ae6603064cb4b0430ed900d0fce992bdfe1265c0`). Ветка обновлена fast-forward.
+- Ожидается новый CI/CodeQL по commit `cbad583a6e430bd486e5c0d6e95e4b2eec9f62a9`; старый failed CI не является проверкой нового атомарного commit.
+
+### Следующие действия
+1. Проверить новый CI, включая check-core bcd gate и обе Waveshare flavor jobs, и CodeQL.
+2. Только если все требуемые jobs успешны, скачать новый Waveshare artifact, проверить SHA256/UF2 structure/E10 block и bcdDevice 0x0C02.
+3. Передать пользователю стандартный UF2 и запросить физическую проверку мерцания/touch; не объявлять fix подтверждённым заранее.
+4. PR #8 остаётся open, base `test`, не merge; `main` не изменять.
