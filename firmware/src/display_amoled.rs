@@ -85,7 +85,13 @@ impl Touch {
     fn read_report(&mut self) -> Option<rsk_ui::Point> {
         let mut buf = [0u8; 6];
         match self.i2c.blocking_write_read(CST820_ADDR, &[0x01], &mut buf) {
-            Ok(()) => rsk_ui::touch::parse_cst820(&buf),
+            Ok(()) => rsk_ui::touch::parse_cst820(&buf).map(|point| {
+                // CST820 reports native 368x448 panel coordinates; the retained
+                // UI and its hit regions are 240x320. Apply the inverse of the
+                // panel driver's nearest-neighbour expansion before hit-testing.
+                let (x, y) = rsk_co5300::touch_to_ui(point.x, point.y);
+                rsk_ui::Point::new(x, y)
+            }),
             Err(_) => None,
         }
     }

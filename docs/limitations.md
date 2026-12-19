@@ -207,10 +207,11 @@ can resolve to fixed releases.
   the [trusted display guide](guides/display.md) and
   [ST7789T3 datasheet](https://files.waveshare.com/wiki/2inch%20Capacitive%20Touch%20LCD/ST7789T3_SPEC_V1.0.pdf).
 - **CO5300 AMOLED timing is not separately benchmarked.** The 1.8-inch AMOLED
-  path uses four-lane QSPI with an 80 MHz clock. Do not apply the ST7789T3's
-  62.5 MHz serial-write limit or the Touch-LCD transfer-time estimate to this
-  panel. The RP2350 core still runs at 160 MHz, above its 150 MHz rating, and
-  the driver cannot read back pixels to detect a panel transfer error.
+  path uses four-lane QSPI at 75 MHz with the RP2350 core at its 150 MHz rated
+  limit. Do not apply the ST7789T3's 62.5 MHz serial-write limit or the Touch-LCD
+  transfer-time estimate to this panel. The driver cannot read back pixels to
+  detect a panel transfer error. The 75 MHz setting is a conservative clock
+  qualification experiment, not a measured CO5300 timing guarantee.
 
 ## Protocol / compatibility
 

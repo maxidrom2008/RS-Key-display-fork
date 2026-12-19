@@ -325,7 +325,7 @@ CLAIM_FLOOR = 6
 #: the floor is COMPARED against, which the first version got wrong: it said
 #: "under the measured 323" and 323 was the pre-exemption count of a different
 #: corpus entirely.
-CORPUS_FLOOR = 50
+CORPUS_FLOOR = 51
 
 #: The sentence the Definition of done requires the project to keep saying, and
 #: the ONE spelling this rule reads. Four pages say it today in FOUR spellings —

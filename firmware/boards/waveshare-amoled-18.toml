@@ -19,7 +19,9 @@ kvmain_kb = 1408
 
 [display]
 # QSPI transport: PIO TX on 4 data lines + clock. No SPI CS/DC (QSPI uses
-# command/address/data phases instead). All GPIOs ≤ 29 — pass MAX_GPIO check.
+# command/address/data phases instead). 75 MHz keeps clk_sys at the RP2350-rated
+# 150 MHz with the PIO divider at 1. All GPIOs ≤ 29 — pass MAX_GPIO check.
+spi_freq_hz = 75000000
 qspi_sclk = 10
 qspi_dio0 = 11
 qspi_dio1 = 12

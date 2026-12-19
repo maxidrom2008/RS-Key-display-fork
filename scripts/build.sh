@@ -194,6 +194,6 @@ else
     printf 'TrustZone build: omitting partition table and BOOTSEL storage fence\n' >&2
     cp "$firmware" "$image_tmp/combined.elf"
 fi
-picotool uf2 convert -t elf "$image_tmp/combined.elf" "$image_tmp/combined.uf2"
+picotool uf2 convert -t elf "$image_tmp/combined.elf" "$image_tmp/combined.uf2" --abs-block
 mv "$image_tmp/combined.elf" "$image_tmp/combined.uf2" "$out/"
 printf 'TrustZone image (features=%s): %s\n' "$secure_features" "$out/combined.elf"

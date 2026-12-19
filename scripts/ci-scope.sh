@@ -25,7 +25,7 @@ DOCS_ONLY='^(docs/|assets/|book\.toml$|[^/]*\.md$|\.github/workflows/pages\.yml$
 # that reach a build are in: `flake.lock` and `devshells.nix` pin the toolchain,
 # so a compiler bump changes every image without touching a line of Rust — while
 # `ccid.nix` or `host-tools.nix` cannot change an image at all.
-FIRMWARE='^(firmware/|crates/|Cargo\.(toml|lock)$|rust-toolchain|nix/(firmware|devshells)\.nix$|flake\.(nix|lock)$|third_party/sequential-storage|\.github/workflows/ci\.yml$)'
+FIRMWARE='^(firmware/|crates/|Cargo\.(toml|lock)$|rust-toolchain|nix/(firmware|devshells)\.nix$|flake\.(nix|lock)$|third_party/sequential-storage|scripts/build\.sh$|\.github/workflows/ci\.yml$)'
 
 # What the emulator runs, and what it runs against. `crates/` is in because the
 # emulator IS those crates; `tests/` and `third_party/` are the suites themselves.
@@ -153,6 +153,7 @@ self_test() {
   check "a doc + a crate"      "docs/x.md
 crates/rsk-fido/src/getinfo.rs"                              "firmware=true emulator=true docs_only=false"
   check "the firmware"         "firmware/src/main.rs"        "firmware=true docs_only=false"
+  check "the firmware builder"  "scripts/build.sh"             "firmware=true docs_only=false"
   check "an on-device test"    "tests/10_fido_getinfo.py"    "firmware=false emulator=true docs_only=false"
   check "the image runner"     "scripts/image-suites.sh"    "firmware=false emulator=true docs_only=false"
   check "the host CLI"         "tools/rsk/led.py"            "firmware=false emulator=false docs_only=false"

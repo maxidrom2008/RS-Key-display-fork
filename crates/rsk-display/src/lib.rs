@@ -477,13 +477,16 @@ where
     /// was painted, so the next contact is a deliberate tap on what is now shown.
     /// The CST328 reports level, not edges: without this, a finger still down when a
     /// screen appears is read as a tap on it the same tick. That let the 800 ms hold
-    /// approving a host ceremony — or a wake press held past the bounded release
-    /// wait — land on `Screen::Onboard`, whose full-width "Continue without PIN"
-    /// button covers the exact coordinates of the ceremony's Deny/Allow band, and
+    /// approving a host ceremony land on `Screen::Onboard`, whose full-width
+    /// "Continue without PIN" button covers the exact coordinates of the ceremony's Deny/Allow band, and
     /// silently consume a fresh device's one-time PIN offer (audit run-33). Every
     /// modal flow already debounces on *entry*; this is the ambient screens' end. A
     /// handled tap disarms it too, since the flow it opened can close on a contact still down.
     touch_armed: bool,
+    /// A wake-button press is consumed once and remains latched until a released
+    /// sample arrives. This prevents a held/shorted GPIO from repeatedly sleeping
+    /// and waking the panel, without blocking the shared thread-mode executor.
+    wake_latched: bool,
     /// Read-only identity shown on the settings Firmware screen.
     info: DeviceInfo,
     /// Current backlight level (`1..=BRIGHTNESS_LEVELS`), edited from the menu.
@@ -586,6 +589,7 @@ where
             hooks,
             shown: None,
             touch_armed: false,
+            wake_latched: false,
             info,
             brightness,
             asleep: false,

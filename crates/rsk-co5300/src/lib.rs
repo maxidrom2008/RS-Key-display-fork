@@ -25,6 +25,98 @@ pub const PANEL_H: u16 = 448;
 /// X edges).
 pub const WINDOW_OFFSET_X: u16 = 16;
 
+/// Logical UI dimensions retained by the shared renderer.
+pub const UI_W: u16 = 240;
+pub const UI_H: u16 = 320;
+
+/// Map a logical pixel-edge coordinate into the physical panel edge grid.
+/// Ceiling division makes adjacent damage rectangles meet without gaps.
+pub const fn ui_edge_to_panel(value: u16, ui_extent: u16, panel_extent: u16) -> u16 {
+    ((value as u32 * panel_extent as u32).div_ceil(ui_extent as u32)) as u16
+}
+
+/// Map a native panel touch coordinate back into the retained UI pixel grid.
+pub const fn panel_to_ui(value: u16, panel_extent: u16, ui_extent: u16) -> u16 {
+    let mapped = (value as u32 * ui_extent as u32) / panel_extent as u32;
+    if mapped >= ui_extent as u32 {
+        ui_extent - 1
+    } else {
+        mapped as u16
+    }
+}
+
+/// Return the two source pixels and 8-bit interpolation weight for a destination pixel centre.
+/// The mapping is clamped at the source edges and avoids the top-left bias of nearest-neighbour scaling.
+pub const fn sample_axis(
+    destination: u16,
+    source_extent: u16,
+    destination_extent: u16,
+) -> (u16, u16, u8) {
+    assert!(source_extent > 0 && destination_extent > 0);
+    let position = (((2 * destination as u32 + 1) * source_extent as u32 * 128)
+        / destination_extent as u32) as i32
+        - 128;
+    let last = (source_extent as i32 - 1) * 256;
+    if position <= 0 {
+        return (0, 0, 0);
+    }
+    if position >= last {
+        let edge = source_extent - 1;
+        return (edge, edge, 0);
+    }
+    let first = (position / 256) as u16;
+    (first, first + 1, (position % 256) as u8)
+}
+
+/// Bilinearly interpolate four packed RGB565 pixels, retaining native 5/6/5-bit precision.
+pub const fn bilinear_rgb565(
+    top_left: u16,
+    top_right: u16,
+    bottom_left: u16,
+    bottom_right: u16,
+    fx: u8,
+    fy: u8,
+) -> u16 {
+    let red = interpolate_channel(
+        (top_left >> 11) & 0x1f,
+        (top_right >> 11) & 0x1f,
+        (bottom_left >> 11) & 0x1f,
+        (bottom_right >> 11) & 0x1f,
+        fx,
+        fy,
+    );
+    let green = interpolate_channel(
+        (top_left >> 5) & 0x3f,
+        (top_right >> 5) & 0x3f,
+        (bottom_left >> 5) & 0x3f,
+        (bottom_right >> 5) & 0x3f,
+        fx,
+        fy,
+    );
+    let blue = interpolate_channel(
+        top_left & 0x1f,
+        top_right & 0x1f,
+        bottom_left & 0x1f,
+        bottom_right & 0x1f,
+        fx,
+        fy,
+    );
+    (red << 11) | (green << 5) | blue
+}
+
+const fn interpolate_channel(tl: u16, tr: u16, bl: u16, br: u16, fx: u8, fy: u8) -> u16 {
+    let x = fx as u32;
+    let y = fy as u32;
+    let top = tl as u32 * (256 - x) + tr as u32 * x;
+    let bottom = bl as u32 * (256 - x) + br as u32 * x;
+    ((top * (256 - y) + bottom * y + 32_768) >> 16) as u16
+}
+
+/// Convert CST820 native coordinates to the UI's logical coordinates.
+pub const fn touch_to_ui(x: u16, y: u16) -> (u16, u16) {
+    (panel_to_ui(x, PANEL_W, UI_W), panel_to_ui(y, PANEL_H, UI_H))
+}
+
 /// QSPI command: single-line register write (command + 3-byte address + data).
 pub const CMD_REG_WRITE: u8 = 0x02;
 /// QSPI command: quad-line write — arms the pixel stream after RAMWR.

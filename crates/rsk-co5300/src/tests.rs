@@ -73,3 +73,65 @@ fn reg_addr_triple_layout() {
     assert_eq!(reg_addr_triple(0x2A), [0x00, 0x2A, 0x00]);
     assert_eq!(reg_addr_triple(0x00), [0x00, 0x00, 0x00]);
 }
+
+#[test]
+fn logical_edges_cover_the_entire_physical_panel_without_gaps() {
+    assert_eq!(ui_edge_to_panel(0, UI_W, PANEL_W), 0);
+    assert_eq!(ui_edge_to_panel(UI_W, UI_W, PANEL_W), PANEL_W);
+    assert_eq!(ui_edge_to_panel(UI_H, UI_H, PANEL_H), PANEL_H);
+    for edge in 0..UI_W {
+        let start = ui_edge_to_panel(edge, UI_W, PANEL_W);
+        let end = ui_edge_to_panel(edge + 1, UI_W, PANEL_W);
+        assert!(
+            start < end,
+            "logical column {edge} must cover physical pixels"
+        );
+    }
+    for edge in 0..UI_H {
+        let start = ui_edge_to_panel(edge, UI_H, PANEL_H);
+        let end = ui_edge_to_panel(edge + 1, UI_H, PANEL_H);
+        assert!(start < end, "logical row {edge} must cover physical pixels");
+    }
+}
+
+#[test]
+fn native_touch_coordinates_map_to_logical_corners() {
+    assert_eq!(touch_to_ui(0, 0), (0, 0));
+    assert_eq!(touch_to_ui(PANEL_W - 1, PANEL_H - 1), (UI_W - 1, UI_H - 1));
+    assert_eq!(touch_to_ui(PANEL_W, PANEL_H), (UI_W - 1, UI_H - 1));
+    assert_eq!(touch_to_ui(184, 224), (120, 160));
+}
+
+#[test]
+fn pixel_centre_sampling_is_clamped_and_fractional() {
+    assert_eq!(sample_axis(0, UI_W, PANEL_W), (0, 0, 0));
+    assert_eq!(
+        sample_axis(PANEL_W - 1, UI_W, PANEL_W),
+        (UI_W - 1, UI_W - 1, 0)
+    );
+    let (a, b, weight) = sample_axis(1, UI_W, PANEL_W);
+    assert_eq!((a, b), (0, 1));
+    assert!(weight > 0);
+    assert!(weight < 255);
+}
+
+#[test]
+fn bilinear_rgb565_preserves_endpoints_and_blends_midpoint() {
+    assert_eq!(
+        bilinear_rgb565(0xF800, 0x07E0, 0x001F, 0xFFFF, 0, 0),
+        0xF800
+    );
+    assert_eq!(
+        bilinear_rgb565(0xF800, 0x07E0, 0x001F, 0xFFFF, 255, 0),
+        0x07E0
+    );
+    assert_eq!(
+        bilinear_rgb565(0xF800, 0x07E0, 0x001F, 0xFFFF, 0, 255),
+        0x001F
+    );
+    let mid = bilinear_rgb565(0xF800, 0x07E0, 0x001F, 0xFFFF, 128, 128);
+    assert_ne!(mid, 0xF800);
+    assert_ne!(mid, 0x07E0);
+    assert_ne!(mid, 0x001F);
+    assert_ne!(mid, 0xFFFF);
+}

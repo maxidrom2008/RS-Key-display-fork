@@ -104,38 +104,36 @@ where
         pin_set
     }
 
-    /// Block until the wake button is released (bounded), so a single press toggles
-    /// sleep exactly once rather than oscillating while the button is held down.
-    pub(super) fn wait_wake_release(&self) {
-        let start = Instant::now();
-        while self.wake_pressed() {
-            if start.elapsed() >= Duration::from_millis(WAKE_RELEASE_TIMEOUT_MS) {
-                break;
-            }
-            block_for(Duration::from_millis(TOUCH_POLL_MS));
+    /// Consume one wake-button press without waiting for release. A released sample
+    /// rearms the next press; a held or electrically stuck active input cannot block
+    /// the thread executor or repeatedly toggle sleep/wake.
+    pub(super) fn take_wake_press(&mut self) -> bool {
+        if !self.wake_pressed() {
+            self.wake_latched = false;
+            return false;
         }
+        if self.wake_latched {
+            return false;
+        }
+        self.wake_latched = true;
+        true
     }
 
-    /// Poll the sleep/wake button from inside a modal: if pressed, sleep now (auto-locking
-    /// like any sleep), wait for release, and return `true` so the caller abandons its wait
-    /// and unwinds to the firmware's now-asleep `status_task`. Called from every blocking
-    /// on-device loop — browse modals, the PIN pad, hold-to-confirm, and the host
-    /// Approve/Deny prompts — so the power button sleeps the device from *any* screen, not
-    /// just Home. Each caller
-    /// must, after a `true`, either return itself or check `self.asleep` so the sleep
-    /// propagates up (a parent loop that keeps polling a blanked panel reads touches blind).
+    /// Poll the sleep/wake button from inside a modal: if a new press arrives,
+    /// sleep now (auto-locking like any sleep) and return `true` so the caller
+    /// abandons its wait and unwinds to the firmware's now-asleep status task.
+    /// Called from blocking on-device loops — browse modals, PIN pad, hold-to-confirm,
+    /// and host Approve/Deny prompts — so the power button sleeps from any screen.
+    /// The caller must return or check `self.asleep` after `true`.
     pub(super) fn sleep_button_pressed(&mut self) -> bool {
-        if self.wake_pressed() {
+        if self.take_wake_press() {
             self.enter_sleep();
-            self.wait_wake_release();
             true
         } else {
             false
         }
     }
 }
-
-const WAKE_RELEASE_TIMEOUT_MS: u64 = 2000;
 
 #[cfg(test)]
 #[path = "power_tests.rs"]

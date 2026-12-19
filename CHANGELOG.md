@@ -38,6 +38,15 @@ tag: the USB `bcdDevice` build counter (bumped on every behavior change), and
 
 ## [Unreleased]
 
+- **Waveshare CO5300 clock qualification.** Run the AMOLED RP2350 at its rated 150 MHz system clock and QSPI at 75 MHz (PIO divider 1), instead of the previous 160/80 MHz overclocked configuration. This isolates whether the overclock contributes to panel instability. **bcdDevice → 0x0C02.**
+
+- **Non-blocking AMOLED wake-button handling.** Consume each GPIO wake press once and re-arm only after release; remove the two-second thread-mode wait so a held or stuck GPIO cannot starve the USB worker and touch processing. Touch wake is also consumed without a blocking release wait. **bcdDevice → 0x0C00.**
+
+- **CO5300 retained-rendering pixel-centre sampling.** Replace nearest-neighbour scaling with centre-aligned bilinear RGB565 sampling to improve text and edge rendering on the 368×448 panel. **bcdDevice → 0x0BFF.**
+
+
+- **CO5300 AMOLED geometry and touch mapping.** Scale the retained 240×320 UI to the physical 368×448 panel and map CST820 touch coordinates back to UI space; cover retained and direct drawing paths. **bcdDevice → 0x0BFE.**
+
 - **Firmware GPIO pin-ownership refactor.** Refactors the display CS pin construction; no behaviour change. **bcdDevice → 0x0BFD.**
 
 - **Waveshare RP2350-Touch-AMOLED-1.8 V2 support.** Adds the CO5300 4-bit QSPI PIO/DMA panel driver, CST820 touch parsing and the `waveshare-amoled-18` board preset, with a dedicated GitHub Actions firmware flavor. Existing ST7789/CST328/CST3530 boards remain supported. **bcdDevice → 0x0BFC.**
