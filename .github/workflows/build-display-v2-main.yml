@@ -1,4 +1,5 @@
 name: Build Waveshare Touch LCD V2 (synced main)
+# Re-run from the synchronized main snapshot.
 
 on:
   push:
