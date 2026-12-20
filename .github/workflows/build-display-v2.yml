@@ -1,0 +1,41 @@
+name: Build Waveshare Touch LCD V2
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch, tag, or commit to build"
+        required: true
+        default: "main"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout selected source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa
+
+      - name: Build Waveshare RP2350-Touch-LCD-2.8 V2 (CST3530)
+        run: nix build .#firmware-display-v2
+
+      - name: Verify and hash UF2
+        run: |
+          test -s result/firmware-display-v2.uf2
+          sha256sum result/firmware-display-v2.uf2
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: rs-key-display-v2-cst3530
+          path: result/firmware-display-v2.uf2
+          if-no-files-found: error
+          retention-days: 14
