@@ -15,6 +15,11 @@
 //!     rsk-tui --identify       # blink the indicator so you can tell this key apart
 //!     rsk-tui --json           # one-shot machine-readable status
 //!     rsk-tui --selftest [PIN] # native backup round-trip self-test (no-touch build)
+#![allow(
+    clippy::disallowed_methods,
+    clippy::disallowed_types,
+    reason = "a host tool: the zeroization contract in clippy.toml is the device's"
+)]
 
 mod actions;
 mod app;
@@ -254,13 +259,16 @@ fn print_once(s: &model::DeviceSnapshot) {
         println!("seed lock  : {}", l.describe());
     }
     match s.secure_boot {
-        Some(sb) => println!(
-            "secure boot: {}  (enabled={} locked={} bootkey={:#x})",
-            sb.describe(),
-            sb.enabled,
-            sb.locked,
-            sb.bootkey
-        ),
+        Some(sb) => {
+            println!(
+                "secure boot: {}  (bootkey {:#x})",
+                sb.describe(),
+                sb.bootkey
+            );
+            for row in sb.policy_rows() {
+                println!("{:<11}: {}", row.key, row.value);
+            }
+        }
         None => println!("secure boot: (CCID unavailable)"),
     }
     if let Some(r) = s.rollback {

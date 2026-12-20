@@ -22,8 +22,8 @@ use embassy_time::{Duration, Instant, Timer};
 #[cfg(not(led_kind = "none"))]
 use smart_leds::RGB8;
 
-// Every non-`none` build compiles all three hardware backends — the driver and
-// pin are chosen at runtime from the phy record (see `main`). The embassy color
+// The generic backends are selected from the phy record in `main`; Romu fixes
+// its discrete RGB backend at build time. The embassy color
 // order is fixed at `Rgb` (raw passthrough); the WS2812 wire byte order is instead
 // a runtime software r/g swap (`LED_RG_SWAP`), so a board whose red/green come out
 // swapped (standard WS2812B = GRB, e.g. the TenStar RP2350-USB; the Waveshare
@@ -82,15 +82,43 @@ pub use rsk_led::{
 
 const N_STATUS: usize = 4;
 
-/// Fixed blink timing per status `(on_ms, off_ms)` — only color and brightness
-/// are configurable. Indexed by the `STATUS_*` constants.
+/// Build-time blink timing per status `(on_ms, off_ms)` — only color and
+/// brightness are configurable at runtime. Indexed by the `STATUS_*` constants;
+/// set with `LED_IDLE_MS`, `LED_PROCESSING_MS`, `LED_TOUCH_MS` and `LED_BOOT_MS`
+/// (defaults 500/500, 50/50, 1000/100, 500/500).
 #[cfg(not(led_kind = "none"))]
 const TIMING: [(u64, u64); N_STATUS] = [
-    (500, 500),  // Idle
-    (50, 50),    // Processing
-    (1000, 100), // Touch
-    (500, 500),  // Boot
+    (
+        ms(env!("PK_LED_IDLE_ON_MS")),
+        ms(env!("PK_LED_IDLE_OFF_MS")),
+    ),
+    (
+        ms(env!("PK_LED_PROCESSING_ON_MS")),
+        ms(env!("PK_LED_PROCESSING_OFF_MS")),
+    ),
+    (
+        ms(env!("PK_LED_TOUCH_ON_MS")),
+        ms(env!("PK_LED_TOUCH_OFF_MS")),
+    ),
+    (
+        ms(env!("PK_LED_BOOT_ON_MS")),
+        ms(env!("PK_LED_BOOT_OFF_MS")),
+    ),
 ];
+
+/// A decimal `PK_LED_*_MS` value; `build.rs` has already range-checked it.
+#[cfg(not(led_kind = "none"))]
+const fn ms(s: &str) -> u64 {
+    let b = s.as_bytes();
+    let mut acc = 0u64;
+    let mut i = 0;
+    while i < b.len() {
+        assert!(b[i].is_ascii_digit(), "PK_LED_*_MS must be decimal");
+        acc = acc * 10 + (b[i] - b'0') as u64;
+        i += 1;
+    }
+    acc
+}
 /// `EF_LED_CONF` byte layout: `[steady, (effect, color, brightness, speed) × N_STATUS]`.
 pub const CONF_LEN: usize = 1 + 4 * N_STATUS;
 
@@ -728,6 +756,36 @@ pub async fn pimoroni_task(mut rg: Pwm<'static>, mut b: Pwm<'static>) {
     }
 }
 
+/// Romu's common-anode RGB uses active-low GPIOs without PWM.
+#[cfg(led_kind = "rgb_gpio")]
+#[embassy_executor::task]
+pub async fn rgb_gpio_task(
+    mut red: Output<'static>,
+    mut green: Output<'static>,
+    mut blue: Output<'static>,
+) {
+    let mut blinker = Blinker::new();
+    loop {
+        let c = blinker.tick();
+        if c.r > 0 {
+            red.set_low();
+        } else {
+            red.set_high();
+        }
+        if c.g > 0 {
+            green.set_low();
+        } else {
+            green.set_high();
+        }
+        if c.b > 0 {
+            blue.set_low();
+        } else {
+            blue.set_high();
+        }
+        Timer::after_millis(5).await;
+    }
+}
+
 /// Base PWM config for the Pimoroni common-anode RGB: an 8-bit `top`, both
 /// channels inverted (the LED lights when the pin is driven low / sinks current).
 /// Shared by the task and `main`'s `Pwm` construction so the polarity matches.
@@ -741,16 +799,12 @@ pub fn pimoroni_cfg() -> PwmConfig {
     cfg
 }
 
-/// USB device-event handler: flip the boot status to idle the moment the host
-/// *configures* the device, so the LED shows "enumerated & ready" (green) rather
-/// than staying on the red boot status until the first application command. On a
-/// host with no PC/SC daemon (and nothing else probing the key) that first
-/// command may never arrive even though the key is healthy and enumerated, which
-/// looked like a hang. The worker still drives processing/idle per command.
-pub struct StatusHandler;
-
-impl embassy_usb::Handler for StatusHandler {
-    fn configured(&mut self, configured: bool) {
-        set_status(if configured { STATUS_IDLE } else { STATUS_BOOT });
-    }
+pub fn usb_configured() {
+    // Reconfiguration can happen during a local prompt.
+    let _ = LED_STATUS.compare_exchange(
+        STATUS_BOOT,
+        STATUS_IDLE,
+        Ordering::Relaxed,
+        Ordering::Relaxed,
+    );
 }

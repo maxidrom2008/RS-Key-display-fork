@@ -98,6 +98,13 @@ def main():
     if len(st) != 3 or st[0] not in (0, 1) or st[1] not in (0, 1):
         fail(f"bad status {st.hex()}")
     print(f"  enabled={st[0]} locked={st[1]} bootkey={st[2]:#04x}")
+    detail = tx([0x80, 0x1E, 0x03, 0x01, 0x00], "READ secure-boot policy")
+    if len(detail) != 6 or detail[:3] != st:
+        fail(f"policy summary differs from secure-boot status: {detail.hex()}")
+    if any(v not in (0, 1, 0xFF) for v in detail[3:5]) or detail[5] not in (0, 1):
+        fail(f"bad policy checks {detail.hex()}")
+    if st[1] and detail[3:] != b"\x01\x01\x01":
+        fail(f"LOCKED with incomplete policy {detail.hex()}")
 
     # ---- READ flash info ----
     fi = tx([0x80, 0x1E, 0x02, 0x00, 0x00], "READ flash info")
@@ -161,7 +168,8 @@ def main():
     tx([0x00, 0x1E, 0x03, 0x00, 0x00], "wrong CLA", expect=(0x6E, 0x00))
     tx([0x80, 0x1D, 0x00, 0x00, 0x00], "SECURE (unimplemented)", expect=(0x6D, 0x00))
     tx([0x80, 0x10, 0x01, 0x00, 4, 1, 2, 3, 4], "sign with short digest", expect=(0x67, 0x00))
-    tx([0x80, 0x1E, 0x07, 0x00, 0x00], "READ bad P1", expect=(0x6A, 0x86))
+    # P1 07 is the pre-burn state since d22acf34; FF is assigned to nothing.
+    tx([0x80, 0x1E, 0xFF, 0x00, 0x00], "READ bad P1", expect=(0x6A, 0x86))
 
     if do_reboot:
         tx([0x80, 0x1F, 0x00, 0x00, 0x00], "REBOOT (normal)")

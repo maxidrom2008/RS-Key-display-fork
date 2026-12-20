@@ -28,7 +28,7 @@ flowchart LR
 In the dev shell `rsk-tui` is on `PATH`:
 
 ```sh
-nix develop
+nix develop .#tui
 rsk-tui              # interactive cockpit
 ```
 
@@ -88,14 +88,16 @@ gives a sense of what the cockpit reads:
 
 ```text
 [DEMO — simulated device]
-device     : serial 37bebfdca282 · fw 5.7.4 · bcd 0x0759
+device     : serial 37bebfdca282 · fw 5.7.4 · bcd 0x0bfb
 transports : HID present  PC/SC present  CCID present
 serial     : 37bebfdca282523b
-firmware   : 5.7.4  bcdDevice 0x0759  sdk 3.4
+firmware   : 5.7.4  bcdDevice 0x0bfb  sdk 3.4
 fido       : U2F_V2, FIDO_2_0, FIDO_2_1  clientPin=true
 backup     : sealed=false  has_seed=true
 seed lock  : off
-secure boot: ENABLED (not locked)  (enabled=true locked=false bootkey=0x1)
+secure boot: ENABLED (policy unconfirmed)  (bootkey 0x1)
+BL/NS locks: page 1: complete, page 2: complete
+hardening  : incomplete
 rollback   : not required  boot version 0/48
 org attest : not installed
 applets    : OpenPGP present  PIV present  OATH present  OTP present
@@ -103,6 +105,12 @@ openpgp    : 2 keys  serial 2a1b3c4d  retries PW1 3 RC 0 PW3 3
 piv        : PIN 3/3 tries (default)
 led        : steady  idle cyan  processing blue  touch green  boot white
 ```
+
+This example has both policy pages locked for BOOTSEL and Non-secure
+writes. The hardening check is still incomplete. On firmware older than
+`0x0BFB`, the dashboard has only the summary and shows that details are
+unavailable. The [JSON policy fields](cli.md#machine-readable-output) follow
+the same rules as `rsk status`.
 
 <!-- TODO(docs): a screenshot of the interactive cockpit could live in docs/assets/,
      but rsk-tui --demo is a full-screen TUI and can't be rendered headlessly here.
@@ -219,7 +227,8 @@ These are surfaced as menu entries that, when selected, print the exact command
 to run. They are never performed from the cockpit:
 
 - **FIDO**: set/change PIN (`rsk fido set-pin`), list resident passkeys (`rsk
-  fido list-passkeys --pin …`), factory reset (`ykman fido reset`)
+  fido list-passkeys --pin …`), factory reset (`ykman fido reset` on the
+  `VIDPID=Yubikey5` build, or a browser's "reset security key" on any build)
 - **OpenPGP / PIV / OATH / OTP**: full card data and factory resets (`gpg
   --card-status`, `ykman piv info`, `ykman oath accounts`, `rsk openpgp reset`,
   `ykman piv reset`, ...). The `ykman` commands gate on the "Yubico YubiKey"

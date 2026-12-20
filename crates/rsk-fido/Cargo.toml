@@ -8,9 +8,8 @@ publish = false
 # The FIDO2 (CTAP2) + U2F (CTAP1) applet. Pure and host-testable: device seed /
 # serial / RNG and flash come from the caller.
 
-# `cfg(kani)` guards the proof harnesses (set by `cargo kani`, unknown to rustc).
-[lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }
+[lints]
+workspace = true
 
 [dependencies]
 minicbor = { workspace = true }
@@ -27,6 +26,9 @@ rsk-led = { workspace = true }
 rsk-devconf = { workspace = true }
 rsk-phy = { workspace = true }
 rsk-sdk = { workspace = true }
+# The seed, every key derived from it and the PIN-protocol secrets held in a
+# type that wipes itself; `zeroize` stays for the session state wiped in place.
+rsk-secret = { workspace = true }
 zeroize = { workspace = true }
 
 [dev-dependencies]
@@ -38,6 +40,9 @@ rsk-fs = { workspace = true, features = ["test-util"] }
 rsk-devconf = { workspace = true, features = ["test-util"] }
 
 [features]
+# `FidoState::establish_mse_for_test`, for the fuzz targets that start past the
+# MSE handshake. Never in the firmware: it installs a channel key.
+test-util = []
 # Verification-only α/domain/table surface used by the emulator trace and the
 # phase-5 Kani bridge. Additive and never enabled by the shipping firmware.
 assurance-trace = []
@@ -62,6 +67,11 @@ fips-profile = []
 # seed export. Rationale: the RP2350 BOOTSEL flash snapshot/restore rolls back the
 # wrong-PIN counter (issue #37), so PIN entropy is the practical brute-force bound.
 strong-pin = []
+# Token2 PIN+ complexity, OFF by default: the six-code-point floor, then for an
+# all-digit PIN no constant step (`123456`, `135791`), no palindrome and no digit more
+# than three times in a row; any other PIN needs two of upper/lower/digit/symbol and
+# ten code points. Replaces the `strong-pin` shape rule where both are on.
+pinplus = []
 # FIDO Conformance Tool build profile, OFF by default. Suppresses the EdDSA (-8)
 # advertisement in getInfo `algorithms` (0x0A): the tool's shared
 # verifySignatureCOSE maps only -7/-35/-36, so it cannot verify a packed EdDSA
@@ -119,3 +129,9 @@ largeblob-ext = []
 # inputs so `firmware --features bench` can time them via the RP2350 timer and
 # report a robust median/MAD + a cold-cache sample. See `rsk bench`.
 bench = []
+# Yubico's `previewSign` WebAuthn extension (draft v4, the shape python-fido2
+# 2.2.1 speaks): a credential gets an ARKG-P256 signing seed and signs RP data
+# (ESP256-split-ARKG). OFF by default — the default build compiles none of it and
+# getInfo does not advertise it. Experimental, a draft with placeholder COSE ids;
+# the deviations from it are in docs/guides/fido2.md. Build `--features preview-sign`.
+preview-sign = []
